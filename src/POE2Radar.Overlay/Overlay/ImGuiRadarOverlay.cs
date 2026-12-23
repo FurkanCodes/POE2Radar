@@ -407,7 +407,6 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                 {
                     var t = Stopwatch.GetTimestamp();
                     DrawNameplates(dl, ctx);
-                    DrawPathLabels(dl, ctx);
                     DrawExpeditionNextPlacementWorld(dl, ctx);
                     DrawRitualLabels(ImGui.GetForegroundDrawList(), ctx);
                     DrawRunecraftLabels(ImGui.GetForegroundDrawList(), ctx);
@@ -877,23 +876,24 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
 
     // ── World-space paths (map closed) ──
 
+    private void AddCampaignRoute(RenderContext ctx, float seconds)
+    {
+        if (!ctx.Campaign.Visible || ctx.Campaign.Current is null) return;
+        var goal = ctx.CampaignPath.ResolvedGoal;
+        if (goal is null && ctx.Campaign.Target.Grid is { } target)
+            goal = ((int)MathF.Round(target.X), (int)MathF.Round(target.Y));
+        AddGroundRoute(ctx, "campaign", "", ctx.CampaignPath.Points, goal, new System.Numerics.Vector3(216, 180, 90) / 255f, seconds);
+    }
+
     private void DrawCampaignPathWorld(
         ImDrawListPtr dl,
         RenderContext ctx,
         float[] matrix,
         float width,
-        float height,
-        float seconds)
+        float height)
     {
         if (!ctx.Campaign.Visible || ctx.Campaign.Current is null) return;
         var gold = ColorU32(216, 180, 90, 0.96f);
-        var goal = ctx.CampaignPath.ResolvedGoal;
-        if (goal is null && ctx.Campaign.Target.Grid is { } target)
-            goal = ((int)MathF.Round(target.X), (int)MathF.Round(target.Y));
-
-        DrawGroundPath(dl, ctx, "campaign", ctx.CampaignPath.Points, goal, new System.Numerics.Vector3(216, 180, 90) / 255f,
-            matrix, width, height, seconds);
-
         if (ctx.Campaign.Target.Grid is not { } targetGrid) return;
         if (!TryProjectGridToScreen(
                 (int)MathF.Round(targetGrid.X),
@@ -2531,53 +2531,6 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
 
     private static bool AnyPathLayerEnabled(RenderContext ctx)
         => (ctx.ShowPathWorld && ctx.ShowGroundWaypoints) || ctx.ShowPathMap || ctx.ShowPathMinimap;
-
-    // ── Path endpoint labels ──
-
-    private void DrawPathLabels(ImDrawListPtr dl, RenderContext ctx)
-    {
-        if (ctx.SelectedPaths.Length == 0 || !ctx.ShowPathWorld || !ctx.ShowGroundWaypoints) return;
-        if (ShouldDrawLargeMapOverlay(ctx.Map)) return;
-        float W = ctx.WindowWidth, H = ctx.WindowHeight;
-        if (ctx.CameraMatrix is not { Length: >= 16 } m) return;
-
-        // Stack path labels at the local player's screen position (not another Player entity in town).
-        var playerScreen = ProjectWorldToScreen(ctx.PlayerWorld, m, W, H);
-
-        // Build label rows sorted by number so the stack order is stable and matches the legend.
-        var labels = new List<(int slot, string text, string color)>();
-        foreach (var path in ctx.SelectedPaths)
-        {
-            var label = string.IsNullOrWhiteSpace(path.Label) ? path.TargetId : path.Label;
-            var status = path.Status switch
-            {
-                NavTargetStatus.Cached when path.IsEntity => " (last seen)",
-                NavTargetStatus.NoPath => NoPathStatusSuffix(path.RouteStatus),
-                _ => RouteStatusSuffix(path.RouteStatus),
-            };
-            var distSuffix = path.PathDistance >= 0 ? $" ~{path.PathDistance:F0}t" : "";
-            labels.Add((path.ColorSlot, $"{path.ColorSlot + 1}. {label}{distSuffix}{status}", path.Color));
-        }
-        if (labels.Count == 0) return;
-        labels.Sort((a, b) => a.slot.CompareTo(b.slot));
-
-        // Stack the rows vertically from the cluster anchor so they never mask each other, clamped on-screen.
-        const float textH = 18f;
-        var stackH = labels.Count * textH;
-        var startTop = Math.Clamp(playerScreen.Y - stackH * 0.5f, 4f, Math.Max(4f, H - stackH - 4f));
-
-        var maxW = 0f;
-        foreach (var (_, text, _) in labels)
-            maxW = Math.Max(maxW, LabelChipWidth(text));
-        var left = Math.Clamp(playerScreen.X + 14f, 4f, W - maxW - 4f);
-        (left, startTop) = PlaceChip("path-label", playerScreen, left, startTop, ctx.SmoothOverlayMotion);
-
-        for (var i = 0; i < labels.Count; i++)
-        {
-            var (_, text, color) = labels[i];
-            DrawLabelChip(dl, left, startTop + i * textH, text, ColorU32(color, 1f), ColorU32(color, 1f));
-        }
-    }
 
     // ── Cursor inspect HUD ──
 

@@ -112,4 +112,29 @@ public sealed class GroundPathTests
         path.Update(Vector2.Zero, [], (90, 0), null, 0f, Frame);
         Assert.Equal(0, path.Count);
     }
+
+    [Fact]
+    public void Titles_StayOnTheirSpotWhileWalkingAndWhenTheRouteChanges()
+    {
+        var path = Walk(new GroundPath(), Vector2.Zero, [(500, 0)], (900, 0), 1f);
+        var spots = path.Titles(5f).Select(a => path.At(a).Grid).ToArray();
+        Assert.Equal(28f, spots[0].X, 1);
+        Assert.Equal(GroundPath.TitleEvery, spots[1].X - spots[0].X, 1);
+
+        for (var x = 0f; x < 60; x += 0.2f) path.Update(new Vector2(x, 0), [(500, 0)], (900, 0), null, 0f, Frame);
+        Walk(path, new Vector2(60, 0), [(500, 0)], (900, 0), 1f);
+        Assert.Equal(spots[1].X, path.At(path.Titles(5f).First()).Grid.X, 1);
+
+        // Six cells beside the line: a new route from there.
+        Walk(path, new Vector2(60, 6), [(100, 6), (500, 0)], (900, 0), 1f);
+        Assert.Equal(2, path.Version);
+        Assert.InRange(path.At(path.Titles(5f).First()).Grid.X, spots[1].X - 2f, spots[1].X + 2f);
+    }
+
+    [Fact]
+    public void Titles_DoNotReachIntoTheGoal()
+    {
+        var path = Walk(new GroundPath(), Vector2.Zero, [(20, 0)], (36, 0), 1f);
+        Assert.Empty(path.Titles(5f));
+    }
 }
