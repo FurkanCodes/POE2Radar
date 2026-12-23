@@ -3291,5 +3291,365 @@
          "thai": "บีสต์ใต้พันธนาการ",
          "traditional chinese": "鏈纏巨獸"
       }
+   },
+   "Conquerors_Endgame_Recruit": {
+      "name": "Recruitment Outpost",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Recruitment Outpost"
+      }
+   },
+   "Conquerors_WaterTemple_Endgame": {
+      "name": "Desert Forum",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Desert Forum"
+      }
+   },
+   "Conquerors_Village_Defence_Endgame": {
+      "name": "Vulnerable Colony",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Vulnerable Colony"
+      }
+   },
+   "Conquerors_Village_Offense_Endgame": {
+      "name": "Defiled Village",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Defiled Village"
+      }
+   },
+   "Conquerors_Village_Offense_Endgame_Story": {
+      "name": "Besieged Village",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Besieged Village"
+      }
+   },
+   "Conquerors_Prison_Endgame": {
+      "name": "Fortified Penitentiary",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Fortified Penitentiary"
+      }
+   },
+   "Conquerors_EstateSiege_Endgame": {
+      "name": "Guarded Manse",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Guarded Manse"
+      }
+   },
+   "Conquerors_Karui_Offence_Endgame": {
+      "name": "Frenzied Village",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Frenzied Village"
+      }
+   },
+   "Conquerors_Karui_Defence_Endgame": {
+      "name": "Coastal Warcamp",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Coastal Warcamp"
+      }
+   },
+   "Conquerors_FaridunQimah_Endgame": {
+      "name": "Dried Cistern",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Dried Cistern"
+      }
+   },
+   "Conquerors_FaridunGates_Endgame": {
+      "name": "Impenetrable Fortress",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Impenetrable Fortress"
+      }
+   },
+   "Conquerors_QuarryCamp_Endgame": {
+      "name": "Treacherous Dig Site",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Treacherous Dig Site"
+      }
+   },
+   "Conquerors_SerpentClan_Endgame": {
+      "name": "Serpent Territory",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Serpent Territory"
+      }
+   },
+   "Conquerors_LostMen_Ritual_Endgame": {
+      "name": "Necromancer's Gathering",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Necromancer's Gathering"
+      }
+   },
+   "Conquerors_Picts_Ritual_Endgame": {
+      "name": "Ominous Altar",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Ominous Altar"
+      }
+   },
+   "Conquerors_Picts_Village_Endgame": {
+      "name": "Commune of the Lost",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Commune of the Lost"
+      }
+   },
+   "Conquerors_Ziggurat_Endgame": {
+      "name": "Barren Marsh",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Barren Marsh"
+      }
+   },
+   "Conquerors_Carver_Endgame": {
+      "name": "Merciless Tribe",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Merciless Tribe"
+      }
+   },
+   "Conquerors_NobleCemetery_Endgame": {
+      "name": "Noble Necropolis",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Noble Necropolis"
+      }
+   },
+   "Conquerors_Docks_Endgame": {
+      "name": "Neglected Lighthouse",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Neglected Lighthouse"
+      }
+   },
+   "Conquerors_Lighthouse_Endgame": {
+      "name": "Twilight Watchtower",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Twilight Watchtower"
+      }
+   },
+   "Conquerors_GoblinCamp_Endgame": {
+      "name": "Raucous Menagerie",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Raucous Menagerie"
+      }
+   },
+   "Conquerors_Caravan_Endgame": {
+      "name": "Outlaw Convoy",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Outlaw Convoy"
+      }
+   },
+   "Conquerors_ForestCamp_Endgame": {
+      "name": "Hostage Encampment",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Hostage Encampment"
+      }
+   },
+   "Conquerors_Temples_Endgame": {
+      "name": "Gemling Sanctum",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Gemling Sanctum"
+      }
+   },
+   "Conquerors_Castle_Unclaimed": {
+      "name": "The Last Bastion",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "The Last Bastion"
+      }
+   },
+   "Conquerors_Castle_Karui": {
+      "name": "Morukoa Castle",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Morukoa Castle"
+      }
+   },
+   "Conquerors_Castle_Ezomyte": {
+      "name": "Rathmire Castle",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Rathmire Castle"
+      }
+   },
+   "Conquerors_Castle_Maraketh": {
+      "name": "Lazarin Castle",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Lazarin Castle"
+      }
+   },
+   "Conquerors_Castle_Vampire": {
+      "name": "Frozen Lake",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "conquerors"
+      ],
+      "translates": {
+         "english": "Frozen Lake"
+      }
+   },
+   "G_Endgame_Town": {
+      "name": "The Ziggurat Refuge",
+      "type": "normal",
+      "group": "map",
+      "tags": [],
+      "translates": {
+         "english": "The Ziggurat Refuge"
+      }
+   },
+   "RitualLeagueBoss": {
+      "name": "Crux of Nothingness",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "boss",
+         "ritual"
+      ],
+      "translates": {
+         "english": "Crux of Nothingness"
+      }
+   },
+   "PlayerAtlasHideout": {
+      "name": "Player Hideout",
+      "type": "normal",
+      "group": "map",
+      "tags": [],
+      "translates": {
+         "english": "Player Hideout"
+      }
    }
 }

@@ -12,7 +12,7 @@ public sealed class MapViewportLogicTests
     [Fact]
     public void MapOffsets_MatchValidatedLiveStandaloneLayout()
     {
-        Assert.Equal(0x7C8, Poe2.ImportantUi.MapParentPtr);
+        Assert.Equal(0x808, Poe2.ImportantUi.MapParentPtr);
         Assert.Equal(0x28, Poe2.MapParent.LargeMapPtr);
         Assert.Equal(0x30, Poe2.MapParent.MiniMapPtr);
     }

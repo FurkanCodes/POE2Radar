@@ -12,6 +12,36 @@ public sealed class AtlasCatalogTests
         Assert.Equal("Ravine", name);
     }
 
+    [Theory]
+    [InlineData("Conquerors_Endgame_Recruit", "Recruitment Outpost")]
+    [InlineData("Conquerors_Castle_Karui", "Morukoa Castle")]
+    [InlineData("ChayulaLeague_Tower", "Hive Fortress")]
+    [InlineData("G_Endgame_Town", "The Ziggurat Refuge")]
+    [InlineData("RitualLeagueBoss", "Crux of Nothingness")]
+    [InlineData("PlayerAtlasHideout", "Player Hideout")]
+    public void NonMapAreaCodes_AreAcceptedAndNamed(string code, string expected)
+    {
+        Assert.True(Poe2Atlas.IsAtlasAreaCode(code));
+        Assert.Equal(expected, AtlasCatalog.Shared.MapName(code));
+        Assert.False(string.IsNullOrWhiteSpace(AtlasCatalog.Shared.LocalizedMapName(code, "french"))); // untranslated falls back
+    }
+
+    [Fact]
+    public void EveryBiomeUpToMax_HasALabel()
+    {
+        for (byte id = 0; id <= Poe2.AtlasNode.MaxBiome; id++)
+            Assert.NotEqual("Unknown", AtlasCatalog.Shared.Biome(id).Name);
+    }
+
+    [Fact]
+    public void AddUnique_SkipsInternalPlaceholders()
+    {
+        var tags = new List<string>();
+        Poe2Atlas.AddUnique(tags, "[DNT] Breach City - Not Shown to Players");
+        Poe2Atlas.AddUnique(tags, "Powerful Map Boss");
+        Assert.Equal(["Powerful Map Boss"], tags);
+    }
+
     [Fact]
     public void Shared_ClassifiesCitadelAsArbiter()
     {

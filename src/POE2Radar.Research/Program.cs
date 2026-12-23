@@ -941,8 +941,8 @@ static int RunCamera(ProcessHandle process, MemoryReader reader)
     Win.GetClientRect(Win.GetForegroundWindow(), out var rc);
     int W = rc.right - rc.left, H = rc.bottom - rc.top;
     if (W <= 0) { W = 1920; H = 1080; }
-    var cam368 = SafePtr(reader, igs + 0x368);
-    Console.WriteLine($"InGameState 0x{igs:X}  Camera(*+0x368) 0x{cam368:X}  player world=({w.X:F1},{w.Y:F1},{w.Z:F1})  window={W}x{H}");
+    var cam368 = SafePtr(reader, igs + Poe2.InGameState.Camera);
+    Console.WriteLine($"InGameState 0x{igs:X}  Camera(*+0x{Poe2.InGameState.Camera:X}) 0x{cam368:X}  player world=({w.X:F1},{w.Y:F1},{w.Z:F1})  window={W}x{H}");
     var monsters = new List<POE2Radar.Core.Game.Vector3>();
     var head = SafePtr(reader, ai + Poe2.AreaInstance.AwakeEntities);
     if (head != 0)
@@ -973,12 +973,17 @@ static int RunCamera(ProcessHandle process, MemoryReader reader)
     }
 
     // Zoom per the community note (Camera+0x528) — a sanity readout.
-    if (cam368 != 0 && reader.TryReadStruct<float>(cam368 + 0x528, out var zoom)) Console.WriteLine($"  Camera.Zoom(*+0x528) = {zoom}");
+    if (cam368 != 0 && reader.TryReadStruct<float>(cam368 + Poe2.Camera.Zoom, out var zoom)) Console.WriteLine($"  Camera.Zoom(*+0x{Poe2.Camera.Zoom:X}) = {zoom}");
 
     // Scan candidate camera objects: the +0x368 camera first, then any pointer in InGameState.
     var objs = new List<(string label, nint addr)>();
-    if (cam368 != 0) objs.Add(("Camera+0x368", cam368));
+    if (cam368 != 0) objs.Add(($"Camera+0x{Poe2.InGameState.Camera:X}", cam368));
     for (var o = 0; o < 0x600; o += 8) { var p = SafePtr(reader, igs + o); if (p != 0 && p != cam368) objs.Add(($"IGS+0x{o:X3}", p)); }
+
+    foreach (var (label, candidate) in objs)
+        if (reader.TryReadStruct<float>(candidate + Poe2.Camera.Zoom, out var candidateZoom)
+            && float.IsFinite(candidateZoom) && candidateZoom is >= 0.1f and <= 4f)
+            Console.WriteLine($"  plausible camera {label} -> 0x{candidate:X}, Zoom={candidateZoom:G4}");
 
     var buf = new byte[0x600];
     foreach (var (label, cam) in objs)
@@ -1005,7 +1010,7 @@ static int RunCamera(ProcessHandle process, MemoryReader reader)
             Console.WriteLine($"  {label} (0x{cam:X}) matrix@+0x{mo:X3} -> player=({sx:F0},{sy:F0}) w={cw:F1}  onScreen={on}/{monsters.Count} spreadX={spread}");
         }
     }
-    Console.WriteLine("Real W2S: from the Camera+0x368 object, player≈center, all monsters on-screen, and a healthy spreadX.");
+    Console.WriteLine("Real W2S: from the configured Camera object, player≈center, all monsters on-screen, and a healthy spreadX.");
     return 0;
 }
 
@@ -1013,16 +1018,43 @@ static int RunCamera(ProcessHandle process, MemoryReader reader)
 // name/level, camera/zoom — and dump the camera object so the WorldToScreen matrix can be found.
 static int RunInfo(ProcessHandle process, MemoryReader reader)
 {
-    var (igs, _, ai, lp) = ResolveChain(process, reader);
+    var (_, igs, ai, lp) = ResolveChain(process, reader);
     if (ai == 0) { Console.Error.WriteLine("Could not resolve chain (in game?)."); return 1; }
     Console.WriteLine($"InGameState 0x{igs:X}  AreaInstance 0x{ai:X}  LocalPlayer 0x{lp:X}");
 
-    // Area name: AreaInstance+0xA0 -> AreaInfo -> +0x00 -> UTF-16 "Code\0Name\0".
-    var areaInfo = SafePtr(reader, ai + 0xA0);
+    // Area name: AreaInstance+AreaInfoPtr -> AreaInfo -> +0x00 -> UTF-16 "Code\0Name\0".
+    var areaInfo = SafePtr(reader, ai + Poe2.AreaInstance.AreaInfoPtr);
     var strPtr = SafePtr(reader, areaInfo);
     var code = reader.ReadStringUtf16(strPtr, 64);
     var name = code.Length > 0 ? reader.ReadStringUtf16(strPtr + (nint)((code.Length + 1) * 2), 64) : "";
     Console.WriteLine($"AreaInfo 0x{areaInfo:X}  Code='{code}'  Name='{name}'");
+    if (!code.All(c => c is >= ' ' and <= '~'))
+    {
+        Console.WriteLine("  printable UTF-16 pointers in AreaInstance:");
+        for (var off = 0; off < 0x1000; off += 8)
+        {
+            var p = SafePtr(reader, ai + off);
+            foreach (var (depth, s) in new[]
+            {
+                (1, p == 0 ? "" : reader.ReadStringUtf16(p, 96)),
+                (2, p == 0 ? "" : reader.ReadStringUtf16(SafePtr(reader, p), 96)),
+            })
+                if (s.Length is >= 2 and <= 95 && s.All(c => c is >= ' ' and <= '~'))
+                    Console.WriteLine($"    +0x{off:X3} depth={depth}: '{s}'");
+        }
+        Console.WriteLine("  printable UTF-16 pointers in AreaInfo:");
+        for (var off = 0; off < 0x800; off += 8)
+        {
+            var p = SafePtr(reader, areaInfo + off);
+            foreach (var (depth, s) in new[]
+            {
+                (1, p == 0 ? "" : reader.ReadStringUtf16(p, 96)),
+                (2, p == 0 ? "" : reader.ReadStringUtf16(SafePtr(reader, p), 96)),
+            })
+                if (s.Length is >= 2 and <= 95 && s.All(c => c is >= ' ' and <= '~'))
+                    Console.WriteLine($"    +0x{off:X3} depth={depth}: '{s}'");
+        }
+    }
 
     // Character: try the Player component, then a 'Character' component if present.
     foreach (var compName in new[] { "Player", "Character", "PlayerClass" })
@@ -1031,18 +1063,18 @@ static int RunInfo(ProcessHandle process, MemoryReader reader)
         if (c == 0) continue;
         var nm0x1B0 = reader.ReadStringUtf16(c + 0x1B0, 32);
         var nmStd = ReadStdWString(reader, c + 0x1B0);
-        reader.TryReadStruct<int>(c + 0x204, out var lvl204);
-        reader.TryReadStruct<byte>(c + 0x204, out var lvlByte);
-        Console.WriteLine($"  [{compName}] @0x{c:X}  name@0x1B0(raw)='{nm0x1B0}' (std)='{nmStd}'  lvl@0x204 int={lvl204} byte={lvlByte}");
+        reader.TryReadStruct<int>(c + Poe2.PlayerComponent.Level, out var lvl204);
+        reader.TryReadStruct<byte>(c + Poe2.PlayerComponent.Level, out var lvlByte);
+        Console.WriteLine($"  [{compName}] @0x{c:X}  name@0x1B0(raw)='{nm0x1B0}' (std)='{nmStd}'  lvl@0x{Poe2.PlayerComponent.Level:X} int={lvl204} byte={lvlByte}");
     }
 
-    // Camera: InGameState+0x368 -> Camera; Zoom @ +0x528. Dump +0x000..+0x160 to spot the 4x4 matrix.
-    var cam = SafePtr(reader, igs + 0x368);
+    // Camera: InGameState+Camera -> Camera; Zoom @ +0x528. Dump +0x000..+0x160 to spot the 4x4 matrix.
+    var cam = SafePtr(reader, igs + Poe2.InGameState.Camera);
     Console.WriteLine($"Camera 0x{cam:X}");
     if (cam != 0)
     {
-        reader.TryReadStruct<float>(cam + 0x528, out var zoom);
-        Console.WriteLine($"  Zoom@0x528 = {zoom}");
+        reader.TryReadStruct<float>(cam + Poe2.Camera.Zoom, out var zoom);
+        Console.WriteLine($"  Zoom@0x{Poe2.Camera.Zoom:X} = {zoom}");
         var buf = new byte[0x160];
         if (reader.TryReadBytes(cam, buf) == buf.Length)
             for (var i = 0; i < buf.Length; i += 16)
@@ -2052,7 +2084,7 @@ static int RunAtlasNodes2(ProcessHandle process, MemoryReader reader)
 {
     var (_, igs, _, _) = ResolveChain(process, reader);
     if (igs == 0) { Console.Error.WriteLine("no chain (in game?)."); return 1; }
-    var uiRoot = SafePtr(reader, igs + 0x2F0);
+    var uiRoot = SafePtr(reader, igs + Poe2.InGameState.KeyboardUiRootStructPtr);
     var trueRoot = SafePtr(reader, uiRoot + 0xB8);            // notes: true UI root = *(UiRoot+0xB8)
     var root = trueRoot != 0 ? trueRoot : uiRoot;
     Console.WriteLine($"InGameState 0x{igs:X}  UiRoot 0x{uiRoot:X}  trueRoot 0x{root:X}");
@@ -2096,8 +2128,8 @@ static int RunAtlasNodes2(ProcessHandle process, MemoryReader reader)
         var biomes = new HashSet<int>(); var ids = new HashSet<uint>();
         foreach (var el in list.Take(400))
         {
-            if (reader.TryReadStruct<byte>(el + 0x32E, out var b) && b is >= 1 and <= 12) biomes.Add(b);
-            if (reader.TryReadStruct<uint>(el + 0x300, out var id)) ids.Add(id);
+            if (reader.TryReadStruct<byte>(el + Poe2.AtlasNode.Biome, out var b) && b is >= 1 and <= Poe2.AtlasNode.MaxBiome) biomes.Add(b);
+            if (reader.TryReadStruct<uint>(el + Poe2.AtlasNode.MapNodeId, out var id)) ids.Add(id);
         }
         ranked.Add((vt, list.Count, biomes.Count, ids.Count));
     }
@@ -2112,17 +2144,17 @@ static int RunAtlasNodes2(ProcessHandle process, MemoryReader reader)
         Console.WriteLine($"\n=== vtable 0x{r.vt:X} ({r.count} instances, {r.distinctIds} distinct ids, ratio {(double)r.distinctIds / r.count:F2}) ===");
         foreach (var el in nodes.Take(12))
         {
-            reader.TryReadStruct<uint>(el + 0x300, out var id);
-            reader.TryReadStruct<uint>(el + 0x310, out var content);
-            reader.TryReadStruct<byte>(el + 0x32C, out var state);
-            reader.TryReadStruct<byte>(el + 0x32E, out var biome);
-            reader.TryReadStruct<byte>(el + 0x32F, out var flags);
-            reader.TryReadStruct<uint>(el + 0x339, out var compl);
-            reader.TryReadStruct<float>(el + 0x118, out var px);
-            reader.TryReadStruct<float>(el + 0x11C, out var py);
-            reader.TryReadStruct<float>(el + 0x288, out var sw);
-            reader.TryReadStruct<float>(el + 0x28C, out var sh);
-            reader.TryReadStruct<uint>(el + 0x180, out var fl);
+            reader.TryReadStruct<uint>(el + Poe2.AtlasNode.MapNodeId, out var id);
+            reader.TryReadStruct<uint>(el + Poe2.AtlasNode.Content, out var content);
+            reader.TryReadStruct<byte>(el + Poe2.AtlasNode.State, out var state);
+            reader.TryReadStruct<byte>(el + Poe2.AtlasNode.Biome, out var biome);
+            reader.TryReadStruct<byte>(el + Poe2.AtlasNode.Flags, out var flags);
+            reader.TryReadStruct<uint>(el + Poe2.AtlasNode.Completion, out var compl);
+            reader.TryReadStruct<float>(el + Poe2.UiElement.RelativePos, out var px);
+            reader.TryReadStruct<float>(el + Poe2.UiElement.RelativePos + 4, out var py);
+            reader.TryReadStruct<float>(el + Poe2.UiElement.SizeW, out var sw);
+            reader.TryReadStruct<float>(el + Poe2.UiElement.SizeH, out var sh);
+            reader.TryReadStruct<uint>(el + Poe2.UiElement.Flags, out var fl);
             Console.WriteLine($"  0x{el:X}  id={id,-10} content={content,-10} state={state} biome={biome,-2} " +
                 $"flags=0x{flags:X2} compl={compl,-4} pos=({px:F0},{py:F0}) size=({sw:F0}x{sh:F0}) shown={((fl >> 0x0B) & 1)}");
         }
@@ -2321,7 +2353,7 @@ static int RunAtlasAnyHover(ProcessHandle process, MemoryReader reader)
 {
     var (_, igs, _, _) = ResolveChain(process, reader);
     if (igs == 0) { Console.Error.WriteLine("no chain."); return 1; }
-    var uiRoot = SafePtr(reader, igs + 0x2F0);
+    var uiRoot = SafePtr(reader, igs + Poe2.InGameState.KeyboardUiRootStructPtr);
     var root = SafePtr(reader, uiRoot + 0xB8) is var tr && tr != 0 ? tr : uiRoot;
 
     var queue = new Queue<nint>(); queue.Enqueue(root);
@@ -2339,20 +2371,20 @@ static int RunAtlasAnyHover(ProcessHandle process, MemoryReader reader)
     Console.WriteLine($"watching {els.Count} elements' +0x180 flags. Hover atlas MAP NODES slowly. Ctrl+C to stop.\n");
     var arr = els.ToArray();
     var prev = new uint[arr.Length];
-    for (var i = 0; i < arr.Length; i++) { reader.TryReadStruct<uint>(arr[i] + 0x180, out var f); prev[i] = f; }
+    for (var i = 0; i < arr.Length; i++) { reader.TryReadStruct<uint>(arr[i] + Poe2.UiElement.Flags, out var f); prev[i] = f; }
 
     while (true)
     {
         for (var i = 0; i < arr.Length; i++)
         {
-            if (!reader.TryReadStruct<uint>(arr[i] + 0x180, out var f) || f == prev[i]) continue;
+            if (!reader.TryReadStruct<uint>(arr[i] + Poe2.UiElement.Flags, out var f) || f == prev[i]) continue;
             var el = arr[i];
             var vt = SafePtr(reader, el);
-            reader.TryReadStruct<uint>(el + 0x300, out var id);
-            reader.TryReadStruct<uint>(el + 0x310, out var content);
-            reader.TryReadStruct<byte>(el + 0x32E, out var biome);
-            reader.TryReadStruct<float>(el + 0x118, out var px); reader.TryReadStruct<float>(el + 0x11C, out var py);
-            reader.TryReadStruct<float>(el + 0x288, out var sw); reader.TryReadStruct<float>(el + 0x28C, out var sh);
+            reader.TryReadStruct<uint>(el + Poe2.AtlasNode.MapNodeId, out var id);
+            reader.TryReadStruct<uint>(el + Poe2.AtlasNode.Content, out var content);
+            reader.TryReadStruct<byte>(el + Poe2.AtlasNode.Biome, out var biome);
+            reader.TryReadStruct<float>(el + Poe2.UiElement.RelativePos, out var px); reader.TryReadStruct<float>(el + Poe2.UiElement.RelativePos + 4, out var py);
+            reader.TryReadStruct<float>(el + Poe2.UiElement.SizeW, out var sw); reader.TryReadStruct<float>(el + Poe2.UiElement.SizeH, out var sh);
             Console.WriteLine($"[flip] 0x{el:X} vt=0x{vt:X} flags 0x{prev[i]:X8}->0x{f:X8} id={id} content={content} biome={biome} pos=({px:F0},{py:F0}) size=({sw:F0}x{sh:F0})");
             prev[i] = f;
         }
@@ -2369,7 +2401,7 @@ static int RunAtlasHoverFlag(ProcessHandle process, MemoryReader reader, nint se
 {
     var (_, igs, _, _) = ResolveChain(process, reader);
     if (igs == 0) { Console.Error.WriteLine("no chain."); return 1; }
-    var uiRoot = SafePtr(reader, igs + 0x2F0);
+    var uiRoot = SafePtr(reader, igs + Poe2.InGameState.KeyboardUiRootStructPtr);
     var root = SafePtr(reader, uiRoot + 0xB8) is var tr && tr != 0 ? tr : uiRoot;
 
     var queue = new Queue<nint>(); queue.Enqueue(root);
@@ -2389,7 +2421,7 @@ static int RunAtlasHoverFlag(ProcessHandle process, MemoryReader reader, nint se
     {
         var bestB = 0;
         foreach (var (vt, list) in byVtable)
-        { if (list.Count < 50) continue; var b = new HashSet<int>(); foreach (var el in list.Take(400)) if (reader.TryReadStruct<byte>(el + 0x32E, out var bb) && bb is >= 1 and <= 12) b.Add(bb); if (b.Count > bestB && list.Count > 200) { bestB = b.Count; seedVt = vt; } }
+        { if (list.Count < 50) continue; var b = new HashSet<int>(); foreach (var el in list.Take(400)) if (reader.TryReadStruct<byte>(el + Poe2.AtlasNode.Biome, out var bb) && bb is >= 1 and <= Poe2.AtlasNode.MaxBiome) b.Add(bb); if (b.Count > bestB && list.Count > 200) { bestB = b.Count; seedVt = vt; } }
     }
     if (!byVtable.TryGetValue(seedVt, out var els)) { Console.Error.WriteLine($"class 0x{seedVt:X} not found."); return 1; }
     Console.WriteLine($"watching {els.Count} elements of class 0x{seedVt:X} for hover-flag changes.");
@@ -2399,19 +2431,19 @@ static int RunAtlasHoverFlag(ProcessHandle process, MemoryReader reader, nint se
     var prevFlags = new Dictionary<nint, uint>();
     var prevState = new Dictionary<nint, uint>();
     foreach (var el in els)
-    { reader.TryReadStruct<uint>(el + 0x180, out var f); prevFlags[el] = f; reader.TryReadStruct<uint>(el + 0x32C, out var s); prevState[el] = s; }
+    { reader.TryReadStruct<uint>(el + Poe2.UiElement.Flags, out var f); prevFlags[el] = f; reader.TryReadStruct<uint>(el + Poe2.AtlasNode.State, out var s); prevState[el] = s; }
 
     while (true)
     {
         foreach (var el in els)
         {
-            reader.TryReadStruct<uint>(el + 0x180, out var f);
-            reader.TryReadStruct<uint>(el + 0x32C, out var s);
+            reader.TryReadStruct<uint>(el + Poe2.UiElement.Flags, out var f);
+            reader.TryReadStruct<uint>(el + Poe2.AtlasNode.State, out var s);
             if (f != prevFlags[el] || s != prevState[el])
             {
-                reader.TryReadStruct<uint>(el + 0x300, out var id);
-                reader.TryReadStruct<byte>(el + 0x32E, out var biome);
-                reader.TryReadStruct<float>(el + 0x118, out var px); reader.TryReadStruct<float>(el + 0x11C, out var py);
+                reader.TryReadStruct<uint>(el + Poe2.AtlasNode.MapNodeId, out var id);
+                reader.TryReadStruct<byte>(el + Poe2.AtlasNode.Biome, out var biome);
+                reader.TryReadStruct<float>(el + Poe2.UiElement.RelativePos, out var px); reader.TryReadStruct<float>(el + Poe2.UiElement.RelativePos + 4, out var py);
                 Console.WriteLine($"[hover] 0x{el:X} id={id} biome={biome} pos=({px:F0},{py:F0})  flags 0x{prevFlags[el]:X8}->0x{f:X8}  state 0x{prevState[el]:X8}->0x{s:X8}");
                 prevFlags[el] = f; prevState[el] = s;
             }
@@ -2429,7 +2461,7 @@ static int RunAtlasCanvas(ProcessHandle process, MemoryReader reader, nint seedV
 {
     var (_, igs, _, _) = ResolveChain(process, reader);
     if (igs == 0) { Console.Error.WriteLine("no chain."); return 1; }
-    var uiRoot = SafePtr(reader, igs + 0x2F0);
+    var uiRoot = SafePtr(reader, igs + Poe2.InGameState.KeyboardUiRootStructPtr);
     var root = SafePtr(reader, uiRoot + 0xB8) is var tr && tr != 0 ? tr : uiRoot;
 
     // BFS to find the biome-decoration class (biome 0..12 varies, 40×40), then its parent = canvas.
@@ -2454,7 +2486,7 @@ static int RunAtlasCanvas(ProcessHandle process, MemoryReader reader, nint seedV
         {
             if (list.Count < 50) continue;
             var b = new HashSet<int>();
-            foreach (var el in list.Take(400)) if (reader.TryReadStruct<byte>(el + 0x32E, out var bb) && bb is >= 1 and <= 12) b.Add(bb);
+            foreach (var el in list.Take(400)) if (reader.TryReadStruct<byte>(el + Poe2.AtlasNode.Biome, out var bb) && bb is >= 1 and <= Poe2.AtlasNode.MaxBiome) b.Add(bb);
             if (b.Count > bestB && list.Count is > 200) { bestB = b.Count; decoVt = vt; }
         }
     }
@@ -2480,14 +2512,14 @@ static int RunAtlasCanvas(ProcessHandle process, MemoryReader reader, nint seedV
         Console.WriteLine($"\n  class 0x{vt:X}: {list.Count} children");
         foreach (var el in list.Take(5))
         {
-            reader.TryReadStruct<uint>(el + 0x300, out var id);
-            reader.TryReadStruct<uint>(el + 0x310, out var content);
-            reader.TryReadStruct<byte>(el + 0x32E, out var biome);
-            reader.TryReadStruct<byte>(el + 0x32F, out var flags);
-            reader.TryReadStruct<float>(el + 0x118, out var px);
-            reader.TryReadStruct<float>(el + 0x11C, out var py);
-            reader.TryReadStruct<float>(el + 0x288, out var sw);
-            reader.TryReadStruct<float>(el + 0x28C, out var sh);
+            reader.TryReadStruct<uint>(el + Poe2.AtlasNode.MapNodeId, out var id);
+            reader.TryReadStruct<uint>(el + Poe2.AtlasNode.Content, out var content);
+            reader.TryReadStruct<byte>(el + Poe2.AtlasNode.Biome, out var biome);
+            reader.TryReadStruct<byte>(el + Poe2.AtlasNode.Flags, out var flags);
+            reader.TryReadStruct<float>(el + Poe2.UiElement.RelativePos, out var px);
+            reader.TryReadStruct<float>(el + Poe2.UiElement.RelativePos + 4, out var py);
+            reader.TryReadStruct<float>(el + Poe2.UiElement.SizeW, out var sw);
+            reader.TryReadStruct<float>(el + Poe2.UiElement.SizeH, out var sh);
             Console.WriteLine($"      0x{el:X} id={id} content={content} biome={biome} flags=0x{flags:X2} pos=({px:F0},{py:F0}) size=({sw:F0}x{sh:F0})");
         }
     }
@@ -2504,7 +2536,7 @@ static int RunAtlasXform(ProcessHandle process, MemoryReader reader)
 {
     var (_, igs, _, _) = ResolveChain(process, reader);
     if (igs == 0) { Console.Error.WriteLine("no chain."); return 1; }
-    var uiRoot = SafePtr(reader, igs + 0x2F0);
+    var uiRoot = SafePtr(reader, igs + Poe2.InGameState.KeyboardUiRootStructPtr);
     var root = SafePtr(reader, uiRoot + 0xB8) is var tr && tr != 0 ? tr : uiRoot;
 
     // BFS, group by vtable, pick the atlas-node class (most distinct nonzero biomes among instances).
@@ -2529,7 +2561,7 @@ static int RunAtlasXform(ProcessHandle process, MemoryReader reader)
     {
         if (list.Count < 50) continue;
         var biomes = new HashSet<int>();
-        foreach (var el in list.Take(400)) if (reader.TryReadStruct<byte>(el + 0x32E, out var b) && b is >= 1 and <= 12) biomes.Add(b);
+        foreach (var el in list.Take(400)) if (reader.TryReadStruct<byte>(el + Poe2.AtlasNode.Biome, out var b) && b is >= 1 and <= Poe2.AtlasNode.MaxBiome) biomes.Add(b);
         if (biomes.Count > bestBiomes) { bestBiomes = biomes.Count; nodeVt = vt; }
     }
     if (nodeVt == 0) { Console.Error.WriteLine("no atlas-node class found (in the Atlas?)."); return 1; }
@@ -2542,9 +2574,9 @@ static int RunAtlasXform(ProcessHandle process, MemoryReader reader)
     Console.WriteLine($"ancestor chain (node → root), {chain.Count} levels:");
     foreach (var (a, i) in chain.Select((a, i) => (a, i)))
     {
-        reader.TryReadStruct<float>(a + 0x118, out var rx); reader.TryReadStruct<float>(a + 0x11C, out var ry);
-        reader.TryReadStruct<float>(a + 0x130, out var scale);
-        reader.TryReadStruct<float>(a + 0x288, out var sw); reader.TryReadStruct<float>(a + 0x28C, out var sh);
+        reader.TryReadStruct<float>(a + Poe2.UiElement.RelativePos, out var rx); reader.TryReadStruct<float>(a + Poe2.UiElement.RelativePos + 4, out var ry);
+        reader.TryReadStruct<float>(a + Poe2.UiElement.LocalScaleMul, out var scale);
+        reader.TryReadStruct<float>(a + Poe2.UiElement.SizeW, out var sw); reader.TryReadStruct<float>(a + Poe2.UiElement.SizeH, out var sh);
         Console.WriteLine($"  [{i,2}] 0x{a:X} vt=0x{SafePtr(reader, a):X} relPos=({rx:F1},{ry:F1}) scale={scale:G5} size=({sw:F0}x{sh:F0})");
     }
     Console.WriteLine("\nNow ZOOM the atlas in/out. Watching relPos(+0x118) AND scale(+0x130) per ancestor.");
@@ -2557,8 +2589,8 @@ static int RunAtlasXform(ProcessHandle process, MemoryReader reader)
         for (var i = 0; i < chain.Count; i++)
         {
             var a = chain[i];
-            reader.TryReadStruct<float>(a + 0x118, out var rx); reader.TryReadStruct<float>(a + 0x11C, out var ry);
-            reader.TryReadStruct<float>(a + 0x130, out var sc);
+            reader.TryReadStruct<float>(a + Poe2.UiElement.RelativePos, out var rx); reader.TryReadStruct<float>(a + Poe2.UiElement.RelativePos + 4, out var ry);
+            reader.TryReadStruct<float>(a + Poe2.UiElement.LocalScaleMul, out var sc);
             if (prev.TryGetValue(a, out var old) &&
                 (MathF.Abs(old.rx - rx) > 0.5f || MathF.Abs(old.ry - ry) > 0.5f || MathF.Abs(old.sc - sc) > 0.001f))
                 Console.WriteLine($"  [{i,2}] 0x{a:X} relPos ({old.rx:F1},{old.ry:F1})->({rx:F1},{ry:F1})  scale {old.sc:F4}->{sc:F4}");
@@ -2583,7 +2615,7 @@ static int RunAtlasProbe(ProcessHandle process, MemoryReader reader)
     if (igs == 0) { Console.Error.WriteLine("no chain (in game?)."); return 1; }
     var kbStruct = SafePtr(reader, igs + Poe2.InGameState.KeyboardUiRootStructPtr);
     var uiRoot = kbStruct != 0 ? SafePtr(reader, kbStruct + Poe2.UiRootStruct.UiRootPtr) : 0;
-    if (uiRoot == 0) uiRoot = SafePtr(reader, igs + Poe2.InGameState.UiRoot);
+    if (uiRoot == 0 || SafePtr(reader, uiRoot + Poe2.UiElement.Self) != uiRoot) uiRoot = SafePtr(reader, igs + Poe2.InGameState.UiRoot);
     var root = SafePtr(reader, uiRoot + Poe2.UiElement.Parent) is var tr && tr != 0 ? tr : uiRoot;
     Console.WriteLine("ATLAS PROJECTION PROBE — recovery + validation\n==============================================");
 
@@ -2627,8 +2659,8 @@ static int RunAtlasProbe(ProcessHandle process, MemoryReader reader)
         var biomes = new HashSet<int>(); var szs = new List<(float, float)>();
         foreach (var el in list.Take(400))
         {
-            if (reader.TryReadStruct<byte>(el + 0x32E, out var b) && b is >= 1 and <= 12) biomes.Add(b);
-            if (reader.TryReadStruct<float>(el + 0x288, out var sw) && reader.TryReadStruct<float>(el + 0x28C, out var sh)) szs.Add((sw, sh));
+            if (reader.TryReadStruct<byte>(el + Poe2.AtlasNode.Biome, out var b) && b is >= 1 and <= Poe2.AtlasNode.MaxBiome) biomes.Add(b);
+            if (reader.TryReadStruct<float>(el + Poe2.UiElement.SizeW, out var sw) && reader.TryReadStruct<float>(el + Poe2.UiElement.SizeH, out var sh)) szs.Add((sw, sh));
         }
         var modal = szs.GroupBy(s => ((int)s.Item1, (int)s.Item2)).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key ?? (0, 0);
         ranked.Add((vt, list.Count, biomes.Count, modal.Item1, modal.Item2));
@@ -2655,7 +2687,7 @@ static int RunAtlasProbe(ProcessHandle process, MemoryReader reader)
         var vcur = canvas.Key; var vguard = 0; var visible = true; var sbv = new System.Text.StringBuilder();
         while (vcur != 0 && vguard++ < 16)
         {
-            reader.TryReadStruct<uint>(vcur + 0x180, out var fl);
+            reader.TryReadStruct<uint>(vcur + Poe2.UiElement.Flags, out var fl);
             var bit = ((fl >> 0x0B) & 1) != 0;
             sbv.Append($"0x{vcur:X}[fl=0x{fl:X} vis={(bit ? 1 : 0)}] → ");
             if (!bit) { visible = false; }
@@ -2672,22 +2704,22 @@ static int RunAtlasProbe(ProcessHandle process, MemoryReader reader)
     var scales = new List<float>(); var sizes = new List<(float, float)>(); var ids = new HashSet<uint>(); var biomeHist = new Dictionary<int, int>();
     foreach (var el in sample)
     {
-        if (reader.TryReadStruct<float>(el + 0x118, out var rx) && reader.TryReadStruct<float>(el + 0x11C, out var ry) && float.IsFinite(rx) && float.IsFinite(ry))
+        if (reader.TryReadStruct<float>(el + Poe2.UiElement.RelativePos, out var rx) && reader.TryReadStruct<float>(el + Poe2.UiElement.RelativePos + 4, out var ry) && float.IsFinite(rx) && float.IsFinite(ry))
         { finiteRel++; relSet.Add(((int)rx, (int)ry)); }
-        if (reader.TryReadStruct<float>(el + 0x130, out var sc) && sc > 0.01f && sc < 4f) scales.Add(sc);
-        if (reader.TryReadStruct<float>(el + 0x288, out var sw) && reader.TryReadStruct<float>(el + 0x28C, out var sh)) sizes.Add((sw, sh));
-        if (reader.TryReadStruct<uint>(el + 0x300, out var id)) ids.Add(id);
-        if (reader.TryReadStruct<byte>(el + 0x32E, out var bm)) biomeHist[bm] = biomeHist.GetValueOrDefault(bm) + 1;
+        if (reader.TryReadStruct<float>(el + Poe2.UiElement.LocalScaleMul, out var sc) && sc > 0.01f && sc < 4f) scales.Add(sc);
+        if (reader.TryReadStruct<float>(el + Poe2.UiElement.SizeW, out var sw) && reader.TryReadStruct<float>(el + Poe2.UiElement.SizeH, out var sh)) sizes.Add((sw, sh));
+        if (reader.TryReadStruct<uint>(el + Poe2.AtlasNode.MapNodeId, out var id)) ids.Add(id);
+        if (reader.TryReadStruct<byte>(el + Poe2.AtlasNode.Biome, out var bm)) biomeHist[bm] = biomeHist.GetValueOrDefault(bm) + 1;
     }
     distinctRel = relSet.Count;
     scales.Sort(); var zoom = scales.Count > 0 ? scales[scales.Count / 2] : 0f;
     var modeSize = sizes.GroupBy(s => s).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key ?? (0, 0);
     void Check(string name, int off, bool ok, string detail) => Console.WriteLine($"    {(ok ? "PASS" : "⚠ DRIFT")}  {name,-22} +0x{off:X3}  {detail}");
-    Check("RelativePos", 0x118, finiteRel > sample.Count * 0.8 && distinctRel > sample.Count / 2, $"{finiteRel}/{sample.Count} finite, {distinctRel} distinct positions");
-    Check("scale (zoom)", 0x130, zoom is > 0.05f and < 4f, $"median zoom = {zoom:F4} (expect ~0.85 at max zoom-out)");
-    Check("Size W/H", 0x288, modeSize.Item1 is >= 16 and <= 128, $"mode size = {modeSize.Item1:F0}x{modeSize.Item2:F0} (expect ~40x40)");
-    Check("MapNodeId", 0x300, ids.Count >= 20, $"{ids.Count} distinct ids over {sample.Count} nodes (a map-TYPE id, shared by same-type nodes — element addr is the unique key)");
-    Check("Biome", 0x32E, biomeHist.Keys.Count(k => k is >= 1 and <= 12) >= 3, $"biomes present: {string.Join(",", biomeHist.Keys.OrderBy(k => k))}");
+    Check("RelativePos", Poe2.UiElement.RelativePos, finiteRel > sample.Count * 0.8 && distinctRel > sample.Count / 2, $"{finiteRel}/{sample.Count} finite, {distinctRel} distinct positions");
+    Check("scale (zoom)", Poe2.UiElement.LocalScaleMul, zoom is > 0.05f and < 4f, $"median zoom = {zoom:F4} (expect ~0.85 at max zoom-out)");
+    Check("Size W/H", Poe2.UiElement.SizeW, modeSize.Item1 is >= 16 and <= 128, $"mode size = {modeSize.Item1:F0}x{modeSize.Item2:F0} (expect ~40x40)");
+    Check("MapNodeId", Poe2.AtlasNode.MapNodeId, ids.Count >= 20, $"{ids.Count} distinct ids over {sample.Count} nodes (a map-TYPE id, shared by same-type nodes — element addr is the unique key)");
+    Check("Biome", Poe2.AtlasNode.Biome, biomeHist.Keys.Count(k => k is >= 1 and <= Poe2.AtlasNode.MaxBiome) >= 3, $"biomes present: {string.Join(",", biomeHist.Keys.OrderBy(k => k))}");
 
     // 4) Ancestor chain + scales (the zoom propagation — for re-deriving the chain if it moves).
     Console.WriteLine("\n[4] ANCESTOR CHAIN (node → root) with relPos + scale:");
@@ -2695,8 +2727,8 @@ static int RunAtlasProbe(ProcessHandle process, MemoryReader reader)
     while (cur != 0 && guard++ < 16) { chain.Add(cur); var par = SafePtr(reader, cur + 0xB8); if (par == cur || par == 0) break; cur = par; }
     foreach (var (a, i) in chain.Select((a, i) => (a, i)))
     {
-        reader.TryReadStruct<float>(a + 0x118, out var rx); reader.TryReadStruct<float>(a + 0x11C, out var ry);
-        reader.TryReadStruct<float>(a + 0x130, out var sc); reader.TryReadStruct<float>(a + 0x288, out var sw); reader.TryReadStruct<float>(a + 0x28C, out var sh);
+        reader.TryReadStruct<float>(a + Poe2.UiElement.RelativePos, out var rx); reader.TryReadStruct<float>(a + Poe2.UiElement.RelativePos + 4, out var ry);
+        reader.TryReadStruct<float>(a + Poe2.UiElement.LocalScaleMul, out var sc); reader.TryReadStruct<float>(a + Poe2.UiElement.SizeW, out var sw); reader.TryReadStruct<float>(a + Poe2.UiElement.SizeH, out var sh);
         Console.WriteLine($"    [{i,2}] 0x{a:X} relPos=({rx:F1},{ry:F1}) scale={sc:G5} size=({sw:F0}x{sh:F0})");
     }
 
@@ -2716,8 +2748,8 @@ static int RunAtlasProbe(ProcessHandle process, MemoryReader reader)
 
     // 6) Paste-ready offsets for Poe2Offsets.cs.
     Console.WriteLine("\n[6] PASTE-READY (Poe2Offsets.cs — re-confirm markers if any changed):");
-    Console.WriteLine("    UiElement:  Self +0x08  Children +0x10/+0x18  Parent +0xB8  RelativePos +0x118  scale +0x130  Flags +0x180 (vis bit 0x0B)  Size +0x288/+0x28C");
-    Console.WriteLine("    AtlasNode:  MapNodeId +0x300  Content +0x310  State +0x32C  Biome +0x32E  Flags +0x32F  Completion +0x339");
+    Console.WriteLine($"    UiElement:  Self +0x08  Children +0x10/+0x18  Parent +0xB8  RelativePos +0x{Poe2.UiElement.RelativePos:X}  scale +0x{Poe2.UiElement.LocalScaleMul:X}  Flags +0x{Poe2.UiElement.Flags:X} (vis bit 0x0B)  Size +0x{Poe2.UiElement.SizeW:X}/+0x{Poe2.UiElement.SizeH:X}");
+    Console.WriteLine($"    AtlasNode:  MapNodeId +0x{Poe2.AtlasNode.MapNodeId:X}  Content +0x{Poe2.AtlasNode.Content:X}  State +0x{Poe2.AtlasNode.State:X}  Biome +0x{Poe2.AtlasNode.Biome:X}  Flags +0x{Poe2.AtlasNode.Flags:X}  Completion +0x{Poe2.AtlasNode.Completion:X}");
     Console.WriteLine($"    node-class vtable (drifts every patch): module +0x{(long)nodeVt - (long)process.MainModuleBase:X}");
     Console.WriteLine("\nDONE. If any line above is ⚠ DRIFT, that offset moved — re-discover with --atlas-canvas / --atlas-nodes2.");
     return 0;
@@ -2744,7 +2776,7 @@ static int RunAtlasGraph(ProcessHandle process, MemoryReader reader)
 
     // ── [1] GRID COORDINATES — scan node element +0x300..+0x360 for an (int32,int32) pair that is small
     //        (|v|≤512), finite, and highly distinct per node (a real grid coord), then report best off. ──
-    Console.WriteLine("[1] GRID COORDINATE field (expect GH2 +0x320):");
+    Console.WriteLine($"[1] GRID COORDINATE field (expect +0x{Poe2.AtlasNode.GridPos:X}):");
     (int off, int score, int distinct, int inRange, int minX, int maxX, int minY, int maxY) bestGrid = (-1, 0, 0, 0, 0, 0, 0, 0);
     for (var o = 0x300; o <= 0x35C; o += 4)
     {
@@ -2764,7 +2796,7 @@ static int RunAtlasGraph(ProcessHandle process, MemoryReader reader)
     }
     var gridOff = bestGrid.off;
     if (gridOff < 0) Console.WriteLine("    ⚠ no grid-coord-like (int,int) field found in +0x300..+0x360.");
-    else Console.WriteLine($"    {(gridOff == 0x320 ? "PASS" : "⚠ DRIFT")}  grid coords @ +0x{gridOff:X3}  (GH2=+0x320)  {bestGrid.distinct} distinct, {bestGrid.inRange}/{sample.Count} in-range, X[{bestGrid.minX}..{bestGrid.maxX}] Y[{bestGrid.minY}..{bestGrid.maxY}]");
+    else Console.WriteLine($"    {(gridOff == Poe2.AtlasNode.GridPos ? "PASS" : "⚠ DRIFT")}  grid coords @ +0x{gridOff:X3}  (table=+0x{Poe2.AtlasNode.GridPos:X})  {bestGrid.distinct} distinct, {bestGrid.inRange}/{sample.Count} in-range, X[{bestGrid.minX}..{bestGrid.maxX}] Y[{bestGrid.minY}..{bestGrid.maxY}]");
 
     // Build the grid-position set (used to validate connection edges below).
     var gridSet = new HashSet<(int, int)>();
@@ -2778,7 +2810,7 @@ static int RunAtlasGraph(ProcessHandle process, MemoryReader reader)
 
     // ── [2] CONNECTION GRAPH — scan the canvas (and the atlas panel ancestors) for a StdVector whose
     //        elements are edges {int; Tuple2D<int> src; Tuple2D<int> dst} with src+dst in the grid set. ──
-    Console.WriteLine("[2] CONNECTION edge vector (expect GH2 panel +0x5A8, edge stride 20 = {int,src,dst}):");
+    Console.WriteLine($"[2] CONNECTION edge vector (expect canvas +0x{Poe2.AtlasGraph.ConnectionsVec:X}, edge stride 20 = {{int,src,dst}}):");
     // Candidate containers: the canvas + a few ancestors (GH2's "atlas" element may be an ancestor of
     // the canvas that actually parents the node children).
     var containers = new List<(string label, nint addr)> { ("canvas", canvas) };
@@ -2818,8 +2850,8 @@ static int RunAtlasGraph(ProcessHandle process, MemoryReader reader)
     if (bestConn.off < 0) Console.WriteLine("    ⚠ no edge vector found whose endpoints land on grid positions. (Grid offset wrong, or connections live elsewhere.)");
     else
     {
-        var on5A8 = bestConn.who == "canvas" && bestConn.off == 0x5A8;
-        Console.WriteLine($"    {(on5A8 ? "PASS" : "⚠ DRIFT")}  edges @ {bestConn.who}+0x{bestConn.off:X3}  stride {bestConn.stride}  (GH2=canvas+0x5A8 stride 20)");
+        var on5A8 = bestConn.who == "canvas" && bestConn.off == Poe2.AtlasGraph.ConnectionsVec;
+        Console.WriteLine($"    {(on5A8 ? "PASS" : "⚠ DRIFT")}  edges @ {bestConn.who}+0x{bestConn.off:X3}  stride {bestConn.stride}  (table=canvas+0x{Poe2.AtlasGraph.ConnectionsVec:X} stride 20)");
         Console.WriteLine($"    {bestConn.edges} edges, {bestConn.valid}% of sampled endpoints land on real grid positions");
         // Build adjacency from the discovered vector and report degree stats — a real atlas graph is
         // sparse (most nodes 2-6 neighbours).
@@ -2842,7 +2874,7 @@ static int RunAtlasGraph(ProcessHandle process, MemoryReader reader)
 
     // ── [3] node-DATA model chain (GH2: *(*(node+0x10)+0x20) → biome+0x2CE / status+0x2CF / mapId+0x2A0).
     //        Cross-check its biome against the element's own +0x32E biome we already trust. ──
-    Console.WriteLine("[3] node-DATA model chain (GH2: *(*(node+0x10)+0x20) → +0x2CE biome / +0x2CF status / +0x2A0 mapId):");
+    Console.WriteLine($"[3] node-DATA model chain (*(*(node+0x10)+0x20) → +0x{Poe2.AtlasNode.DataBiome:X} biome / +0x{Poe2.AtlasNode.DataStatus:X} status / +0x{Poe2.AtlasNode.DataMapId:X} mapId):");
     int dataOk = 0, biomeMatch = 0, mapIdOk = 0, tested3 = 0; string exMap = "";
     foreach (var el in sample.Take(200))
     {
@@ -2852,13 +2884,13 @@ static int RunAtlasGraph(ProcessHandle process, MemoryReader reader)
         var data = SafePtr(reader, storage + 0x20);
         if (data == 0) continue;
         dataOk++;
-        reader.TryReadStruct<byte>(el + 0x32E, out var elemBiome);          // trusted element biome
-        reader.TryReadStruct<byte>(data + 0x2CE, out var dataBiome);
+        reader.TryReadStruct<byte>(el + Poe2.AtlasNode.Biome, out var elemBiome);          // trusted element biome
+        reader.TryReadStruct<byte>(data + Poe2.AtlasNode.DataBiome, out var dataBiome);
         if (elemBiome == dataBiome) biomeMatch++;
-        var wrap = SafePtr(reader, data + 0x2A0);
+        var wrap = SafePtr(reader, data + Poe2.AtlasNode.DataMapId);
         if (wrap != 0) { var hdr = SafePtr(reader, wrap); if (hdr != 0) { var buf = SafePtr(reader, hdr); var s = buf != 0 ? reader.ReadStringUtf16(buf, 64) : ""; if (s.StartsWith("Map", StringComparison.Ordinal)) { mapIdOk++; if (exMap == "") exMap = s; } } }
     }
-    Console.WriteLine($"    nodeData resolved: {dataOk}/{tested3}   biome matches element +0x32E: {biomeMatch}/{dataOk}   mapId 'Map…' read: {mapIdOk}/{dataOk}  e.g. \"{exMap}\"");
+    Console.WriteLine($"    nodeData resolved: {dataOk}/{tested3}   biome matches element +0x{Poe2.AtlasNode.Biome:X}: {biomeMatch}/{dataOk}   mapId 'Map…' read: {mapIdOk}/{dataOk}  e.g. \"{exMap}\"");
     if (dataOk < tested3 / 2) Console.WriteLine("    ⚠ nodeData chain (*(*(node+0x10)+0x20)) mostly null — POE2Radar already reads biome/mapId DIRECTLY off the element (+0x32E / +0x300 row), so this model may be unneeded.");
 
     Console.WriteLine("\nSUMMARY");
@@ -2890,16 +2922,16 @@ static int RunAtlasCurrent(ProcessHandle process, MemoryReader reader)
     {
         var storage = SafePtr(reader, el + 0x10); if (storage == 0) return "";
         var data = SafePtr(reader, storage + 0x20); if (data == 0) return "";
-        var wrap = SafePtr(reader, data + 0x2A0); if (wrap == 0) return "";
+        var wrap = SafePtr(reader, data + Poe2.AtlasNode.DataMapId); if (wrap == 0) return "";
         var hdr = SafePtr(reader, wrap); if (hdr == 0) return "";
         var buf = SafePtr(reader, hdr); return buf == 0 ? "" : reader.ReadStringUtf16(buf, 64);
     }
     (int x, int y) GridOf(nint el)
-    { reader.TryReadStruct<int>(el + 0x320, out var gx); reader.TryReadStruct<int>(el + 0x324, out var gy); return (gx, gy); }
+    { reader.TryReadStruct<int>(el + Poe2.AtlasNode.GridPos, out var gx); reader.TryReadStruct<int>(el + Poe2.AtlasNode.GridPos + 4, out var gy); return (gx, gy); }
 
     // Identify the HOVERED node (cursor inverse-projected into canvas/relPos units), like the F10 inspector.
     var scales = new List<float>();
-    foreach (var el in nodes) if (reader.TryReadStruct<float>(el + 0x130, out var sc) && sc is > 0.01f and < 4f) scales.Add(sc);
+    foreach (var el in nodes) if (reader.TryReadStruct<float>(el + Poe2.UiElement.LocalScaleMul, out var sc) && sc is > 0.01f and < 4f) scales.Add(sc);
     scales.Sort(); float zoom = scales.Count > 0 ? scales[scales.Count / 2] : 0.85f;
     int winH = Win.GetSystemMetrics(1); if (winH <= 0) winH = 1080;
     float pscale = winH / 1600f * zoom; if (pscale < 1e-4f) pscale = 1f;
@@ -2908,8 +2940,8 @@ static int RunAtlasCurrent(ProcessHandle process, MemoryReader reader)
     nint hovered = 0; double bIn = 1e18, bAny = 1e18; nint hoverAny = 0;
     foreach (var el in nodes)
     {
-        if (!reader.TryReadStruct<float>(el + 0x118, out var rx) || !reader.TryReadStruct<float>(el + 0x11C, out var ry)) continue;
-        reader.TryReadStruct<float>(el + 0x288, out var w); reader.TryReadStruct<float>(el + 0x28C, out var h);
+        if (!reader.TryReadStruct<float>(el + Poe2.UiElement.RelativePos, out var rx) || !reader.TryReadStruct<float>(el + Poe2.UiElement.RelativePos + 4, out var ry)) continue;
+        reader.TryReadStruct<float>(el + Poe2.UiElement.SizeW, out var w); reader.TryReadStruct<float>(el + Poe2.UiElement.SizeH, out var h);
         double dx = curX - rx, dy = curY - ry, d = dx * dx + dy * dy;
         if (d < bAny) { bAny = d; hoverAny = el; }
         double hw = (w > 1 ? w : 40) * 0.5, hh = (h > 1 ? h : 40) * 0.5;
@@ -2987,7 +3019,7 @@ static int RunAtlasCurrent(ProcessHandle process, MemoryReader reader)
         nint hv2 = 0; double best = 1e18;
         foreach (var el in nodes)
         {
-            if (!reader.TryReadStruct<float>(el + 0x118, out var rx) || !reader.TryReadStruct<float>(el + 0x11C, out var ry)) continue;
+            if (!reader.TryReadStruct<float>(el + Poe2.UiElement.RelativePos, out var rx) || !reader.TryReadStruct<float>(el + Poe2.UiElement.RelativePos + 4, out var ry)) continue;
             double dx = hx - rx, dy = hy - ry, d = dx * dx + dy * dy;
             if (d < best) { best = d; hv2 = el; }
         }
@@ -3014,7 +3046,7 @@ static int RunAtlasMarker(ProcessHandle process, MemoryReader reader)
     var (vt, canvas, nodes) = FindAtlasNodeClass(reader, igs);
     if (vt == 0 || nodes.Count < 50) { Console.Error.WriteLine($"FAIL: node class not found ({nodes.Count})."); return 1; }
     var nodeSet = new HashSet<nint>(nodes);
-    (int x, int y) GridOf(nint el) { reader.TryReadStruct<int>(el + 0x320, out var gx); reader.TryReadStruct<int>(el + 0x324, out var gy); return (gx, gy); }
+    (int x, int y) GridOf(nint el) { reader.TryReadStruct<int>(el + Poe2.AtlasNode.GridPos, out var gx); reader.TryReadStruct<int>(el + Poe2.AtlasNode.GridPos + 4, out var gy); return (gx, gy); }
     string CodeOf(nint el)
     { var st = SafePtr(reader, el + 0x10); if (st == 0) return ""; var d = SafePtr(reader, st + 0x20); if (d == 0) return ""; var w = SafePtr(reader, d + 0x2A0); if (w == 0) return ""; var h = SafePtr(reader, w); if (h == 0) return ""; var b = SafePtr(reader, h); return b == 0 ? "" : reader.ReadStringUtf16(b, 64); }
 
@@ -3028,7 +3060,7 @@ static int RunAtlasMarker(ProcessHandle process, MemoryReader reader)
     {
         var el = queue.Dequeue();
         if (el == 0 || !visited.Add(el) || SafePtr(reader, el + 0x08) != el) continue;
-        if (!nodeSet.Contains(el)) { var p300 = SafePtr(reader, el + 0x300); if (p300 != 0 && nodeSet.Contains(p300)) markers.Add(el); }
+        if (!nodeSet.Contains(el)) { var p300 = SafePtr(reader, el + Poe2.AtlasNode.MapNodeId); if (p300 != 0 && nodeSet.Contains(p300)) markers.Add(el); }
         var first = SafePtr(reader, el + 0x10);
         if (first != 0 && reader.TryReadStruct<nint>(el + 0x18, out var last))
         { var n = ((long)last - (long)first) / 8; if (n is > 0 and <= 16384) for (long k = 0; k < n; k++) queue.Enqueue(SafePtr(reader, first + (nint)(k * 8))); }
@@ -3038,9 +3070,9 @@ static int RunAtlasMarker(ProcessHandle process, MemoryReader reader)
     Console.WriteLine($"non-node elements whose +0x300 → a node: {markers.Count}\n");
     foreach (var m in markers)
     {
-        var node = SafePtr(reader, m + 0x300);
-        reader.TryReadStruct<float>(m + 0x118, out var mrx); reader.TryReadStruct<float>(m + 0x11C, out var mry);
-        reader.TryReadStruct<uint>(m + 0x180, out var fl);
+        var node = SafePtr(reader, m + Poe2.AtlasGraph.CurrentMarkerNodePtr);
+        reader.TryReadStruct<float>(m + Poe2.UiElement.RelativePos, out var mrx); reader.TryReadStruct<float>(m + Poe2.UiElement.RelativePos + 4, out var mry);
+        reader.TryReadStruct<uint>(m + Poe2.UiElement.Flags, out var fl);
         Console.WriteLine($"  marker 0x{m:X}  vt 0x{SafePtr(reader, m):X} (mod +0x{(long)SafePtr(reader, m) - (long)process.MainModuleBase:X})  relPos=({mrx:F0},{mry:F0})  visBit={((fl >> 0x0B) & 1)}");
         Console.WriteLine($"      → current node 0x{node:X}  grid {GridOf(node)}  code \"{CodeOf(node)}\"");
         // Ancestry: walk Parent (+0xB8) and show child indices, to find a stable path (canvas relation).
@@ -3070,7 +3102,7 @@ static int RunAtlasFindCur(ProcessHandle process, MemoryReader reader)
     string CodeOf(nint el)
     { var st = SafePtr(reader, el + 0x10); if (st == 0) return ""; var d = SafePtr(reader, st + 0x20); if (d == 0) return ""; var w = SafePtr(reader, d + 0x2A0); if (w == 0) return ""; var h = SafePtr(reader, w); if (h == 0) return ""; var b = SafePtr(reader, h); return b == 0 ? "" : reader.ReadStringUtf16(b, 64); }
     (int x, int y) GridOf(nint el)
-    { reader.TryReadStruct<int>(el + 0x320, out var gx); reader.TryReadStruct<int>(el + 0x324, out var gy); return (gx, gy); }
+    { reader.TryReadStruct<int>(el + Poe2.AtlasNode.GridPos, out var gx); reader.TryReadStruct<int>(el + Poe2.AtlasNode.GridPos + 4, out var gy); return (gx, gy); }
 
     // Capture the current node from the hover pointer (hover your player-icon tile while this starts).
     var target = SafePtr(reader, canvas + 0x420);
@@ -3127,7 +3159,7 @@ static int RunAtlasFindCur(ProcessHandle process, MemoryReader reader)
 // ── Shared: locate the atlas-node class + canvas (scored on size≈40×40 + biome-spread + count). ──
 static (nint vt, nint canvas, List<nint> nodes) FindAtlasNodeClass(MemoryReader reader, nint igs)
 {
-    var uiRoot = SafePtr(reader, igs + 0x2F0);
+    var uiRoot = SafePtr(reader, igs + Poe2.InGameState.KeyboardUiRootStructPtr);
     var root = SafePtr(reader, uiRoot + 0xB8) is var tr && tr != 0 ? tr : uiRoot;
     var queue = new Queue<nint>(); queue.Enqueue(root);
     var visited = new HashSet<nint>();
@@ -3148,7 +3180,7 @@ static (nint vt, nint canvas, List<nint> nodes) FindAtlasNodeClass(MemoryReader 
         if (list.Count < 50) continue;
         var biomes = new HashSet<int>(); var szs = new List<float>();
         foreach (var el in list.Take(400))
-        { if (reader.TryReadStruct<byte>(el + 0x32E, out var b) && b is >= 1 and <= 12) biomes.Add(b); if (reader.TryReadStruct<float>(el + 0x288, out var sw)) szs.Add(sw); }
+        { if (reader.TryReadStruct<byte>(el + Poe2.AtlasNode.Biome, out var b) && b is >= 1 and <= Poe2.AtlasNode.MaxBiome) biomes.Add(b); if (reader.TryReadStruct<float>(el + Poe2.UiElement.SizeW, out var sw)) szs.Add(sw); }
         var modalW = szs.GroupBy(s => (int)s).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key ?? 0;
         ranked.Add((vt, list.Count, biomes.Count, modalW));
     }
@@ -3219,7 +3251,7 @@ static int RunAtlasResolve(ProcessHandle process, MemoryReader reader)
         int withRow = 0, withContent = 0;
         foreach (var n in list)
         {
-            if (SafePtr(reader, n + 0x310) != 0) withRow++;
+            if (SafePtr(reader, n + Poe2.AtlasNode.Content) != 0) withRow++;
             var b = SafePtr(reader, n + 0x350); reader.TryReadStruct<nint>(n + 0x358, out var e);
             if (b != 0 && (long)e > (long)b) withContent++;
         }
@@ -3230,7 +3262,7 @@ static int RunAtlasResolve(ProcessHandle process, MemoryReader reader)
     if (!Win.GetCursorPos(out var cur)) { Console.Error.WriteLine("no cursor."); return 1; }
     int winH = Win.GetSystemMetrics(1); if (winH <= 0) winH = 1080;
     float uiscale = winH / 1600f;
-    var scales = nodes.Select(n => { reader.TryReadStruct<float>(n + 0x130, out var s); return s; }).Where(s => s > 0.01f).OrderBy(s => s).ToList();
+    var scales = nodes.Select(n => { reader.TryReadStruct<float>(n + Poe2.UiElement.LocalScaleMul, out var s); return s; }).Where(s => s > 0.01f).OrderBy(s => s).ToList();
     float zoom = scales.Count > 0 ? scales[scales.Count / 2] : 0.85f;
     float factor = uiscale * zoom, off = factor * 20f;
     // Pick the nearest DATA node (+0x310 populated) — the empty display twins are skipped. Fall back to
@@ -3238,10 +3270,10 @@ static int RunAtlasResolve(ProcessHandle process, MemoryReader reader)
     nint el = 0, elAny = 0; double bd = 1e18, bdAny = 1e18;
     foreach (var n in nodes)
     {
-        reader.TryReadStruct<float>(n + 0x118, out var rx); reader.TryReadStruct<float>(n + 0x11C, out var ry);
+        reader.TryReadStruct<float>(n + Poe2.UiElement.RelativePos, out var rx); reader.TryReadStruct<float>(n + Poe2.UiElement.RelativePos + 4, out var ry);
         double d = (factor * rx + off - cur.X) * (factor * rx + off - cur.X) + (factor * ry + off - cur.Y) * (factor * ry + off - cur.Y);
         if (d < bdAny) { bdAny = d; elAny = n; }
-        if (SafePtr(reader, n + 0x310) != 0 && d < bd) { bd = d; el = n; }
+        if (SafePtr(reader, n + Poe2.AtlasNode.Content) != 0 && d < bd) { bd = d; el = n; }
     }
     if (el == 0 || bd > 400.0 * 400.0) { el = elAny; bd = bdAny; }
     if (el == 0) { Console.Error.WriteLine("no node near cursor."); return 1; }
@@ -3251,7 +3283,7 @@ static int RunAtlasResolve(ProcessHandle process, MemoryReader reader)
     // Resolve a candidate address through a few hops, returning the first readable string.
     string? Deref(nint a) { foreach (var c in new[] { a, SafePtr(reader, a), SafePtr(reader, a + 0x20), SafePtr(reader, a + 0x8), SafePtr(reader, a + 0x10) }) { var s = TryStr(c); if (s != null) return s; } return null; }
 
-    var p300 = SafePtr(reader, el + 0x300); var p308 = SafePtr(reader, el + 0x308); var p318 = SafePtr(reader, el + 0x318);
+    var p300 = SafePtr(reader, el + Poe2.AtlasNode.MapNodeId); var p308 = SafePtr(reader, el + 0x308); var p318 = SafePtr(reader, el + 0x318);
     Console.WriteLine($"RESOLVE node 0x{el:X}  dat ptrs: +0x300=0x{p300:X} +0x308=0x{p308:X} +0x318=0x{p318:X}");
     Console.WriteLine($"  +0x300 → \"{Deref(p300)}\"   +0x318 → \"{Deref(p318)}\"");
     var vb = SafePtr(reader, el + 0x350); reader.TryReadStruct<nint>(el + 0x358, out var ve);
@@ -3266,7 +3298,7 @@ static int RunAtlasResolve(ProcessHandle process, MemoryReader reader)
         (long)p300 & ~0xFFFFFFFFFFL, 0x40180000000L,
         (long)el & ~0xFFFFFFFFL,
     };
-    var p310 = SafePtr(reader, el + 0x310);
+    var p310 = SafePtr(reader, el + Poe2.AtlasNode.Content);
     long[] dumpBases = { (long)p300 & ~0xFFFFFFFFL, (long)p310 & ~0xFFFFFFFFL, (long)p318 & ~0xFFFFFFFFL, 0x40180000000L };
     Console.WriteLine("[Route A] id as offset into an arena — RAW DUMP + sniff at base+id (non-base ids):");
     foreach (var id in ids.Where(x => x != 4220400))
@@ -3368,7 +3400,7 @@ static int RunAtlasContent(ProcessHandle process, MemoryReader reader)
     var vecLens = new Dictionary<long, int>();
     foreach (var n in nodes)
     {
-        if (reader.TryReadStruct<uint>(n + 0x310, out var c)) c310[c] = c310.GetValueOrDefault(c) + 1;
+        if (reader.TryReadStruct<uint>(n + Poe2.AtlasNode.Content, out var c)) c310[c] = c310.GetValueOrDefault(c) + 1;
         var b = SafePtr(reader, n + 0x350); reader.TryReadStruct<nint>(n + 0x358, out var e);
         var len = (b != 0 && e != 0 && (long)e > (long)b) ? ((long)e - (long)b) : 0;
         vecLens[len] = vecLens.GetValueOrDefault(len) + 1;
@@ -3383,13 +3415,13 @@ static int RunAtlasContent(ProcessHandle process, MemoryReader reader)
     var shown = 0;
     foreach (var n in nodes)
     {
-        reader.TryReadStruct<uint>(n + 0x310, out var content);
+        reader.TryReadStruct<uint>(n + Poe2.AtlasNode.Content, out var content);
         var vb = SafePtr(reader, n + 0x350); reader.TryReadStruct<nint>(n + 0x358, out var ve);
         var vlen = (vb != 0 && ve != 0 && (long)ve > (long)vb) ? ((long)ve - (long)vb) : 0;
         if (content == 0 && vlen == 0) continue;
         if (shown++ >= 20) break;
-        reader.TryReadStruct<uint>(n + 0x300, out var id); reader.TryReadStruct<byte>(n + 0x32E, out var biome);
-        reader.TryReadStruct<byte>(n + 0x32F, out var fl); reader.TryReadStruct<byte>(n + 0x339, out var comp);
+        reader.TryReadStruct<uint>(n + Poe2.AtlasNode.MapNodeId, out var id); reader.TryReadStruct<byte>(n + Poe2.AtlasNode.Biome, out var biome);
+        reader.TryReadStruct<byte>(n + Poe2.AtlasNode.Flags, out var fl); reader.TryReadStruct<byte>(n + Poe2.AtlasNode.Completion, out var comp);
         Console.WriteLine($"  node 0x{n:X} id={id} biome={biome} flags=0x{fl:X2} compl={comp} content(+0x310)={content} vec={vlen}B");
         // ContentVec raw: dump up to 8 entries as both u32 and u64 so we can tell ids from pointers.
         if (vlen is > 0 and <= 4096)
@@ -3405,8 +3437,8 @@ static int RunAtlasContent(ProcessHandle process, MemoryReader reader)
         {
             var ch = SafePtr(reader, cf + (nint)(i * 8)); if (ch == 0) continue;
             reader.TryReadStruct<uint>(ch + 0x300, out var ci300); reader.TryReadStruct<uint>(ch + 0x310, out var ci310);
-            reader.TryReadStruct<float>(ch + 0x288, out var cw); reader.TryReadStruct<float>(ch + 0x28C, out var chh);
-            reader.TryReadStruct<float>(ch + 0x118, out var crx); reader.TryReadStruct<float>(ch + 0x11C, out var cry);
+            reader.TryReadStruct<float>(ch + Poe2.UiElement.SizeW, out var cw); reader.TryReadStruct<float>(ch + Poe2.UiElement.SizeH, out var chh);
+            reader.TryReadStruct<float>(ch + Poe2.UiElement.RelativePos, out var crx); reader.TryReadStruct<float>(ch + Poe2.UiElement.RelativePos + 4, out var cry);
             if (ci300 != 0 || ci310 != 0)
                 Console.WriteLine($"      child[{i}] 0x{ch:X} +0x300={ci300} +0x310={ci310} size={cw:F0}x{chh:F0} relPos=({crx:F0},{cry:F0})");
         }
@@ -3419,12 +3451,12 @@ static int RunAtlasContent(ProcessHandle process, MemoryReader reader)
     {
         int winH = Win.GetSystemMetrics(1); if (winH <= 0) winH = 1080;
         float uiscale = winH / 1600f;
-        reader.TryReadStruct<float>(nodes[0] + 0x130, out var zoom); if (zoom < 0.01f) zoom = 0.85f;
+        reader.TryReadStruct<float>(nodes[0] + Poe2.UiElement.LocalScaleMul, out var zoom); if (zoom < 0.01f) zoom = 0.85f;
         float factor = uiscale * zoom, off = factor * 20f;
         var near = new List<(double d, nint el, float rx, float ry)>();
         foreach (var n in nodes)
         {
-            reader.TryReadStruct<float>(n + 0x118, out var rx); reader.TryReadStruct<float>(n + 0x11C, out var ry);
+            reader.TryReadStruct<float>(n + Poe2.UiElement.RelativePos, out var rx); reader.TryReadStruct<float>(n + Poe2.UiElement.RelativePos + 4, out var ry);
             double sx = factor * rx + off, sy = factor * ry + off, d = Math.Sqrt((sx - cur.X) * (sx - cur.X) + (sy - cur.Y) * (sy - cur.Y));
             if (d <= 80) near.Add((d, n, rx, ry));
         }
@@ -3432,9 +3464,9 @@ static int RunAtlasContent(ProcessHandle process, MemoryReader reader)
         Console.WriteLine($"\n[D] {near.Count} node(s) within 80px of cursor ({cur.X},{cur.Y}) — closest first:");
         foreach (var (d, el, rx, ry) in near.Take(8))
         {
-            reader.TryReadStruct<uint>(el + 0x300, out var id32); reader.TryReadStruct<byte>(el + 0x32E, out var biome);
-            reader.TryReadStruct<byte>(el + 0x32F, out var fl); reader.TryReadStruct<byte>(el + 0x339, out var comp);
-            reader.TryReadStruct<float>(el + 0x288, out var sw); reader.TryReadStruct<float>(el + 0x28C, out var sh);
+            reader.TryReadStruct<uint>(el + Poe2.AtlasNode.MapNodeId, out var id32); reader.TryReadStruct<byte>(el + Poe2.AtlasNode.Biome, out var biome);
+            reader.TryReadStruct<byte>(el + Poe2.AtlasNode.Flags, out var fl); reader.TryReadStruct<byte>(el + Poe2.AtlasNode.Completion, out var comp);
+            reader.TryReadStruct<float>(el + Poe2.UiElement.SizeW, out var sw); reader.TryReadStruct<float>(el + Poe2.UiElement.SizeH, out var sh);
             Console.WriteLine($"  ── el 0x{el:X} dist {d:F0}px id={id32} biome={biome} flags=0x{fl:X2} compl={comp} size={sw:F0}x{sh:F0} relPos=({rx:F0},{ry:F0})");
             var vb = SafePtr(reader, el + 0x350); reader.TryReadStruct<nint>(el + 0x358, out var ve);
             var vlen = (vb != 0 && (long)ve > (long)vb) ? ((long)ve - (long)vb) : 0;
@@ -3447,7 +3479,7 @@ static int RunAtlasContent(ProcessHandle process, MemoryReader reader)
             for (long i = 0; i < ccount && i < 10; i++)
             {
                 var ch = SafePtr(reader, cf + (nint)(i * 8)); if (ch == 0) continue;
-                reader.TryReadStruct<float>(ch + 0x288, out var cw); reader.TryReadStruct<float>(ch + 0x118, out var crx); reader.TryReadStruct<float>(ch + 0x11C, out var cry);
+                reader.TryReadStruct<float>(ch + Poe2.UiElement.SizeW, out var cw); reader.TryReadStruct<float>(ch + Poe2.UiElement.RelativePos, out var crx); reader.TryReadStruct<float>(ch + Poe2.UiElement.RelativePos + 4, out var cry);
                 var strs = SniffPointerStrings(reader, ch);
                 if (strs.Count > 0) Console.WriteLine($"       child[{i}] 0x{ch:X} w={cw:F0} relPos=({crx:F0},{cry:F0}): {string.Join("  ", strs)}");
             }
@@ -3466,7 +3498,7 @@ static int RunAtlasWatch(ProcessHandle process, MemoryReader reader)
 {
     var (_, igs, _, _) = ResolveChain(process, reader);
     if (igs == 0) { Console.Error.WriteLine("no chain."); return 1; }
-    var uiRoot = SafePtr(reader, igs + 0x2F0);
+    var uiRoot = SafePtr(reader, igs + Poe2.InGameState.KeyboardUiRootStructPtr);
     var htC = SafePtr(reader, uiRoot + 0x7D8);
     var hoverVtable = process.MainModuleBase + 0x2D707D8;
     Console.WriteLine($"UiRoot 0x{uiRoot:X}  htContainer 0x{htC:X}  hoverVtable 0x{hoverVtable:X}");
@@ -3491,14 +3523,14 @@ static int RunAtlasWatch(ProcessHandle process, MemoryReader reader)
             if (hov == 0) continue;
             var isEl = SafePtr(reader, hov + 0x08) == hov;
             var meta = ReadEntityMetadata(reader, hov);
-            reader.TryReadStruct<uint>(hov + 0x300, out var id);
-            reader.TryReadStruct<uint>(hov + 0x310, out var content);
-            reader.TryReadStruct<byte>(hov + 0x32C, out var state);
-            reader.TryReadStruct<byte>(hov + 0x32E, out var biome);
-            reader.TryReadStruct<byte>(hov + 0x32F, out var flags);
-            reader.TryReadStruct<byte>(hov + 0x339, out var compl);
-            reader.TryReadStruct<float>(hov + 0x118, out var px);
-            reader.TryReadStruct<float>(hov + 0x11C, out var py);
+            reader.TryReadStruct<uint>(hov + Poe2.AtlasNode.MapNodeId, out var id);
+            reader.TryReadStruct<uint>(hov + Poe2.AtlasNode.Content, out var content);
+            reader.TryReadStruct<byte>(hov + Poe2.AtlasNode.State, out var state);
+            reader.TryReadStruct<byte>(hov + Poe2.AtlasNode.Biome, out var biome);
+            reader.TryReadStruct<byte>(hov + Poe2.AtlasNode.Flags, out var flags);
+            reader.TryReadStruct<byte>(hov + Poe2.AtlasNode.Completion, out var compl);
+            reader.TryReadStruct<float>(hov + Poe2.UiElement.RelativePos, out var px);
+            reader.TryReadStruct<float>(hov + Poe2.UiElement.RelativePos + 4, out var py);
             Console.WriteLine($"[tracker +0x{t:X}] hov=0x{hov:X} el={isEl} vtable=0x{SafePtr(reader, hov):X}");
             if (isEl) Console.WriteLine($"    node? id={id} content={content} state={state} biome={biome} flags=0x{flags:X2}(unlk={flags & 1} vis={(flags >> 1) & 1}) compl={compl} pos=({px:F0},{py:F0})");
             if (Printable(meta)) Console.WriteLine($"    meta='{meta}'");

@@ -7,8 +7,8 @@ namespace POE2Radar.Core.Tests;
 public sealed class RitualLayoutTests
 {
     [Fact]
-    public void RewardTile_ItemPointerOffsetMatchesGameHelperLayout()
-        => Assert.Equal(0x4F8, Poe2.RitualUi.TileItemEntity);
+    public void RewardTile_ItemPointerOffsetMatchesValidatedLiveLayout()
+        => Assert.Equal(0x4E0, Poe2.RitualUi.TileItemEntity);
 
     [Fact]
     public void ModArrayStruct_MatchesGameHelperStrideAndOffsets()

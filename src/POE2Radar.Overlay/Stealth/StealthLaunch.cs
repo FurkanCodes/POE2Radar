@@ -222,8 +222,12 @@ internal static partial class StealthLaunch
     {
         try
         {
-            var entryAssembly = Assembly.GetEntryAssembly()?.Location;
-            if (string.IsNullOrWhiteSpace(entryAssembly) || !File.Exists(entryAssembly))
+            var entryAssemblyName = Assembly.GetEntryAssembly()?.GetName().Name;
+            if (string.IsNullOrWhiteSpace(entryAssemblyName))
+                return false;
+
+            var entryAssembly = Path.Combine(AppContext.BaseDirectory, $"{entryAssemblyName}.dll");
+            if (!File.Exists(entryAssembly))
                 return false;
 
             var start = new ProcessStartInfo

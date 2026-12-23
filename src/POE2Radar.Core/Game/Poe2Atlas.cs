@@ -294,7 +294,7 @@ public sealed class Poe2Atlas
         public (int X, int Y) Grid => (GridX, GridY);
         public bool Unlocked => (Flags & 0x01) != 0;
         public bool Visited => (Flags & 0x02) != 0;
-        public bool HasContent => Content != 0;   // +0x310 (atlas-row ptr) non-null ⇒ has rolled content
+        public bool HasContent => Content != 0;   // atlas-row ptr non-null ⇒ has rolled content
         public bool Completed => (Flags & AtlasNodeState.CompletedBit) != 0;
         public bool AccessibleNow => (Flags & AtlasNodeState.AccessibleBit) != 0 && !Completed;
         public Vector2 ScreenCenter => new() { X = ScreenX + ScreenW * 0.5f, Y = ScreenY + ScreenH * 0.5f };
@@ -323,7 +323,7 @@ public sealed class Poe2Atlas
     private int _nodeRetry;      // throttle counter (legacy; detect runs every tick while uncached)
     /// <summary>Last DetectNodeClass failure reason (for overlay diagnostics).</summary>
     public string? LastDetectFailure { get; private set; }
-    // Per-element resolved content tags (display names). Content is read via the +0x310 EndgameMapAtlas
+    // Per-element resolved content tags (display names). Content is read via the Content EndgameMapAtlas
     // row (validated live 2026-06-07): the headline content @ row+0x38 → contentRow+0x30 name, plus the
     // league mechanics from the stats list @ row+0x50 (stat ids "map_atlas_node_has_<mechanic>"). Cached
     // (content is stable while the atlas is open) and resolved at a bounded rate to avoid a tick hitch.
@@ -479,13 +479,13 @@ public sealed class Poe2Atlas
             _reader.TryReadStruct<byte>(el + Poe2.AtlasNode.Completion, out var compl);
             _reader.TryReadStruct<float>(el + Poe2.UiElement.RelativePos, out var x);
             _reader.TryReadStruct<float>(el + Poe2.UiElement.RelativePos + 4, out var y);
-            _reader.TryReadStruct<float>(el + 0x130, out var scale);
+            _reader.TryReadStruct<float>(el + Poe2.UiElement.LocalScaleMul, out var scale);
             if (!TryReadAtlasNodeIdentity(el, out var gridX, out var gridY, out var w, out var h, out var data))
                 continue;
             matched++;
             _reader.TryReadStruct<uint>(el + Poe2.UiElement.Flags, out var uiFlags);
             var visible = ((uiFlags >> Poe2.UiElement.FlagVisibleBit) & 1) != 0;
-            var biome = data.Resolved && data.Biome <= 12 ? data.Biome : directBiome;
+            var biome = data.Resolved && data.Biome <= Poe2.AtlasNode.MaxBiome ? data.Biome : directBiome;
             var flags = data.Resolved ? AtlasNodeState.FlagsFromStatus(data.Status) : directFlags;
             if (data.Resolved) state = data.Status;
             var (sx, sy, sw, sh) = TryScreenRect(el, winW, winH, projectionElements, projectionParents, out var screen)
@@ -504,7 +504,7 @@ public sealed class Poe2Atlas
                 }
                 _iconTypeCache[el] = iconType;
             }
-            // Resolved (cached): map name (all nodes) + rolled content tags (nodes with a +0x310 row).
+            // Resolved (cached): map name (all nodes) + rolled content tags (nodes with a Content row).
             // Budget-limited per call so the first read doesn't hitch the tick; fills in over a few calls.
             if (!_tagCache.TryGetValue(el, out var resolved))
             {
@@ -555,7 +555,7 @@ public sealed class Poe2Atlas
             knownNodesSeen++;
             _reader.TryReadStruct<float>(el + Poe2.UiElement.RelativePos, out var x);
             _reader.TryReadStruct<float>(el + Poe2.UiElement.RelativePos + 4, out var y);
-            _reader.TryReadStruct<float>(el + 0x130, out var scale);
+            _reader.TryReadStruct<float>(el + Poe2.UiElement.LocalScaleMul, out var scale);
             _reader.TryReadStruct<byte>(el + Poe2.AtlasNode.Flags, out var directFlags);
             _reader.TryReadStruct<uint>(el + Poe2.UiElement.Flags, out var uiFlags);
             var visible = ((uiFlags >> Poe2.UiElement.FlagVisibleBit) & 1) != 0;
@@ -597,8 +597,11 @@ public sealed class Poe2Atlas
         return IsAtlasAreaCode(code) ? code : "";
     }
 
-    private static bool IsAtlasAreaCode(string code) =>
+    internal static bool IsAtlasAreaCode(string code) =>
         code.StartsWith("Map", StringComparison.Ordinal)
+        || code.StartsWith("Conquerors_", StringComparison.Ordinal)
+        || code.StartsWith("ChayulaLeague_", StringComparison.Ordinal)
+        || code is "G_Endgame_Town" or "RitualLeagueBoss" or "PlayerAtlasHideout"
         || code.StartsWith("ExpeditionLogBook_", StringComparison.Ordinal)
         || code.StartsWith("ExpeditionSubArea_", StringComparison.Ordinal);
 
@@ -623,8 +626,8 @@ public sealed class Poe2Atlas
 
     private byte ReadNodeBiomeForDetect(nint el, in AtlasNodeData data)
     {
-        if (data.Resolved && data.Biome <= 12) return data.Biome;
-        return _reader.TryReadStruct<byte>(el + Poe2.AtlasNode.Biome, out var b) && b <= 12 ? b : (byte)255;
+        if (data.Resolved && data.Biome <= Poe2.AtlasNode.MaxBiome) return data.Biome;
+        return _reader.TryReadStruct<byte>(el + Poe2.AtlasNode.Biome, out var b) && b <= Poe2.AtlasNode.MaxBiome ? b : (byte)255;
     }
 
     private static bool IsSaneAtlasGrid(int x, int y)
@@ -1188,18 +1191,18 @@ public sealed class Poe2Atlas
         return result;
     }
 
-    /// <summary>Resolve a node's content TAGS (display names) via its EndgameMapAtlas row (+0x310):
+    /// <summary>Resolve a node's content TAGS (display names) via its EndgameMapAtlas row (AtlasNode.Content):
     /// the headline content (row+0x38 → content row +0x30 name, e.g. "Powerful Map Boss") plus the league
     /// mechanics harvested from the stats sub-struct (row+0x50): stat ids "map_atlas_node_has_&lt;x&gt;"
     /// → "X" (Breach, Delirium, …). Validated live 2026-06-07; re-confirm offsets via Research --atlas-resolve.</summary>
     private (string mapCode, string map, string[] content, string[] badges, int contentCount) ResolveTags(nint el)
     {
-        // Map NAME (every node, content or not): node +0x300 → EndgameMaps row; +0x00 is the std::wstring
+        // Map NAME (every node, content or not): node MapNodeId → EndgameMaps row; +0x00 is the std::wstring
         // map code "MapXxx" → Prettify ("MapSunTemple"→"Sun Temple", "MapPrecursorTowerGrass"→"Tower …").
         // Kept SEPARATE from content tags so the dashboard can offer a distinct "Map" filter group.
         var mapCode = "";
         var map = "";
-        var mapRow = Ptr(el + 0x300);
+        var mapRow = Ptr(el + Poe2.AtlasNode.MapNodeId);
         if (mapRow != 0)
         {
             var w = Ptr(mapRow);
@@ -1221,8 +1224,8 @@ public sealed class Poe2Atlas
         foreach (var badgeName in ReadBadgeContentNames(el))
             AddUnique(tags, badgeName);
 
-        // Rolled content lives on the EndgameMapAtlas row at +0x310 (null ⇒ none).
-        var row = Ptr(el + 0x310);
+        // Rolled content lives on the EndgameMapAtlas row at AtlasNode.Content (null ⇒ none).
+        var row = Ptr(el + Poe2.AtlasNode.Content);
         if (row == 0)
             return (mapCode, map, tags.Count == 0 ? NoTags : tags.ToArray(), badges.Count == 0 ? NoTags : badges.ToArray(), contentCount);
 
@@ -1292,7 +1295,7 @@ public sealed class Poe2Atlas
         if (contentContainer != 0)
             CollectBadgeNamesFromContainer(contentContainer, names);
 
-        // Gamepad UI can insert extra wrappers — shallow BFS for badge ids @ +0x188.
+        // Gamepad UI can insert extra wrappers — shallow BFS for badge ids (AtlasNode.BadgeId).
         if (names.Count == 0)
             CollectBadgeNamesBfs(el, names);
         return names;
@@ -1338,7 +1341,7 @@ public sealed class Poe2Atlas
     private void TryAddBadgeName(nint badge, List<string> names)
     {
         if (badge == 0) return;
-        if (!_reader.TryReadStruct<uint>(badge + 0x188, out var id)) return;
+        if (!_reader.TryReadStruct<uint>(badge + Poe2.AtlasNode.BadgeId, out var id)) return;
         if (AtlasCatalog.Shared.MapContentNameForBadgeId(id) is { Length: > 0 } name)
             AddUnique(names, name);
     }
@@ -1382,9 +1385,11 @@ public sealed class Poe2Atlas
         return childCount is > 0 and < 256 ? (int)childCount : 0;
     }
 
-    private static void AddUnique(List<string> list, string value)
+    internal static void AddUnique(List<string> list, string value)
     {
         if (string.IsNullOrWhiteSpace(value)) return;
+        // "[DNT] …" = the game's own do-not-translate placeholders, never shown to players.
+        if (value.StartsWith("[DNT", StringComparison.OrdinalIgnoreCase)) return;
         foreach (var existing in list)
             if (string.Equals(existing, value, StringComparison.OrdinalIgnoreCase)) return;
         list.Add(value);
@@ -1445,7 +1450,7 @@ public sealed class Poe2Atlas
             _cachedUiManager = root;
         if (root == 0)
         {
-            LastDetectFailure = "UiRootStruct manager not found (InGameState+0x2F0 / +0x318)";
+            LastDetectFailure = $"UiRootStruct manager not found (InGameState+0x{Poe2.InGameState.KeyboardUiRootStructPtr:X} / +0x{Poe2.InGameState.GamepadUiRootStructPtr:X})";
             return false;
         }
 
@@ -1479,7 +1484,7 @@ public sealed class Poe2Atlas
                     continue;
                 valid++;
                 var biome = ReadNodeBiomeForDetect(el, data);
-                if (biome <= 12) biomes.Add(biome);
+                if (biome <= Poe2.AtlasNode.MaxBiome) biomes.Add(biome);
                 var iw = (int)w;
                 widths[iw] = widths.GetValueOrDefault(iw) + 1;
             }
@@ -1616,7 +1621,7 @@ public sealed class Poe2Atlas
         {
             var data = ReadNodeData(node);
             var biome = ReadNodeBiomeForDetect(node, data);
-            if (biome <= 12) biomes.Add(biome);
+            if (biome <= Poe2.AtlasNode.MaxBiome) biomes.Add(biome);
         }
         return biomes.Count;
     }

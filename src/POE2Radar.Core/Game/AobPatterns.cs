@@ -58,11 +58,11 @@ public static class AobPatterns
         new Pattern(
             Bytes: new byte?[] {
                 0x48, 0x39, 0x2D, null, null, null, null,
-                0x0F, 0x85, 0x16, 0x01, 0x00, 0x00
+                0x0F, 0x85, null, null, null, null
             },
             DispOffset:  3,   // rel32 starts after 48 39 2D
             InstrLen:    7,   // cmp [rip+rel32], rbp
-            Description: "PoE2 GameStates global slot (GameHelper2 'Game States')"),
+            Description: "PoE2 GameStates global slot (jump target wildcarded for patch resilience; validated 2026-09-04)"),
     ];
 
     /// <summary>

@@ -86,27 +86,27 @@ PROJECTION recovery/validation — run with the Atlas map
 open after a patch: re-locates the node class + canvas, validates every offset (PASS/⚠DRIFT), and prints
 the derived projection + paste-ready offsets; the `--atlas-{xform,canvas,nodes2,readnodes,corr}` probes
 remain for deep re-discovery), and `--atlas-graph` (validates the node GRAPH — per-node grid coords
-`AtlasNode.GridPos +0x320` + the connection-edge `StdVector` `AtlasGraph.ConnectionsVec` on the canvas
-`+0x5A8`; brute-scans for both so it self-heals on drift — the basis for node-to-node atlas pathfinding).
+`AtlasNode.GridPos +0x348` + the connection-edge `StdVector` `AtlasGraph.ConnectionsVec` on the canvas
+`+0x5F8`; brute-scans for both so it self-heals on drift — the basis for node-to-node atlas pathfinding).
 
 **Atlas overlay projection** (✓ live, pan + zoom): atlas nodes are UiElements; a node's screen pos is
-`screen = (UIscale × zoom) × relPos + offset` — relPos `+0x118` (read live; PAN is baked in), zoom =
-node/canvas scale `+0x130` (read live), UIscale = winH/1600, offset calibrated once (F10/F11). NOT a
+`screen = (UIscale × zoom) × relPos + offset` — relPos `+0x100` (read live; PAN is baked in), zoom =
+node/canvas scale `+0x118` (read live), UIscale = winH/1600, offset calibrated once (F10/F11). NOT a
 perspective homography. Calibration is a scale+translate RANSAC fit (`AtlasHomography`); the linear part
 is rescaled by liveZoom/calibZoom each frame. See `resources/atlas-research-notes.md` "FULLY SOLVED".
 
 ## Key facts (validated live; re-verify per patch)
 
-- Chain: AOB "Game States" → GameState → InGameState (active state) → `AreaInstance @ +0x290` →
-  `LocalPlayer @ +0x5C0`.
-- AreaInstance: AreaInfo `+0xA0` (code), AreaLevel `+0xC4`, AreaHash `+0x11C`, AwakeEntities std::map
-  `+0x6E0` / Sleeping `+0x6F0`, TerrainStruct `+0x8C0` (walkable `+0xD0`, BytesPerRow `+0x130`).
+- Chain: AOB "Game States" → GameState → InGameState (active state) → `AreaInstance @ +0x2A0` →
+  `LocalPlayer @ +0x5E8`.
+- AreaInstance: AreaInfo `+0xA8` (code), AreaLevel `+0xCC`, AreaHash `+0x12C`, AwakeEntities std::map
+  `+0x750` / Sleeping `+0x760`, TerrainStruct `+0x940` (walkable `+0xD0`, BytesPerRow `+0x130`).
 - Entity: Details `+0x08`, ComponentList `+0x10`; component map via ComponentLookUp StdBucket.
   Rarity = ObjectMagicProperties `+0x144`; hostility = Positioned.Reaction `+0x1E0` (friendly = bit
   pattern `(b&0x7F)==1`); grid = Render world `+0x138` / 10.87; Life HP `+0x1B0` / Mana `+0x208` / ES
-  `+0x248`; Player name `+0x1B0`, level `+0x204`.
-- Map UI: UiRoot `InGameState +0x2F0`; UiElement Self `+0x08`, Children `+0x10`, Flags `+0x180`
-  (visible = bit `0x0B`); MapUiElement Shift `+0x368`, DefaultShift `+0x370` (= (0,-20)), Zoom `+0x3A8`.
+  `+0x248`; Player name `+0x1B0`, level `+0x20C`.
+- Map UI: UiRoot `InGameState +0x318`; UiElement Self `+0x08`, Children `+0x10`, Flags `+0x168`
+  (visible = bit `0x0B`); MapUiElement Shift `+0x350`, DefaultShift `+0x358` (= (0,-20)), Zoom `+0x390`.
 - Server minimap icons: `AreaInstance +0x5A0` → PlayerInfo `+0x00` → ServerData; icon vector found by
   scanning ServerData for inline arrays of `0xC0` structs (`ID +0x10`, `GridX +0x14`, `GridY +0x18`,
   name/row ptr `+0x00` → `*(row+0x00)` → UTF-16). Names seen live: `Entrance`, `CheckpointNotActive`,

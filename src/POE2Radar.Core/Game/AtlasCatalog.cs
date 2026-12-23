@@ -324,6 +324,9 @@ public sealed class AtlasCatalog
         new(10, "Ocean", "#044782", 0.9f, true),
         new(11, "Island", "#479687", 0.9f, true),
         new(12, "Oriath City", "#F66161", 0.9f, true),
+        new(13, "Karui Castle", "#FF7319", 0.9f, true),
+        new(14, "Maraketh Castle", "#FFCC33", 0.9f, true),
+        new(15, "Ezomyte Castle", "#73A6FF", 0.9f, true),
     ];
 
     private Stream? OpenResource(string fileName) => OpenStaticResource(fileName);
