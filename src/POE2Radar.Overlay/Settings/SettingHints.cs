@@ -92,7 +92,7 @@ internal static class SettingHints
         public const string FpsCap = "Overlay present rate — lower = less GPU load.";
         public const string MaxLiveHpBars = "Cap how many HP nameplates are read each tick (0 = unlimited).";
         public const string SmoothOverlayMotion = "Smooth paths, map transform, and label movement between reads.";
-        public const string OverlayVSync = "Present overlay frames on the display refresh cadence.";
+        public const string OverlayVSync = "Saves CPU, but the overlay moves less smoothly while the game is busy. Off: follows your screen's refresh rate while you move.";
         public const string HideFromScreenCapture = "Keep the overlay out of screenshots, OBS, and Windows share-screen. Turn off only when you need to record the overlay.";
         public const string FpsResourceOverlay = "Tick + render FPS and app CPU/GPU/RAM under the nav button.";
         public const string ExtendedPerfStats = "Extra timing and memory-read lines under the nav menu.";

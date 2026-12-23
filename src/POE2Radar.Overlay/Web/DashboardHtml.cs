@@ -802,7 +802,7 @@ internal static class DashboardHtml
               <input class="numin" type="number" step="1" min="0" max="256" data-set="maxLiveHpBars"></div>
             <div class="row"><div class="rl" title="{{H.SmoothOverlayMotion}}">Smooth overlay motion<small>interpolate visual positions between memory samples</small></div>
               <label class="sw"><input type="checkbox" data-set="smoothOverlayMotion"><span class="track"></span><span class="knob"></span></label></div>
-            <div class="row"><div class="rl" title="{{H.OverlayVSync}}">Overlay VSync<small>present overlay frames on the display cadence</small></div>
+            <div class="row"><div class="rl" title="{{H.OverlayVSync}}">Overlay VSync<small>saves CPU, less smooth while the game is busy</small></div>
               <label class="sw"><input type="checkbox" data-set="overlayVSync"><span class="track"></span><span class="knob"></span></label></div>
             <div class="row"><div class="rl" title="{{H.FpsResourceOverlay}}">FPS / resource overlay<small>tick/render FPS + App CPU/GPU/RAM under the nav</small></div>
               <label class="sw"><input type="checkbox" data-set="showFpsOverlay"><span class="track"></span><span class="knob"></span></label></div>
