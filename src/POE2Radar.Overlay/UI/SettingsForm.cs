@@ -415,6 +415,8 @@ internal sealed class SettingsForm : Form
                 new ClassicActionControl(
                     "Starting a new session resets the active session totals.",
                     ("New Loot Session", "Archive the current run in memory and start fresh totals.", _actions.NewLootSession)));
+        AddPage(plugins, "Prices", _settings.Pricing,
+            "Price source and league, shared by stash values, loot tracker, ritual and runecraft.");
         AddPage(plugins, "Stash Value", _settings.StashValue,
             "Stash pricing overlay and scan behavior.");
         var stashUtility = AddPage(plugins, "Stash Utility", _settings.StashUtility,
@@ -629,6 +631,7 @@ internal sealed class SettingsForm : Form
             and not nameof(RadarSettings.WaystoneAlchemy)
             and not nameof(RadarSettings.PickupHelper)
             and not nameof(RadarSettings.LootTracker)
+            and not nameof(RadarSettings.Pricing)
             and not nameof(RadarSettings.Campaign)
             and not nameof(RadarSettings.Styles)
             and not nameof(RadarSettings.HpBars)

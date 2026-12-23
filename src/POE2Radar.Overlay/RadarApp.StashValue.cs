@@ -10,10 +10,7 @@ namespace POE2Radar.Overlay;
 
 public sealed partial class RadarApp
 {
-    private static string StashValueDir => Path.Combine(AppContext.BaseDirectory, "StashValue");
 
-    private bool _stashValueInitialized;
-    private string _stashValuePricingConfigKey = "";
     private StashValueLabel[] _stashValueLabels = [];
     private StashUtilityHighlight[] _stashUtilityHighlights = [];
     private HoveredStashTierView? _hoveredStashTier;
@@ -64,8 +61,7 @@ public sealed partial class RadarApp
 
         if (_settings.StashValue.ShowOverlay || _settings.StashValue.ShowInventoryOverlay || _settings.StashValue.ShowDebugInfo)
         {
-            InitializeStashValuePricing(live);
-            PoeNinjaPriceFetcher.RefreshIfNeeded();
+            UpdatePrices(live);
         }
 
         TryGetCursorClient(out var cursor);
@@ -106,7 +102,7 @@ public sealed partial class RadarApp
             read.CandidateSlots,
             read.AnyHovered,
             scanMs,
-            EffectiveStashValueLeague(live));
+            CurrentPriceLeague(live));
     }
 
     private bool NeedsStashValueWork(bool drawActive)
@@ -133,49 +129,6 @@ public sealed partial class RadarApp
         _stashUtilityReadMissStreak = 0;
         if (_stashValueStatus.Active)
             _stashValueStatus = StashValueRuntimeStatus.Empty;
-    }
-
-    private void InitializeStashValuePricing(LiveFrameState live)
-    {
-        Directory.CreateDirectory(StashValueDir);
-
-        var source = Math.Clamp(_settings.StashValue.PriceSource, 0, 1);
-        var league = EffectiveStashValueLeague(live);
-        var refresh = Math.Max(1, _settings.StashValue.RefreshIntervalMin);
-        var key = $"{source}|{league}|{refresh}";
-
-        LeagueProvider.EnsureLoaded();
-        PoeNinjaPriceFetcher.Configure(source, league, refresh);
-
-        if (!_stashValueInitialized)
-        {
-            PoeNinjaPriceFetcher.Initialize(StashValueDir);
-            _stashValueInitialized = true;
-            _stashValuePricingConfigKey = key;
-            return;
-        }
-
-        if (!string.Equals(_stashValuePricingConfigKey, key, StringComparison.Ordinal))
-        {
-            _stashValuePricingConfigKey = key;
-            PoeNinjaPriceFetcher.ForceRefresh(StashValueDir, ignoreCooldown: true);
-        }
-    }
-
-    private string EffectiveStashValueLeague(LiveFrameState live)
-    {
-        var configured = _settings.StashValue.League?.Trim();
-        if (!string.IsNullOrWhiteSpace(configured) && !string.Equals(configured, "Auto", StringComparison.OrdinalIgnoreCase))
-            return configured!;
-
-        if (live.AreaInstance != 0)
-        {
-            var liveLeague = _live.LeagueName(live.AreaInstance);
-            if (!string.IsNullOrWhiteSpace(liveLeague))
-                return liveLeague.Trim();
-        }
-
-        return "Runes of Aldur";
     }
 
     private StashValueLabel[] BuildStashValueLabels(Poe2Live.StashValueRead read)

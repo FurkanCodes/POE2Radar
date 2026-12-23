@@ -13,9 +13,6 @@ public sealed class RitualPricingTests
 
         Assert.True(ritual.ShowOverlay);
         Assert.True(ritual.ShowPricesWindow);
-        Assert.Equal(PoeNinjaPriceFetcher.SourcePoe2Scout, ritual.PriceSource);
-        Assert.Equal("Runes of Aldur", ritual.League);
-        Assert.Equal(5, ritual.RefreshIntervalMin);
         Assert.Equal(1, ritual.DisplayCurrency);
         Assert.Equal(50f, ritual.MinDisplayExalted);
         Assert.True(ritual.PlayValueAlert);

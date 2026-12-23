@@ -42,13 +42,13 @@ public sealed partial class Poe2Live
                (flags & (1u << Poe2.UiElement.FlagVisibleBit)) != 0;
     }
 
-    /// <summary>Current league name (ServerData @ AreaInstance+ServerDataPtr -> std::wstring +0x21E0). Cached per area.</summary>
+    /// <summary>Current league name (ServerData @ AreaInstance+ServerDataPtr -> std::wstring, <see cref="Poe2.ServerData.League"/>). Cached per area.</summary>
     public string LeagueName(nint areaInstance)
     {
         if (areaInstance == _leagueFor) return _league;
-        _leagueFor = areaInstance;
         var serverData = Ptr(areaInstance + Poe2.AreaInstance.ServerDataPtr);
         _league = serverData == 0 ? "" : ReadStdWString(serverData + Poe2.ServerData.League);
+        if (_league.Length > 0) _leagueFor = areaInstance; // the area may still be loading
         return _league;
     }
 

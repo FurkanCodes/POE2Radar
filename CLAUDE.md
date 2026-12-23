@@ -125,6 +125,10 @@ is rescaled by liveZoom/calibZoom each frame. See `resources/atlas-research-note
   `AddTextExact`, and smooth positions on the ground or map, never on the screen.
 - Monsters: the server only sends those near the player, so `Overlay/MonsterMemory.cs` remembers the ones left behind (map and minimap
   only, never paths). Per-rarity switches: `RadarSettings.Show{Normal,Magic,Rare,Unique}Monsters`; `ImportantOnly` no longer hides enemies.
+- Prices: one shared list for stash, loot, ritual and runecraft (`RadarSettings.Pricing`, `RadarApp.Pricing.cs`); the league comes from the
+  game (`ServerData.League`). Never fall back to a hard-coded league: old leagues still return old prices.
+- Stash/inventory item positions: `Game/ItemSlotGeometry.cs`. In special stash tabs the tile's own position is wrong (one slot width per item
+  before it); its parent, the slot frame, is right. Scrolling tabs keep the scroll on the visible area (`UiElement.ScrollOffset`).
 - Radar icons: color `#FFFFFF` = the sprite's own art; any other color tints a grey copy of the sheet.
 - **Still TBD:** friendly area Name string.
 

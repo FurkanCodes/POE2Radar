@@ -72,9 +72,10 @@ namespace POE2Radar.Overlay.Pricing
             "weapon", "armour", "accessory", "flask", "jewel", "map", "sanctum",
         };
 
+        // Currency first: its exchange rates are used for everything.
         private static readonly string[] NinjaExchangeTypes =
         {
-            "Ritual", "Currency", "Runes", "Idols", "Essences", "Fragments", "Abyss", "Breach",
+            "Currency", "Ritual", "Runes", "Idols", "Essences", "Fragments", "Abyss", "Breach",
             "Delirium", "Expedition", "Ultimatum", "UncutGems", "LineageSupportGems", "SoulCores",
             "Verisium",
         };
@@ -117,11 +118,14 @@ namespace POE2Radar.Overlay.Pricing
         private static Dictionary<string, double> artFlatPricesChaos = new(StringComparer.OrdinalIgnoreCase);
 
         private static bool isFetching;
-        private static string pluginDir = string.Empty;
         private static string cacheFilePath = string.Empty;
         private static DateTime lastFetchTime = DateTime.MinValue;
-        private static int configuredSource = SourcePoe2Scout;
-        private static string configuredLeague = "Runes of Aldur";
+        private static DateTime nextAttempt = DateTime.MinValue;
+        private static int configuredSource = -1;
+        private static string configuredLeague = "";
+        // What the running download is for; the configured one can change meanwhile.
+        private static int fetchSource;
+        private static string fetchLeague = "";
         private static int configuredRefreshMinutes = 5;
         private static double chaosPerDivine = 12.0;
         private static double chaosPerExalted = 0.1;
@@ -138,46 +142,51 @@ namespace POE2Radar.Overlay.Pricing
             return client;
         }
 
-        public static void Configure(int priceSource, string league, int refreshIntervalMinutes)
+        /// <summary>
+        /// Points the shared price list at a source and league and refreshes it when it is due. Prices of
+        /// another league are dropped at once. Cheap; meant to be called every tick.
+        /// </summary>
+        public static void Update(string cacheDirectory, int priceSource, string league, int refreshIntervalMinutes)
         {
-            configuredSource = priceSource;
-            configuredLeague = string.IsNullOrWhiteSpace(league) ? "Runes of Aldur" : league.Trim();
-            configuredRefreshMinutes = Math.Max(1, refreshIntervalMinutes);
-        }
-
-        public static void Initialize(string pluginDirectory)
-        {
-            pluginDir = pluginDirectory;
-            cacheFilePath = Path.Combine(pluginDirectory, "price_cache.json");
-
-            if (TryLoadCacheFromDisk())
+            if (string.IsNullOrWhiteSpace(league)) return;
+            priceSource = Math.Clamp(priceSource, SourcePoeNinja, SourcePoe2Scout);
+            lock (Gate)
             {
-                if (NeedsPathIndexRebuild() ||
-                    DateTime.UtcNow - lastFetchTime >= TimeSpan.FromMinutes(configuredRefreshMinutes))
+                configuredRefreshMinutes = Math.Max(1, refreshIntervalMinutes);
+                if (priceSource != configuredSource || !league.Equals(configuredLeague, StringComparison.OrdinalIgnoreCase))
                 {
-                    StartFetch();
+                    configuredSource = priceSource;
+                    configuredLeague = league;
+                    Directory.CreateDirectory(cacheDirectory);
+                    cacheFilePath = Path.Combine(cacheDirectory, "price_cache.json");
+                    ClearPrices();
+                    TryLoadCacheFromDisk();
                 }
-
-                return;
+                if (isFetching) return;
+                var now = DateTime.UtcNow;
+                var due = NeedsPathIndexRebuild() || now - lastFetchTime >= TimeSpan.FromMinutes(configuredRefreshMinutes);
+                if (due && now >= nextAttempt) StartFetch();
             }
-
-            StartFetch();
         }
 
-        public static void RefreshIfNeeded()
+        /// <summary>Loads the current league again now.</summary>
+        public static void RefreshNow()
         {
-            if (isFetching || pluginDir == null || pluginDir.Length == 0) return;
-            if (DateTime.UtcNow - lastFetchTime < TimeSpan.FromMinutes(configuredRefreshMinutes)) return;
-            StartFetch();
+            lock (Gate)
+                if (!isFetching && configuredLeague.Length > 0) StartFetch();
         }
 
-        public static void ForceRefresh(string pluginDirectory, bool ignoreCooldown = false)
+        /// <summary>The league the loaded prices belong to; "" before the first one is known.</summary>
+        public static string League => configuredLeague;
+
+        private static void ClearPrices()
         {
-            if (isFetching) return;
-            if (!ignoreCooldown && DateTime.UtcNow - lastFetchTime < TimeSpan.FromSeconds(30)) return;
-            pluginDir = pluginDirectory;
-            cacheFilePath = Path.Combine(pluginDirectory, "price_cache.json");
-            StartFetch();
+            flatPricesChaos = new(StringComparer.OrdinalIgnoreCase);
+            uniqueListingsByName = new(StringComparer.OrdinalIgnoreCase);
+            pathBasenameToItemName = new(StringComparer.OrdinalIgnoreCase);
+            LoadedItemCount = 0;
+            lastFetchTime = nextAttempt = DateTime.MinValue;
+            RebuildArtPriceIndex();
         }
 
         public static bool TryResolveDisplayName(string internalPathBasename, out string displayName)
@@ -601,8 +610,12 @@ namespace POE2Radar.Overlay.Pricing
         {
             if (isFetching) return;
             isFetching = true;
+            (fetchSource, fetchLeague) = (configuredSource, configuredLeague);
+            nextAttempt = DateTime.UtcNow + RetryAfter;
             Task.Run(FetchPricesAsync);
         }
+
+        private static readonly TimeSpan RetryAfter = TimeSpan.FromMinutes(2);
 
         private static async Task FetchPricesAsync()
         {
@@ -611,10 +624,9 @@ namespace POE2Radar.Overlay.Pricing
                 var flat = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
                 var uniques = new Dictionary<string, List<UniquePriceListing>>(StringComparer.OrdinalIgnoreCase);
                 var pathNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                double divChaos = chaosPerDivine;
-                double exChaos = chaosPerExalted;
+                double divChaos = 0, exChaos = 0;
 
-                if (configuredSource == SourcePoe2Scout)
+                if (fetchSource == SourcePoe2Scout)
                 {
                     var rates = await FetchFromScoutAsync(flat, uniques, pathNames, divChaos, exChaos).ConfigureAwait(false);
                     divChaos = rates.DivChaos;
@@ -635,6 +647,14 @@ namespace POE2Radar.Overlay.Pricing
 
                 lock (Gate)
                 {
+                    // The league changed while loading: these prices are for the old one.
+                    if (fetchSource != configuredSource || fetchLeague != configuredLeague)
+                    {
+                        nextAttempt = DateTime.MinValue;
+                        return;
+                    }
+                    // Site down or league unknown there: keep what is loaded and try again later.
+                    if (flat.Count == 0) return;
                     flatPricesChaos = flat;
                     uniqueListingsByName = uniques;
                     pathBasenameToItemName = pathNames;
@@ -680,34 +700,25 @@ namespace POE2Radar.Overlay.Pricing
             public double DivineToExalted => ExChaos > 0 && DivChaos > 0 ? DivChaos / ExChaos : 0;
         }
 
-        private static NinjaRates ReadNinjaRates(JObject data, double fallbackDivChaos, double fallbackExChaos)
+        /// <summary>poe.ninja gives every rate as "how many of this for one primary currency", and the primary
+        /// currency differs per league.</summary>
+        internal static (string Primary, double ChaosPerDivine, double ChaosPerExalted) ReadRates(
+            JObject data, double fallbackDivChaos, double fallbackExChaos)
         {
-            var core = data["core"];
-            var primary = core?["primary"]?.ToString() ?? "divine";
-            var rates = core?["rates"];
+            var primary = data["core"]?["primary"]?.ToString() ?? "divine";
+            double PerPrimary(string currency) => primary.Equals(currency, StringComparison.OrdinalIgnoreCase)
+                ? 1 : data["core"]?["rates"]?[currency]?.Value<double?>() ?? 0;
+            var (chaos, divine, exalted) = (PerPrimary("chaos"), PerPrimary("divine"), PerPrimary("exalted"));
+            return (primary,
+                chaos > 0 && divine > 0 ? chaos / divine : fallbackDivChaos,
+                chaos > 0 && exalted > 0 ? chaos / exalted : fallbackExChaos);
+        }
 
-            var divChaos = fallbackDivChaos;
-            var exChaos = fallbackExChaos;
-
-            var chaosPerDiv = rates?["chaos"]?.Value<double?>() ?? 0;
-            if (chaosPerDiv > 0)
-                divChaos = chaosPerDiv;
-
-            var divPerEx = rates?["exalted"]?.Value<double?>() ?? 0;
-            if (divPerEx > 0 && divChaos > 0)
-            {
-                exChaos = divChaos / divPerEx;
-                DivineToExaltedRate = divPerEx;
-            }
-
-            if (exChaos <= 0)
-            {
-                var exAsPrimary = rates?["exalted"]?.Value<double?>() ?? 0;
-                if (primary.Equals("chaos", StringComparison.OrdinalIgnoreCase) && exAsPrimary > 0)
-                    exChaos = exAsPrimary;
-            }
-
-            return new NinjaRates(primary, divChaos, exChaos);
+        private static NinjaRates ReadNinjaRates(JObject data, double knownDivChaos, double knownExChaos)
+        {
+            var (primary, divChaos, exChaos) = ReadRates(data, 0, 0);
+            // Every page has its own, slightly older or newer rates. One set for all, or a Divine Orb is not worth one divine.
+            return new NinjaRates(primary, knownDivChaos > 0 ? knownDivChaos : divChaos, knownExChaos > 0 ? knownExChaos : exChaos);
         }
 
         private static async Task<RatePair> FetchFromScoutAsync(
@@ -717,7 +728,7 @@ namespace POE2Radar.Overlay.Pricing
             double divChaos,
             double exChaos)
         {
-            var league = Uri.EscapeDataString(configuredLeague);
+            var league = Uri.EscapeDataString(fetchLeague);
             var rates = await UpdateScoutRatesAsync(league, divChaos, exChaos).ConfigureAwait(false);
             divChaos = rates.DivChaos;
             exChaos = rates.ExChaos;
@@ -739,14 +750,12 @@ namespace POE2Radar.Overlay.Pricing
         {
             try
             {
-                var json = await Http.GetStringAsync("https://poe2scout.com/api/poe2/Leagues").ConfigureAwait(false);
-                var root = JObject.Parse(json);
-                var leagues = root["value"] as JArray ?? root["Value"] as JArray;
-                if (leagues == null) return new RatePair(divChaos, exChaos);
+                var json = await Http.GetStringAsync("https://api.poe2scout.com/poe2/Leagues").ConfigureAwait(false);
+                if (JToken.Parse(json) is not JArray leagues) return new RatePair(divChaos, exChaos);
 
                 foreach (var league in leagues)
                 {
-                    if (!string.Equals(league["Value"]?.ToString(), configuredLeague, StringComparison.OrdinalIgnoreCase))
+                    if (!string.Equals(league["Value"]?.ToString(), fetchLeague, StringComparison.OrdinalIgnoreCase))
                         continue;
 
                     var chaosDiv = league["ChaosDivinePrice"]?.Value<double?>() ?? 0;
@@ -762,7 +771,7 @@ namespace POE2Radar.Overlay.Pricing
 
             try
             {
-                var url = $"https://poe2scout.com/api/poe2/Leagues/{leagueEscaped}/Currencies/ByCategory?Category=currency&ReferenceCurrency=chaos&PerPage=250&Page=1";
+                var url = $"https://api.poe2scout.com/poe2/Leagues/{leagueEscaped}/Currencies/ByCategory?Category=currency&ReferenceCurrency=chaos&PerPage=250&Page=1";
                 var json = await Http.GetStringAsync(url).ConfigureAwait(false);
                 var items = JObject.Parse(json)["Items"] as JArray;
                 if (items != null)
@@ -797,7 +806,7 @@ namespace POE2Radar.Overlay.Pricing
             {
                 try
                 {
-                    var url = $"https://poe2scout.com/api/poe2/Leagues/{leagueEscaped}/Currencies/ByCategory?Category={category}&ReferenceCurrency=chaos&PerPage=250&Page={page}";
+                    var url = $"https://api.poe2scout.com/poe2/Leagues/{leagueEscaped}/Currencies/ByCategory?Category={category}&ReferenceCurrency=chaos&PerPage=250&Page={page}";
                     var json = await Http.GetStringAsync(url).ConfigureAwait(false);
                     var data = JObject.Parse(json);
                     pages = data["Pages"]?.Value<int?>() ?? 1;
@@ -836,7 +845,7 @@ namespace POE2Radar.Overlay.Pricing
             {
                 try
                 {
-                    var url = $"https://poe2scout.com/api/poe2/Leagues/{leagueEscaped}/Uniques/ByCategory?Category={category}&ReferenceCurrency=chaos&PerPage=250&Page={page}";
+                    var url = $"https://api.poe2scout.com/poe2/Leagues/{leagueEscaped}/Uniques/ByCategory?Category={category}&ReferenceCurrency=chaos&PerPage=250&Page={page}";
                     var json = await Http.GetStringAsync(url).ConfigureAwait(false);
                     var data = JObject.Parse(json);
                     pages = data["Pages"]?.Value<int?>() ?? 1;
@@ -942,7 +951,7 @@ namespace POE2Radar.Overlay.Pricing
 
         private static async Task<RatePair> FetchFromNinjaAsync(Dictionary<string, double> flat, Dictionary<string, string> pathNames, double divChaos, double exChaos)
         {
-            var leagueParam = Uri.EscapeDataString(configuredLeague).Replace("%20", "+");
+            var leagueParam = Uri.EscapeDataString(fetchLeague).Replace("%20", "+");
 
             foreach (var type in NinjaExchangeTypes)
             {
@@ -961,7 +970,7 @@ namespace POE2Radar.Overlay.Pricing
             double divChaos,
             double exChaos)
         {
-            var leagueParam = Uri.EscapeDataString(configuredLeague).Replace("%20", "+");
+            var leagueParam = Uri.EscapeDataString(fetchLeague).Replace("%20", "+");
 
             foreach (var type in NinjaStashTypes)
             {
@@ -1160,8 +1169,8 @@ namespace POE2Radar.Overlay.Pricing
                     snapshot = new PriceCacheSnapshot
                     {
                         CacheVersion = CacheSchemaVersion,
-                        PriceSource = configuredSource,
-                        League = configuredLeague,
+                        PriceSource = fetchSource,
+                        League = fetchLeague,
                         LastFetchUtc = lastFetchTime,
                         ChaosPerDivine = chaosPerDivine,
                         ChaosPerExalted = chaosPerExalted,

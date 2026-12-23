@@ -13,8 +13,6 @@ public sealed partial class RadarApp
 {
     private static string RitualDir => Path.Combine(AppContext.BaseDirectory, "RitualHelper");
 
-    private bool _ritualInitialized;
-    private string _ritualPricingConfigKey = "";
     private RitualPriceLabel[] _ritualLabels = [];
     private RitualPanelRow[] _ritualPanelRows = [];
     private DateTime _nextRitualRecomputeUtc = DateTime.MinValue;
@@ -103,7 +101,7 @@ public sealed partial class RadarApp
 
         // Pricing setup and the full reward-grid reader can touch disk, network caches, and a
         // large UI subtree. Keep all of that strictly behind the cheap panel-visible gate above.
-        InitializeRitualPricing(live);
+        UpdatePrices(live);
 
         var padConnected = GamepadInput.IsConnected(_settings.GamepadUserIndex);
         if (padConnected != _ritualPadConnected)
@@ -165,7 +163,6 @@ public sealed partial class RadarApp
 
         _ritualReadMissStreak = 0;
         _wasRitualWindowOpen = true;
-        PoeNinjaPriceFetcher.RefreshIfNeeded();
 
         var intervalMs = RitualRecomputeIntervalMs(SettingsUiOpen);
         if (now < _nextRitualRecomputeUtc && (_ritualLabels.Length > 0 || _ritualPanelRows.Length > 0))
@@ -173,7 +170,7 @@ public sealed partial class RadarApp
             _ritualStatus = new RitualRuntimeStatus(
                 true,
                 rewards.Source,
-                EffectiveRitualLeague(live),
+                CurrentPriceLeague(live),
                 rewards.Branch.ToString(),
                 $"0x{rewards.GridAddress:X}",
                 rewards.Slots.Length,
@@ -207,7 +204,7 @@ public sealed partial class RadarApp
         _ritualStatus = new RitualRuntimeStatus(
             true,
             rewards.Source,
-            EffectiveRitualLeague(live),
+            CurrentPriceLeague(live),
             rewards.Branch.ToString(),
             $"0x{rewards.GridAddress:X}",
             rewards.Slots.Length,
@@ -249,50 +246,6 @@ public sealed partial class RadarApp
 
     private bool RitualShowPricesWindow()
         => _settings.Ritual.ShowPricesWindow && _ritualStatus.Open;
-
-    private void InitializeRitualPricing(LiveFrameState live)
-    {
-        Directory.CreateDirectory(RitualDir);
-
-        var source = Math.Clamp(_settings.Ritual.PriceSource, 0, 1);
-        var league = EffectiveRitualLeague(live);
-        var refresh = Math.Max(1, _settings.Ritual.RefreshIntervalMin);
-        var key = $"{source}|{league}|{refresh}";
-
-        LeagueProvider.EnsureLoaded();
-        RitualCurrencyIcons.Initialize(RitualDir);
-        PoeNinjaPriceFetcher.Configure(source, league, refresh);
-
-        if (!_ritualInitialized)
-        {
-            PoeNinjaPriceFetcher.Initialize(RitualDir);
-            _ritualInitialized = true;
-            _ritualPricingConfigKey = key;
-            return;
-        }
-
-        if (!string.Equals(_ritualPricingConfigKey, key, StringComparison.Ordinal))
-        {
-            _ritualPricingConfigKey = key;
-            PoeNinjaPriceFetcher.ForceRefresh(RitualDir, ignoreCooldown: true);
-        }
-    }
-
-    private string EffectiveRitualLeague(LiveFrameState live)
-    {
-        var configured = _settings.Ritual.League?.Trim();
-        if (!string.IsNullOrWhiteSpace(configured) && !string.Equals(configured, "Auto", StringComparison.OrdinalIgnoreCase))
-            return configured!;
-
-        if (live.AreaInstance != 0)
-        {
-            var liveLeague = _live.LeagueName(live.AreaInstance);
-            if (!string.IsNullOrWhiteSpace(liveLeague))
-                return liveLeague.Trim();
-        }
-
-        return "Runes of Aldur";
-    }
 
     private RitualPriceLabel[] BuildRitualLabels(Poe2Live.RitualRewardSlot[] slots)
     {
@@ -666,8 +619,8 @@ public sealed partial class RadarApp
         {
             settings = _settings.Ritual,
             status = _ritualStatus,
-            source = _settings.Ritual.PriceSource == PoeNinjaPriceFetcher.SourcePoeNinja ? "poe.ninja" : "poe2scout",
-            currentLeague = _ritualStatus.League.Length > 0 ? _ritualStatus.League : _settings.Ritual.League,
+            source = _settings.Pricing.PriceSource == PoeNinjaPriceFetcher.SourcePoeNinja ? "poe.ninja" : "poe2scout",
+            currentLeague = _ritualStatus.League.Length > 0 ? _ritualStatus.League : _settings.Pricing.League,
             loadedPriceCount = PoeNinjaPriceFetcher.LoadedItemCount,
             isFetching = PoeNinjaPriceFetcher.IsFetching,
             lastFetchUtc = lastFetch == DateTime.MinValue ? (DateTime?)null : lastFetch,
@@ -695,8 +648,8 @@ public sealed partial class RadarApp
             if (TryGetBool(root, "debugMode", out var debug)) r.DebugMode = debug;
             if (TryGetBool(root, "diagnosePricing", out var diag)) r.DiagnosePricing = diag;
             if (TryGetBool(root, "forceBfsFallback", out var bfs)) r.ForceBfsFallback = bfs;
-            if (TryGetInt(root, "priceSource", out var source)) r.PriceSource = Math.Clamp(source, 0, 1);
-            if (TryGetInt(root, "refreshIntervalMin", out var refresh)) r.RefreshIntervalMin = Math.Max(1, refresh);
+            if (TryGetInt(root, "priceSource", out var source)) _settings.Pricing.PriceSource = Math.Clamp(source, 0, 1);
+            if (TryGetInt(root, "refreshIntervalMin", out var refresh)) _settings.Pricing.RefreshIntervalMin = Math.Max(1, refresh);
             if (TryGetInt(root, "displayCurrency", out var currency)) r.DisplayCurrency = Math.Clamp(currency, 0, 2);
             if (TryGetInt(root, "alertSound", out var sound)) r.AlertSound = Math.Clamp(sound, 0, 4);
             if (TryGetFloat(root, "alertMinDivine", out var alertMin)) r.AlertMinDivine = Math.Clamp(alertMin, 0.001f, 1000f);
@@ -704,10 +657,9 @@ public sealed partial class RadarApp
             if (TryGetFloat(root, "priceOffsetX", out var ox)) r.PriceOffsetX = Math.Clamp(ox, -500f, 500f);
             if (TryGetFloat(root, "priceOffsetY", out var oy)) r.PriceOffsetY = Math.Clamp(oy, -500f, 500f);
             if (TryGetFloat(root, "minDisplayExalted", out var minEx)) r.MinDisplayExalted = Math.Clamp(minEx, 0f, 100000f);
-            if (TryGetString(root, "league", out var league)) r.League = string.IsNullOrWhiteSpace(league) ? "Runes of Aldur" : league.Trim();
+            if (TryGetString(root, "league", out var league)) _settings.Pricing.League = string.IsNullOrWhiteSpace(league) ? PriceLeague.Auto : league.Trim();
             if (TryGetString(root, "priceTextColor", out var color) && IsHexColor(color)) r.PriceTextColor = color;
 
-            _ritualPricingConfigKey = "";
             _settings.Save();
         }
         catch (JsonException) { }

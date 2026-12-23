@@ -184,10 +184,7 @@ internal static partial class SettingsPropertyCatalog
             nameof(LootTrackerSettings.Enabled)
                 or nameof(LootTrackerSettings.KeepVisibleAfterRun)
                 or nameof(LootTrackerSettings.ShowKills) => "01 · Operation",
-            nameof(LootTrackerSettings.PriceSource)
-                or nameof(LootTrackerSettings.League)
-                or nameof(LootTrackerSettings.RefreshIntervalMin)
-                or nameof(LootTrackerSettings.DisplayCurrency)
+            nameof(LootTrackerSettings.DisplayCurrency)
                 or nameof(LootTrackerSettings.ShowPricesInDivineOnly) => "02 · Pricing",
             nameof(LootTrackerSettings.HistorySize)
                 or nameof(LootTrackerSettings.MaxSessions) => "03 · Session history",
@@ -209,10 +206,7 @@ internal static partial class SettingsPropertyCatalog
                 or nameof(StashValueSettings.ShowInventoryOverlay)
                 or nameof(StashValueSettings.HidePriceOnHover)
                 or nameof(StashValueSettings.MinValueEx) => "01 · Display rules",
-            nameof(StashValueSettings.PriceSource)
-                or nameof(StashValueSettings.League)
-                or nameof(StashValueSettings.RefreshIntervalMin)
-                or nameof(StashValueSettings.DisplayCurrency) => "02 · Pricing",
+            nameof(StashValueSettings.DisplayCurrency) => "02 · Pricing",
             nameof(StashValueSettings.PriceFontScale)
                 or nameof(StashValueSettings.PriceOffsetX)
                 or nameof(StashValueSettings.PriceOffsetY)
@@ -293,10 +287,7 @@ internal static partial class SettingsPropertyCatalog
         {
             nameof(RitualSettings.ShowOverlay)
                 or nameof(RitualSettings.ShowPricesWindow) => "01 · Display",
-            nameof(RitualSettings.PriceSource)
-                or nameof(RitualSettings.League)
-                or nameof(RitualSettings.RefreshIntervalMin)
-                or nameof(RitualSettings.DisplayCurrency)
+            nameof(RitualSettings.DisplayCurrency)
                 or nameof(RitualSettings.MinDisplayExalted) => "02 · Pricing",
             nameof(RitualSettings.PlayValueAlert)
                 or nameof(RitualSettings.AlertMinDivine)
@@ -310,10 +301,6 @@ internal static partial class SettingsPropertyCatalog
 
     private static string RunecraftCategory(string name)
     {
-        if (name is nameof(RunecraftSettings.PriceSource)
-            or nameof(RunecraftSettings.League)
-            or nameof(RunecraftSettings.RefreshIntervalMin))
-            return "01 · Pricing";
         if (name is nameof(RunecraftSettings.ShowOverlay)
             or nameof(RunecraftSettings.ColorMode)
             or nameof(RunecraftSettings.OverlayXOffset)
@@ -549,9 +536,9 @@ internal static partial class SettingsPropertyCatalog
                 => SettingHints.CraftingAssistant.AutoAck,
             (RitualSettings, nameof(RitualSettings.ShowOverlay)) => SettingHints.Ritual.ShowOverlay,
             (RitualSettings, nameof(RitualSettings.ShowPricesWindow)) => SettingHints.Ritual.ShowPricesWindow,
-            (RitualSettings, nameof(RitualSettings.PriceSource)) => SettingHints.Ritual.PriceSource,
-            (RitualSettings, nameof(RitualSettings.League)) => SettingHints.Ritual.League,
-            (RitualSettings, nameof(RitualSettings.RefreshIntervalMin)) => SettingHints.Ritual.RefreshIntervalMin,
+            (PricingSettings, nameof(PricingSettings.PriceSource)) => SettingHints.Pricing.PriceSource,
+            (PricingSettings, nameof(PricingSettings.League)) => SettingHints.Pricing.League,
+            (PricingSettings, nameof(PricingSettings.RefreshIntervalMin)) => SettingHints.Pricing.RefreshIntervalMin,
             (RunecraftSettings, nameof(RunecraftSettings.ShowOverlay)) => SettingHints.Runecraft.ShowOverlay,
             (RunecraftSettings, nameof(RunecraftSettings.ColorMode)) => SettingHints.Runecraft.ColorMode,
             (RunecraftSettings, nameof(RunecraftSettings.ShowMapLabels)) => SettingHints.Runecraft.ShowMapLabels,
@@ -559,8 +546,6 @@ internal static partial class SettingsPropertyCatalog
             (AmanamuSettings, nameof(AmanamuSettings.Enabled)) => SettingHints.Amanamu.Enabled,
             (AmanamuSettings, nameof(AmanamuSettings.OnlyRareOrUnique)) => SettingHints.Amanamu.RareOnly,
             (AmanamuSettings, nameof(AmanamuSettings.MaxDistanceGrid)) => SettingHints.Amanamu.Distance,
-            (StashValueSettings, nameof(StashValueSettings.PriceSource))
-                => "Public price-data provider used for stash and inventory values.",
             (StashValueSettings, nameof(StashValueSettings.MinValueEx))
                 => "Hide price labels below this Exalted Orb value.",
             (LootTrackerSettings, nameof(LootTrackerSettings.KeepVisibleAfterRun))
@@ -577,7 +562,7 @@ internal static partial class SettingsPropertyCatalog
     private static IReadOnlyDictionary<int, string>? Choices(object target, string name)
     {
         if (name == "PriceSource"
-            && target is RitualSettings or RunecraftSettings or StashValueSettings or LootTrackerSettings)
+            && target is PricingSettings)
             return PriceSources;
         if (name == "DisplayCurrency" && target is LootTrackerSettings)
             return LootDisplayCurrencies;

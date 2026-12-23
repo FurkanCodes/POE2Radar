@@ -14,8 +14,6 @@ public sealed partial class RadarApp
     private static string RunecraftDir => Path.Combine(AppContext.BaseDirectory, "Runecraft");
     private static string RunecraftRecipePath => Path.Combine(RunecraftDir, "expedition2_recipes.json");
 
-    private bool _runecraftInitialized;
-    private string _runecraftPricingConfigKey = "";
     private RunecraftPriceLabel[] _runecraftLabels = [];
     private RunecraftMapLabel[] _runecraftMapLabels = [];
     private RunecraftMonolithPanelRow[] _runecraftMonolithRows = [];
@@ -146,9 +144,8 @@ public sealed partial class RadarApp
             return;
         }
 
-        InitializeRunecraftPricing(live);
+        UpdatePrices(live);
         _runecraftCatalog.TryLoad(RunecraftRecipePath);
-        PoeNinjaPriceFetcher.RefreshIfNeeded();
 
         if (live.AreaInstance != _runecraftAreaInstance)
         {
@@ -209,7 +206,7 @@ public sealed partial class RadarApp
                 {
                     PanelOpen = true,
                     MonolithCount = _runecraftMonoliths.Count,
-                    League = EffectiveRunecraftLeague(live),
+                    League = CurrentPriceLeague(live),
                     Note = "transient miss grace",
                 };
                 RefreshRunecraftMapLabels(live, true, windowWidth, windowHeight, drawActive);
@@ -219,7 +216,7 @@ public sealed partial class RadarApp
             _runecraftReadMissStreak = 0;
             ClearRunecraftSession(open: false);
             _runecraftStatus = new RunecraftRuntimeStatus(
-                false, "", 0, 0, _runecraftMonoliths.Count, EffectiveRunecraftLeague(live), "");
+                false, "", 0, 0, _runecraftMonoliths.Count, CurrentPriceLeague(live), "");
             RefreshRunecraftMapLabels(live, panel.IsOpen, windowWidth, windowHeight, drawActive);
             return;
         }
@@ -243,7 +240,7 @@ public sealed partial class RadarApp
                 0,
                 0,
                 _runecraftMonoliths.Count,
-                EffectiveRunecraftLeague(live),
+                CurrentPriceLeague(live),
                 "");
             RefreshRunecraftMapLabels(live, true, windowWidth, windowHeight, drawActive);
             return;
@@ -259,7 +256,7 @@ public sealed partial class RadarApp
                 RowCount = panel.Rows.Length,
                 LabelCount = _runecraftLabels.Length,
                 MonolithCount = _runecraftMonoliths.Count,
-                League = EffectiveRunecraftLeague(live),
+                League = CurrentPriceLeague(live),
             };
             RefreshRunecraftMapLabels(live, true, windowWidth, windowHeight, drawActive);
             return;
@@ -273,7 +270,7 @@ public sealed partial class RadarApp
             panel.Rows.Length,
             _runecraftLabels.Length,
             _runecraftMonoliths.Count,
-            EffectiveRunecraftLeague(live),
+            CurrentPriceLeague(live),
             "");
 
         RefreshRunecraftMapLabels(live, true, windowWidth, windowHeight, drawActive);
@@ -696,52 +693,6 @@ public sealed partial class RadarApp
         return false;
     }
 
-    private void InitializeRunecraftPricing(LiveFrameState live)
-    {
-        Directory.CreateDirectory(RunecraftDir);
-        Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "RitualHelper"));
-
-        var source = Math.Clamp(_settings.Runecraft.PriceSource, 0, 1);
-        var league = EffectiveRunecraftLeague(live);
-        var refresh = Math.Max(1, _settings.Runecraft.RefreshIntervalMin);
-        var key = $"{source}|{league}|{refresh}";
-
-        LeagueProvider.EnsureLoaded();
-        var ritualDir = Path.Combine(AppContext.BaseDirectory, "RitualHelper");
-        PoeNinjaPriceFetcher.Configure(source, league, refresh);
-
-        if (!_runecraftInitialized)
-        {
-            RitualCurrencyIcons.Initialize(ritualDir);
-            PoeNinjaPriceFetcher.Initialize(ritualDir);
-            _runecraftInitialized = true;
-            _runecraftPricingConfigKey = key;
-            return;
-        }
-
-        if (!string.Equals(_runecraftPricingConfigKey, key, StringComparison.Ordinal))
-        {
-            _runecraftPricingConfigKey = key;
-            PoeNinjaPriceFetcher.ForceRefresh(ritualDir, ignoreCooldown: true);
-        }
-    }
-
-    private string EffectiveRunecraftLeague(LiveFrameState live)
-    {
-        var configured = _settings.Runecraft.League?.Trim();
-        if (!string.IsNullOrWhiteSpace(configured) && !string.Equals(configured, "Auto", StringComparison.OrdinalIgnoreCase))
-            return configured!;
-
-        if (live.AreaInstance != 0)
-        {
-            var liveLeague = _live.LeagueName(live.AreaInstance);
-            if (!string.IsNullOrWhiteSpace(liveLeague))
-                return liveLeague.Trim();
-        }
-
-        return "Runes of Aldur";
-    }
-
     private void ClearRunecraftSession(bool open)
     {
         if (!open && _wasRunecraftPanelOpen)
@@ -761,8 +712,8 @@ public sealed partial class RadarApp
     {
         settings = _settings.Runecraft,
         status = _runecraftStatus,
-        source = _settings.Runecraft.PriceSource == PoeNinjaPriceFetcher.SourcePoeNinja ? "poe.ninja" : "poe2scout",
-        currentLeague = _runecraftStatus.League.Length > 0 ? _runecraftStatus.League : _settings.Runecraft.League,
+        source = _settings.Pricing.PriceSource == PoeNinjaPriceFetcher.SourcePoeNinja ? "poe.ninja" : "poe2scout",
+        currentLeague = _runecraftStatus.League.Length > 0 ? _runecraftStatus.League : _settings.Pricing.League,
         loadedPriceCount = PoeNinjaPriceFetcher.LoadedItemCount,
         isFetching = PoeNinjaPriceFetcher.IsFetching,
         lastFetchUtc = PoeNinjaPriceFetcher.LastFetchUtc == DateTime.MinValue ? (DateTime?)null : PoeNinjaPriceFetcher.LastFetchUtc,
@@ -793,8 +744,8 @@ public sealed partial class RadarApp
             if (TryGetBool(root, "showMonolithDebugWindow", out var debugWin)) r.ShowMonolithDebugWindow = debugWin;
             if (TryGetBool(root, "autoShowMonolithWithGamepad", out var autoWin)) r.AutoShowMonolithWithGamepad = autoWin;
             if (TryGetBool(root, "diagnosePricing", out var diag)) r.DiagnosePricing = diag;
-            if (TryGetInt(root, "priceSource", out var source)) r.PriceSource = Math.Clamp(source, 0, 1);
-            if (TryGetInt(root, "refreshIntervalMin", out var refresh)) r.RefreshIntervalMin = Math.Max(1, refresh);
+            if (TryGetInt(root, "priceSource", out var source)) _settings.Pricing.PriceSource = Math.Clamp(source, 0, 1);
+            if (TryGetInt(root, "refreshIntervalMin", out var refresh)) _settings.Pricing.RefreshIntervalMin = Math.Max(1, refresh);
             if (TryGetInt(root, "colorMode", out var color)) r.ColorMode = Math.Clamp(color, 0, 2);
             if (TryGetFloat(root, "overlayXOffset", out var ox)) r.OverlayXOffset = Math.Clamp(ox, -400f, 400f);
             if (TryGetFloat(root, "monolithHighlightThreshold", out var thr)) r.MonolithHighlightThreshold = Math.Max(0f, thr);
@@ -802,9 +753,8 @@ public sealed partial class RadarApp
             if (TryGetFloat(root, "mapValueXOffset", out var mx)) r.MapValueXOffset = Math.Clamp(mx, -200f, 200f);
             if (TryGetFloat(root, "mapValueYOffset", out var my)) r.MapValueYOffset = Math.Clamp(my, -200f, 200f);
             if (TryGetFloat(root, "monolithRewardsMinExalted", out var minMono)) r.MonolithRewardsMinExalted = Math.Max(0f, minMono);
-            if (TryGetString(root, "league", out var league)) r.League = string.IsNullOrWhiteSpace(league) ? "Runes of Aldur" : league.Trim();
+            if (TryGetString(root, "league", out var league)) _settings.Pricing.League = string.IsNullOrWhiteSpace(league) ? PriceLeague.Auto : league.Trim();
 
-            _runecraftPricingConfigKey = "";
             _settings.Save();
         }
         catch (JsonException) { }

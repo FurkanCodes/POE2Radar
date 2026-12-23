@@ -151,6 +151,7 @@ public sealed class RadarSettings
     public WaystoneAlchemySettings WaystoneAlchemy { get; set; } = new();
     public PickupHelperSettings PickupHelper { get; set; } = new();
     public LootTrackerSettings LootTracker { get; set; } = new();
+    public PricingSettings Pricing { get; set; } = new();
     public CampaignSettings Campaign { get; set; } = new();
 
     // ── Global multiplier on map icon sprite scale (PNG from icons.png). ──
@@ -891,11 +892,17 @@ public sealed class CampaignSettings
     public bool ShowDiagnosticTargetStatus { get; set; } = true;
 }
 
+/// <summary>Where item prices come from. Shared by stash values, loot tracker, ritual and runecraft.</summary>
+public sealed class PricingSettings
+{
+    public int PriceSource { get; set; } = 0; // 0 = poe.ninja, 1 = poe2scout
+    /// <summary>"Auto" = the league being played.</summary>
+    public string League { get; set; } = "Auto";
+    public int RefreshIntervalMin { get; set; } = 15;
+}
+
 public sealed class RitualSettings
 {
-    public int PriceSource { get; set; } = 1; // 0 = poe.ninja, 1 = poe2scout
-    public string League { get; set; } = "Runes of Aldur";
-    public int RefreshIntervalMin { get; set; } = 5;
     public int DisplayCurrency { get; set; } = 1; // 0 = Divine, 1 = Exalted, 2 = Chaos
     public bool ShowOverlay { get; set; } = true;
     /// <summary>ImGui side window listing ritual shop rewards with names and prices.</summary>
@@ -935,9 +942,6 @@ public sealed class AmanamuSettings
 public sealed class RunecraftSettings
 {
     public bool ShowOverlay { get; set; } = true;
-    public int PriceSource { get; set; } = 0;
-    public string League { get; set; } = "Runes of Aldur";
-    public int RefreshIntervalMin { get; set; } = 60;
     public int ColorMode { get; set; } = 1; // 0 off, 1 relative, 2 absolute
     public float OverlayXOffset { get; set; } = 0f;
     public bool ShowMapLabels { get; set; } = false;
@@ -1113,9 +1117,6 @@ public sealed class StashValueSettings
     public bool ShowDebugInfo { get; set; } = false;
     public float MinValueEx { get; set; } = 0f;
     public bool HidePriceOnHover { get; set; } = true;
-    public int PriceSource { get; set; } = 1;
-    public string League { get; set; } = "Runes of Aldur";
-    public int RefreshIntervalMin { get; set; } = 5;
     public int DisplayCurrency { get; set; } = 1;
     public float PriceFontScale { get; set; } = 1f;
     public float PriceOffsetX { get; set; } = 5f;
@@ -1273,9 +1274,6 @@ public sealed class LootTrackerSettings
 
     public bool Enabled { get; set; } = true;
     public bool KeepVisibleAfterRun { get; set; } = true;
-    public int PriceSource { get; set; } = 1; // 0 = poe.ninja, 1 = poe2scout
-    public string League { get; set; } = "Runes of Aldur";
-    public int RefreshIntervalMin { get; set; } = 5;
     public int HistorySize { get; set; } = 50;
     public int MaxSessions { get; set; } = 30;
     public float BarBottomOffset { get; set; } = 5f;

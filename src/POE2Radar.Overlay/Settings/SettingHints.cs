@@ -238,9 +238,13 @@ internal static class SettingHints
     {
         public const string ShowOverlay = "Paint prices on each tribute row in-game while the Ritual shop is open.";
         public const string ShowPricesWindow = "List tribute rewards with names and prices in a side window (like Monolith Rewards).";
+    }
+
+    internal static class Pricing
+    {
         public const string PriceSource = "Where to fetch public PoE2 price data from.";
-        public const string League = "League name sent to the price API.";
-        public const string RefreshIntervalMin = "How often to refresh cached prices in minutes.";
+        public const string League = "Automatic uses the league you are playing. Solo leagues use the prices of their trade league.";
+        public const string RefreshIntervalMin = "How often to load prices again, in minutes.";
     }
 
     internal static class Runecraft
@@ -249,9 +253,6 @@ internal static class SettingHints
         public const string ColorMode = "Tint prices off, vs the median on screen, or vs fixed Exalted thresholds.";
         public const string OverlayXOffset = "Slide price text left or right after the row's rune icons.";
         public const string HighlightLockedRecipe = "Gold border on the sealed monolith's locked-in recipe row.";
-        public const string PriceSource = "Where to fetch public PoE2 price data from.";
-        public const string League = "League name sent to the price API.";
-        public const string RefreshIntervalMin = "How often to refresh cached prices in minutes.";
         public const string ShowMapLabels = "Show each monolith's best reward value on the large map.";
         public const string HideMapValueWhenPanelOpen = "Hide map value labels while the combinations panel is open.";
         public const string MapValueScaleMultiplier = "Scale monolith map labels to match your map zoom.";

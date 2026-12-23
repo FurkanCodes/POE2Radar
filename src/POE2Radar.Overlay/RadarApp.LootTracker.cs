@@ -12,8 +12,6 @@ public sealed partial class RadarApp
     private static string LootTrackerDir => Path.Combine(AppContext.BaseDirectory, "LootTracker");
 
     private readonly PerformanceCadence _lootTrackerCadence = new();
-    private bool _lootTrackerInitialized;
-    private string _lootTrackerPricingConfigKey = "";
     private DateTime _lootLastTickUtc = DateTime.MinValue;
     private LootMapRun? _lootCurrent;
     private readonly List<LootMapRun> _lootCompleted = new();
@@ -110,8 +108,7 @@ public sealed partial class RadarApp
             return;
         }
 
-        InitializeLootTrackerPricing(live);
-        PoeNinjaPriceFetcher.RefreshIfNeeded();
+        UpdatePrices(live);
         EnterOrResumeLootMap(snap, now);
 
         if (_lootCurrent != null)
@@ -469,7 +466,7 @@ public sealed partial class RadarApp
             toasts,
             _lootPrevSnapshot?.Count ?? 0,
             _lootPrevSnapshot != null,
-            EffectiveLootTrackerLeague(_liveFrame));
+            CurrentPriceLeague(_liveFrame));
     }
 
     private LootMapRun[] LootSessionRuns()
@@ -677,49 +674,6 @@ public sealed partial class RadarApp
             _lootMetaArt = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         }
         return _lootMetaArt;
-    }
-
-    private void InitializeLootTrackerPricing(LiveFrameState live)
-    {
-        Directory.CreateDirectory(LootTrackerDir);
-
-        var source = Math.Clamp(_settings.LootTracker.PriceSource, 0, 1);
-        var league = EffectiveLootTrackerLeague(live);
-        var refresh = Math.Max(1, _settings.LootTracker.RefreshIntervalMin);
-        var key = $"{source}|{league}|{refresh}";
-
-        LeagueProvider.EnsureLoaded();
-        PoeNinjaPriceFetcher.Configure(source, league, refresh);
-
-        if (!_lootTrackerInitialized)
-        {
-            PoeNinjaPriceFetcher.Initialize(LootTrackerDir);
-            _lootTrackerInitialized = true;
-            _lootTrackerPricingConfigKey = key;
-            return;
-        }
-
-        if (!string.Equals(_lootTrackerPricingConfigKey, key, StringComparison.Ordinal))
-        {
-            _lootTrackerPricingConfigKey = key;
-            PoeNinjaPriceFetcher.ForceRefresh(LootTrackerDir, ignoreCooldown: true);
-        }
-    }
-
-    private string EffectiveLootTrackerLeague(LiveFrameState live)
-    {
-        var configured = _settings.LootTracker.League?.Trim();
-        if (!string.IsNullOrWhiteSpace(configured) && !string.Equals(configured, "Auto", StringComparison.OrdinalIgnoreCase))
-            return configured!;
-
-        if (live.AreaInstance != 0)
-        {
-            var liveLeague = _live.LeagueName(live.AreaInstance);
-            if (!string.IsNullOrWhiteSpace(liveLeague))
-                return liveLeague.Trim();
-        }
-
-        return "Runes of Aldur";
     }
 
     private void TrimLootHistory()

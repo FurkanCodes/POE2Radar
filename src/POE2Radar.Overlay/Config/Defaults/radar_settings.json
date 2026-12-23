@@ -35,9 +35,6 @@
   "serverIconPortalMigrated": true,
   "renderingHotkeyMigrated": true,
   "ritual": {
-    "priceSource": 1,
-    "league": "Runes of Aldur",
-    "refreshIntervalMin": 5,
     "displayCurrency": 1,
     "showOverlay": true,
     "showPricesWindow": false,
@@ -70,9 +67,6 @@
   },
   "runecraft": {
     "showOverlay": true,
-    "priceSource": 0,
-    "league": "Runes of Aldur",
-    "refreshIntervalMin": 5,
     "colorMode": 0,
     "overlayXOffset": 0,
     "showMapLabels": true,
@@ -334,9 +328,6 @@
     "showDebugInfo": false,
     "minValueEx": 0,
     "hidePriceOnHover": true,
-    "priceSource": 0,
-    "league": "Runes of Aldur",
-    "refreshIntervalMin": 5,
     "displayCurrency": 1,
     "priceFontScale": 1,
     "priceOffsetX": 5,
@@ -471,12 +462,14 @@
       "priorityPatterns": ""
     }
   },
+  "pricing": {
+    "priceSource": 0,
+    "league": "Auto",
+    "refreshIntervalMin": 15
+  },
   "lootTracker": {
     "enabled": true,
     "keepVisibleAfterRun": true,
-    "priceSource": 0,
-    "league": "Runes of Aldur",
-    "refreshIntervalMin": 5,
     "historySize": 50,
     "maxSessions": 30,
     "barBottomOffset": 5,

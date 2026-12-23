@@ -7,7 +7,7 @@ internal static class RitualCurrencyIcons
     [
         ("divine.png", "https://web.poecdn.com//gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lNb2RWYWx1ZXMiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/2986e220b3/CurrencyModValues.png"),
         ("exalted.png", "https://web.poecdn.com//gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lBZGRNb2RUb1JhcmUiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/ad7c366789/CurrencyAddModToRare.png"),
-        ("chaos.png", "https://web.poecdn.com//gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lEdWxhdGUiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/8b3e0a3f2c/ChaosOrb.png"),
+        ("chaos.png", "https://assets.poe.ninja/poe2/items/stackablecurrency/currencyrerollrare.webp"),
     ];
 
     private static readonly HttpClient Http = CreateHttpClient();
@@ -45,7 +45,10 @@ internal static class RitualCurrencyIcons
             {
                 using var response = await Http.GetAsync(url).ConfigureAwait(false);
                 response.EnsureSuccessStatusCode();
-                await File.WriteAllBytesAsync(path, await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false)).ConfigureAwait(false);
+                // Whole file or nothing: the overlay may look for it while it is being written.
+                var partial = path + ".part";
+                await File.WriteAllBytesAsync(partial, await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false)).ConfigureAwait(false);
+                File.Move(partial, path, overwrite: true);
             }
             catch
             {

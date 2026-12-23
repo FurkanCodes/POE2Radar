@@ -58,9 +58,8 @@ namespace POE2Radar.Overlay.Pricing
             var fetched = new List<string>();
             try
             {
-                var json = await Http.GetStringAsync("https://poe2scout.com/api/poe2/Leagues").ConfigureAwait(false);
-                var root = JObject.Parse(json);
-                var arr = root["value"] as JArray ?? root["Value"] as JArray;
+                var json = await Http.GetStringAsync("https://api.poe2scout.com/poe2/Leagues").ConfigureAwait(false);
+                var arr = JToken.Parse(json) as JArray;
                 if (arr != null)
                 {
                     foreach (var league in arr)
