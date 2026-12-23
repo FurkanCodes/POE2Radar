@@ -56,7 +56,7 @@ public sealed partial class Poe2Live
 
     /// <summary>
     /// Cheap Ritual Favours visibility gate. The live keyboard UI path is
-    /// GameUi.children[76].children[13], matching GameHelper's RitualHelper.
+    /// GameUi.children[80].children[13], matching GameHelper's RitualHelper.
     /// This intentionally does not scan the UI tree: the expensive reward
     /// reader is only allowed to run after this panel reports visible.
     /// </summary>
@@ -110,8 +110,8 @@ public sealed partial class Poe2Live
     private bool TryRitualPanelAtFixedPath(nint root, out nint panel)
     {
         panel = 0;
-        if (!TryReadChildAt(root, 76, 256, out var branch)
-            || !TryReadChildAt(branch, 13, 128, out panel))
+        if (!TryReadChildAt(root, Poe2.UiRootStruct.RitualWindowChild, 256, out var branch)
+            || !TryReadChildAt(branch, Poe2.UiRootStruct.RitualGridChild, 128, out panel))
             return false;
         return Ptr(panel + Poe2.UiElement.Self) == panel;
     }
@@ -376,7 +376,7 @@ public sealed partial class Poe2Live
         string Branch,
         nint Root,
         int RootChildCount,
-        int Fast76ChildCount,
+        int FastWindowChildCount,
         nint FastGrid,
         RitualDeepTextHit[] TextHits,
         RitualDeepGridCandidate[] GridCandidates);
@@ -413,14 +413,14 @@ public sealed partial class Poe2Live
             return new RitualDeepBranchReport(branch, 0, 0, 0, 0, [], []);
 
         var rootChildren = ReadChildren(root, maxCount: 256);
-        var fast76Count = 0;
+        var fastWindowCount = 0;
         nint fastGrid = 0;
-        if (rootChildren.Length > 76)
+        if (rootChildren.Length > Poe2.UiRootStruct.RitualWindowChild)
         {
-            var child76Children = ReadChildren(rootChildren[76], maxCount: 128);
-            fast76Count = child76Children.Length;
-            if (child76Children.Length > 13)
-                fastGrid = child76Children[13];
+            var windowChildren = ReadChildren(rootChildren[Poe2.UiRootStruct.RitualWindowChild], maxCount: 128);
+            fastWindowCount = windowChildren.Length;
+            if (windowChildren.Length > Poe2.UiRootStruct.RitualGridChild)
+                fastGrid = windowChildren[Poe2.UiRootStruct.RitualGridChild];
         }
 
         var textHits = new List<RitualDeepTextHit>(16);
@@ -509,7 +509,7 @@ public sealed partial class Poe2Live
             branch,
             root,
             rootChildren.Length,
-            fast76Count,
+            fastWindowCount,
             fastGrid,
             textHits.Count == 0 ? [] : textHits.ToArray(),
             gridCandidates.Count == 0 ? [] : gridCandidates.ToArray());
@@ -668,17 +668,17 @@ public sealed partial class Poe2Live
             return IsValidRewardGrid(candidate, branchHasRitualSignature.Value);
         }
 
-        if (children.Length > 76)
+        if (children.Length > Poe2.UiRootStruct.RitualWindowChild)
         {
-            var child76Children = ReadChildren(children[76], maxCount: 128);
-            if (child76Children.Length > 13)
+            var windowChildren = ReadChildren(children[Poe2.UiRootStruct.RitualWindowChild], maxCount: 128);
+            if (windowChildren.Length > Poe2.UiRootStruct.RitualGridChild)
             {
-                grid = child76Children[13];
+                grid = windowChildren[Poe2.UiRootStruct.RitualGridChild];
                 if (grid != 0) return true;
             }
         }
 
-        // Controller / compact GameUi layouts use fewer top-level children than the GH2 [76][13] chain.
+        // Controller / compact GameUi layouts use fewer top-level children than the fixed ritual window path.
         foreach (var child in children)
         {
             if (IsValidInBranch(child))

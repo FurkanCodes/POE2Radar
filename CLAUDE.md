@@ -129,6 +129,8 @@ is rescaled by liveZoom/calibZoom each frame. See `resources/atlas-research-note
   game (`ServerData.League`). Never fall back to a hard-coded league: old leagues still return old prices.
 - Stash/inventory item positions: `Game/ItemSlotGeometry.cs`. In special stash tabs the tile's own position is wrong (one slot width per item
   before it); its parent, the slot frame, is right. Scrolling tabs keep the scroll on the visible area (`UiElement.ScrollOffset`).
+- Stat ids: `Game/GameStatIds.cs` (row in the stats table + 1). They move with every patch that adds stats; so do the ids in
+  `Resources/atlas2_ritualmods.json` (stored there as the row, without the + 1).
 - Radar icons: color `#FFFFFF` = the sprite's own art; any other color tints a grey copy of the sheet.
 - **Still TBD:** friendly area Name string.
 

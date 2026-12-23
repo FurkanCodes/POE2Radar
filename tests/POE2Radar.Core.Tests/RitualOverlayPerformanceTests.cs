@@ -127,7 +127,7 @@ public sealed class RitualOverlayPerformanceTests : IDisposable
     {
         var inGameState = Alloc(0x400);
         var gameUi = Alloc(0x400);
-        var gameUiChildren = Alloc(77 * nint.Size);
+        var gameUiChildren = Alloc((Poe2.UiRootStruct.RitualWindowChild + 1) * nint.Size);
         var branch = Alloc(0x400);
         var branchChildren = Alloc(14 * nint.Size);
         var panel = Alloc(0x600);
@@ -136,8 +136,8 @@ public sealed class RitualOverlayPerformanceTests : IDisposable
         WritePtr(gameUi + Poe2.UiElement.Self, gameUi);
         WriteUInt32(gameUi + Poe2.UiElement.Flags, 1u << Poe2.UiElement.FlagVisibleBit);
         WritePtr(gameUi + Poe2.UiElement.Children, gameUiChildren);
-        WritePtr(gameUi + Poe2.UiElement.ChildrenEnd, gameUiChildren + 77 * nint.Size);
-        WritePtr(gameUiChildren + 76 * nint.Size, branch);
+        WritePtr(gameUi + Poe2.UiElement.ChildrenEnd, gameUiChildren + (Poe2.UiRootStruct.RitualWindowChild + 1) * nint.Size);
+        WritePtr(gameUiChildren + Poe2.UiRootStruct.RitualWindowChild * nint.Size, branch);
         WritePtr(branch + Poe2.UiElement.Self, branch);
         WritePtr(branch + Poe2.UiElement.Parent, gameUi);
         WriteUInt32(branch + Poe2.UiElement.Flags, branchVisible ? 1u << Poe2.UiElement.FlagVisibleBit : 0u);

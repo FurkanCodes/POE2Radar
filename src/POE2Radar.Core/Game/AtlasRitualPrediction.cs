@@ -11,8 +11,8 @@ public static class AtlasRitualPrediction
 {
     public readonly record struct RitualMod(int Row, int Weight, int Cond, int Stat, string Text);
 
-    public const int StatAdditionalMaps = 0x670B;
-    public const int StatSecondModChance = 0x670C;
+    public const int StatAdditionalMaps = GameStatIds.RitualRiteAdditionalMaps;
+    public const int StatSecondModChance = GameStatIds.RitualRiteSecondModChancePercent;
     public const int BaseLineLength = 5;
     private const uint SecondModCoinSalt = 0x91DA3AD9;
 
@@ -146,15 +146,15 @@ public static class AtlasRitualPrediction
     }
 
     /// <summary>
-    /// Keep only rows enabled by the live Atlas stat set. Atlas2 accepts both the TSV id and the
-    /// binary's zero-based id, so both <c>Cond</c> and <c>Cond - 1</c> are checked.
+    /// Keep only rows enabled by the live Atlas stat set. The file stores the stat's row; the game's id is
+    /// the row + 1. <c>Cond</c> itself is a different stat, so it must not be accepted.
     /// </summary>
     public static IReadOnlyList<RitualMod> FilterPool(IReadOnlyDictionary<int, int>? stats)
     {
         if (stats is null || stats.Count == 0)
             return Mods.Where(m => m.Weight > 0 && m.Cond == 0).ToArray();
         return Mods.Where(m => m.Weight > 0
-            && (m.Cond == 0 || stats.ContainsKey(m.Cond) || stats.ContainsKey(m.Cond - 1)))
+            && (m.Cond == 0 || stats.ContainsKey(m.Cond + 1)))
             .ToArray();
     }
 

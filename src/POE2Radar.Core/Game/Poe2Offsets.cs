@@ -50,7 +50,7 @@ public static class Poe2
         /// outer UiElement tree.</summary>
         public static int KeyboardUiRootStructPtr = 0x318; // ✓ 2026-12-23 drift: was 0x300; self-ref UiRoot/GameUi manager (MapParent hangs off it)
         public static int GamepadUiRootStructPtr  = 0x320; // 2026-12-23: was 0x328; self-ref element, empty on KBM — controller role unconfirmed
-        public const int MouseOverHostPtr        = 0x310; // ⚠ STALE 2026-12-23: chain no longer resolves here; re-find while hovering an entity
+        public const int MouseOverHostPtr        = 0x300; // ✓ 2026-12-23: was 0x310; read monsters, a dropped item and a monolith while hovering them
         public static int UiRoot => KeyboardUiRootStructPtr; // legacy alias — prefer <see cref="UiRootResolver"/>
         public static int UiRootStructPtr => KeyboardUiRootStructPtr; // legacy name
         public static int Camera           = 0x338; // ✓ 2026-12-23 drift: was 0x378; → Camera object (projects player to screen center)
@@ -62,8 +62,11 @@ public static class Poe2
         public const int UiRootPtr           = 0x340; // ✓ live 0.5.x (was GH2 0x5A8)
         public const int GameUiPtr           = 0xBE0; // (GH2) inner HUD branch inside the manager
         public const int GameUiControllerPtr = 0xBE8; // (GH2) controller HUD branch
-        public const int LeftPanelPtr        = 0x6D8; // (GH2) currently open left-side panel
-        public const int RightPanelPtr       = 0x6E0; // (GH2) currently open right-side panel
+        public const int LeftPanelPtr        = 0x710; // ✓ 2026-12-23: was 0x6D8; pointed at the open stash, zero while closed
+        public const int RightPanelPtr       = 0x718; // ✓ 2026-12-23: was 0x6E0; pointed at the open inventory, zero while closed
+        public const int SekhemaMapPtr       = 0x988; // ✓ 2026-12-23: parent of the Trial of the Sekhemas map panel (child 0)
+        public const int RitualWindowChild   = 80; // ✓ 2026-12-23: was 76; child index of the ritual reward window
+        public const int RitualGridChild     = 13; // reward grid inside the ritual window
     }
 
     public static class MouseOver
@@ -102,8 +105,8 @@ public static class Poe2
 
     public static class ExpeditionStats
     {
-        public const int PlacementRangePercent = 13685;
-        public const int ExplosiveRadiusPercent = 13471;
+        public const int PlacementRangePercent = GameStatIds.ExpeditionPlacementDistancePercent;
+        public const int ExplosiveRadiusPercent = GameStatIds.ExpeditionExplosionRadiusPercent;
     }
 
     /// <summary>Server-side minimap icons stored inside ServerData (scanned dynamically).</summary>
@@ -391,14 +394,14 @@ public static class Poe2
     /// <summary>RuneStation heap object behind a runeshape monolith device. ✓ validated 2026-06-20.</summary>
     /// <summary>
     /// Trial of the Sekhemas room-map and HUD layout. Sourced from MordWraith/Gamehelper 1.4.8
-    /// (snapshot 7e7a235, 2026-07-18); keep league-specific drift isolated here.
+    /// (snapshot 7e7a235, 2026-07-18), re-validated inside a trial on 2026-12-23; keep league-specific drift isolated here.
     /// </summary>
     public static class Sekhema
     {
-        public const int GameUiPanelChild = 84;
+        public const int GameUiPanelChild = 90; // ✓ 2026-12-23: was 84; only used when UiRootStruct.SekhemaMapPtr is empty
         public const int PanelChild = 0;
 
-        public const int PanelFloorObject = 0x3B8;
+        public const int PanelFloorObject = 0x3A8; // ✓ 2026-12-23: was 0x3B8; on the panel's parent, read 8 layers and 30 rooms in a trial
         public const int FloorObjectVariantFlag = 0x25A;
         public const int FloorDataActive = 0x1F8;
         public const int FloorDataAlternate = 0x1B0;
@@ -411,7 +414,7 @@ public static class Poe2
         public const int RoomStride = 0x38;
         public const int ClassificationStride = 0x40;
         public const int WidgetContentForeignKey = 0x4D8;
-        public const int ResourceText = 0x4C0;
+        public const int ResourceText = 0x490; // ✓ 2026-12-23: was 0x4C0; reads the water text and "Honour: 0/0"
 
         // UI role fingerprints, with UiElement visible bit (0x800) masked before comparison.
         // These are the patch-resistant fallback when a child index moves.
@@ -625,7 +628,7 @@ public static class Poe2
         // Ritual atlas line (Atlas2 / yokkenUA) — fields on the node-list / panel container.
         // Re-validate with Research after patches; values from GameHelper Atlas2 RitualFeatures.
         public static int RitualPanelLineMode = 0x687; // 2026-12-23: was 0x637; +0x50 canvas shift, confirm with an active ritual line. u8 — zero=normal atlas, nonzero=ritual line
-        public static int RitualPanelLineId = 0x68C; // 2026-12-23: was 0x63C; +0x50 canvas shift, confirm. u32 TinyMT seed word 0
+        public static int RitualPanelLineId = 0x690; // 2026-12-23: was 0x63C; GameHelper value for this client, confirm with an active ritual line. u32 TinyMT seed word 0
         public static int RitualPanelPendingVec = 0x698; // 2026-12-23: was 0x648; +0x50 canvas shift, confirm
         public static int RitualPanelCommittedVec = 0x6B0; // 2026-12-23: was 0x660; +0x50 canvas shift, confirm
         public static int RitualCandTableBegin = 0x5E0; // ✓ 2026-12-23: was 0x590; 921 entries, exact 0x44 stride

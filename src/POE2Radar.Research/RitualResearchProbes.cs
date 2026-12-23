@@ -47,7 +47,7 @@ internal static class RitualResearchProbes
         foreach (var branch in snap.Branches)
         {
             Console.WriteLine(
-                $"  [{branch.Branch}] root=0x{branch.Root:X} fast[76][13]=0x{branch.FastGrid:X} " +
+                $"  [{branch.Branch}] root=0x{branch.Root:X} fastGrid=0x{branch.FastGrid:X} " +
                 $"visible={branch.FastVisible} valid={branch.FastValid} tiles={branch.TileCount} items={branch.ItemCount}");
         }
 
@@ -97,7 +97,7 @@ internal static class RitualResearchProbes
         {
             Console.WriteLine(
                 $"  [{branch.Branch}] root=0x{branch.Root:X} children={branch.RootChildCount} " +
-                $"fast76children={branch.Fast76ChildCount} fastGrid=0x{branch.FastGrid:X}");
+                $"windowChildren={branch.FastWindowChildCount} fastGrid=0x{branch.FastGrid:X}");
             foreach (var hit in branch.TextHits.Take(8))
                 Console.WriteLine($"    text{(hit.MatchesSignature ? "*" : "")}: \"{hit.Text}\" @0x{hit.Element:X}");
             foreach (var grid in branch.GridCandidates)

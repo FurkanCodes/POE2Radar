@@ -259,8 +259,14 @@ public sealed partial class Poe2Live
 
     private nint ResolveSekhemaPanel(nint gameUi)
     {
-        var branch = ChildAt(gameUi, Poe2.Sekhema.GameUiPanelChild);
-        return ChildAt(branch, Poe2.Sekhema.PanelChild);
+        // The window's own pointer survives patches that reorder the UI; the child index does not.
+        var branch = gameUi == 0 ? 0 : Ptr(gameUi + Poe2.UiRootStruct.SekhemaMapPtr);
+        var panel = branch != 0 && Ptr(branch + Poe2.UiElement.Self) == branch
+            ? ChildAt(branch, Poe2.Sekhema.PanelChild)
+            : 0;
+        return panel != 0
+            ? panel
+            : ChildAt(ChildAt(gameUi, Poe2.Sekhema.GameUiPanelChild), Poe2.Sekhema.PanelChild);
     }
 
     private void ResolveSekhemaUi(nint inGameState, out nint gameUi, out nint panel)
@@ -472,11 +478,12 @@ public sealed partial class Poe2Live
 
         var items = ReadSekhemaStatsMap(Ptr(stats + Poe2.Sekhema.StatsChangedByItemsPtr));
         var buffs = ReadSekhemaStatsMap(Ptr(stats + Poe2.Sekhema.StatsChangedByBuffsPtr));
-        var evasion = GetStat(items, 276);
-        var energyShield = GetStat(items, 241);
-        var armour = GetStat(items, 235);
-        var life = GetStat(items, 239);
-        var qotf = GetStat(items, 9490) + GetStat(buffs, 9490) > 0;
+        var evasion = GetStat(items, GameStatIds.EvasionRating);
+        var energyShield = GetStat(items, GameStatIds.MaximumEnergyShield);
+        var armour = GetStat(items, GameStatIds.Armour);
+        var life = GetStat(items, GameStatIds.MaximumLife);
+        var qotf = GetStat(items, GameStatIds.MovementSpeedOnlyFromEvasion)
+            + GetStat(buffs, GameStatIds.MovementSpeedOnlyFromEvasion) > 0;
         return new SekhemaPlayerStats(evasion, energyShield, armour, life, qotf);
     }
 

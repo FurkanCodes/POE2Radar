@@ -43,7 +43,7 @@ public class Atlas2DefaultsTests
         Assert.All(unconditional, mod => Assert.Equal(0, mod.Cond));
 
         var conditional = AtlasRitualPrediction.Mods.First(mod => mod.Cond != 0);
-        var enabled = AtlasRitualPrediction.FilterPool(new Dictionary<int, int> { [conditional.Cond] = 1 });
+        var enabled = AtlasRitualPrediction.FilterPool(new Dictionary<int, int> { [conditional.Cond + 1] = 1 });
         Assert.Contains(enabled, mod => mod.Row == conditional.Row);
     }
 

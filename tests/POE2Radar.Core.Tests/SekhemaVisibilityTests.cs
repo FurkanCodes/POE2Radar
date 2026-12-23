@@ -8,14 +8,16 @@ namespace POE2Radar.Core.Tests;
 
 public sealed class SekhemaVisibilityTests
 {
-    [Fact]
-    public void ReadSekhemaFloor_ReturnsClosed_WhenPanelParentIsHidden()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ReadSekhemaFloor_ReturnsClosed_WhenPanelParentIsHidden(bool throughPointer)
     {
         using var process = ProcessHandle.AttachToProcess(
             Environment.ProcessId,
             Process.GetCurrentProcess().ProcessName);
         var reader = new MemoryReader(process);
-        using var ui = new FakeSekhemaUi();
+        using var ui = new FakeSekhemaUi(throughPointer);
         var live = new Poe2Live(reader, 0);
 
         var floor = live.ReadSekhemaFloor(ui.InGameState, 0, 1920, 1080);
@@ -26,21 +28,24 @@ public sealed class SekhemaVisibilityTests
 
     private sealed class FakeSekhemaUi : IDisposable
     {
-        private const int ElementSize = 0x500;
+        private const int ElementSize = 0xA00;
         private const int InGameStateSize = 0x400;
         private readonly List<nint> _allocations = new();
 
-        public FakeSekhemaUi()
+        public FakeSekhemaUi(bool throughPointer)
         {
             InGameState = Alloc(InGameStateSize);
             var gameUi = Element(visible: true);
             var hiddenBranch = Element(visible: false, parent: gameUi);
             Panel = Element(visible: true, parent: hiddenBranch);
 
+            // The window's own pointer is the main way in; the child index is the fallback.
+            if (throughPointer)
+                WritePtr(gameUi + Poe2.UiRootStruct.SekhemaMapPtr, hiddenBranch);
             SetChildren(
                 gameUi,
                 Poe2.Sekhema.GameUiPanelChild + 1,
-                (Poe2.Sekhema.GameUiPanelChild, hiddenBranch));
+                (throughPointer ? 0 : Poe2.Sekhema.GameUiPanelChild, hiddenBranch));
             SetChildren(hiddenBranch, 1, (Poe2.Sekhema.PanelChild, Panel));
             WritePtr(
                 InGameState + Poe2.InGameState.KeyboardUiRootStructPtr,
