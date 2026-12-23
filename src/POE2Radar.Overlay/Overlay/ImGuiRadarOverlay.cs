@@ -3522,7 +3522,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             ImGuiTheme.Tooltip(SettingHints.Entities.UseGameIcons);
 
             bool showAll = !s.ImportantOnly;
-            if (ImGui.Checkbox("Show all monsters (including clutter)", ref showAll))
+            if (ImGui.Checkbox("Show clutter and allies too", ref showAll))
                 s.ImportantOnly = !showAll;
             ImGuiTheme.Tooltip(SettingHints.Entities.ShowAllMonsters);
         }
@@ -3819,6 +3819,20 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         {
             bool sm = s.ShowMonsters; ImGui.Checkbox("Show icons", ref sm); s.ShowMonsters = sm;
             ImGuiTheme.Tooltip(SettingHints.Radar.ShowMonsters);
+            if (sm)
+            {
+                ImGui.TextUnformatted("Monsters");
+                ImGuiTheme.Tooltip(SettingHints.Radar.MonsterTypes);
+                bool normal = s.ShowNormalMonsters; ImGui.Checkbox("Normal##mon", ref normal); s.ShowNormalMonsters = normal;
+                ImGui.SameLine();
+                bool magic = s.ShowMagicMonsters; ImGui.Checkbox("Magic##mon", ref magic); s.ShowMagicMonsters = magic;
+                ImGui.SameLine();
+                bool rare = s.ShowRareMonsters; ImGui.Checkbox("Rare##mon", ref rare); s.ShowRareMonsters = rare;
+                ImGui.SameLine();
+                bool unique = s.ShowUniqueMonsters; ImGui.Checkbox("Unique##mon", ref unique); s.ShowUniqueMonsters = unique;
+                bool remember = s.RememberMonsters; ImGui.Checkbox("Remember monsters I passed", ref remember); s.RememberMonsters = remember;
+                ImGuiTheme.Tooltip(SettingHints.Radar.RememberMonsters);
+            }
 
             bool sb = s.ShowPlayerBlip; ImGui.Checkbox("Show my marker", ref sb); s.ShowPlayerBlip = sb;
             ImGuiTheme.Tooltip(SettingHints.Radar.ShowPlayerBlip);

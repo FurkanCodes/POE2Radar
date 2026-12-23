@@ -45,7 +45,7 @@ internal static class SettingHints
         public const string AutoPathCount = "How many automatic paths are drawn at the same time, nearest first. Paths you pick yourself come on top.";
         public const string UseGameIcons = "Show what the game marks on the map with the game's exact icon, for example the kind of boss. Rules whose icon you changed keep your icon.";
         public const string AutoPathNearest = "Continuously add nearby navigation targets. Turning this off preserves existing routes; path-layer controls decide where routes are drawn.";
-        public const string ShowAllMonsters = "Show normal/magic grey monsters and other map clutter on the radar.";
+        public const string ShowAllMonsters = "Also show allied monsters and small things that rarely matter.";
         public const string NeverShowPattern = "Substring or glob (* ?) — not on map, not in lists, not for paths.";
         public const string NeverShowAdd = "Add this pattern to the never-show list.";
         public const string TypeSearch = "Filter entity types in the current zone.";
@@ -62,6 +62,8 @@ internal static class SettingHints
     internal static class Radar
     {
         public const string ShowMonsters = "Draw entity dots (monsters, NPCs, chests, POIs) on the map overlay.";
+        public const string MonsterTypes = "Which enemies appear on the map and minimap. Paths are not affected.";
+        public const string RememberMonsters = "Keeps monsters you passed on the map, faded, where you last saw them. They go away when you come back and they are gone.";
         public const string ShowTerrain = "Draw walkable terrain boundary edges on the map overlay.";
         public const string ShowPlayerBlip = "Show a cyan dot at your position on the map overlay.";
         public const string ShowPathWorld = "Draws the way on the ground in front of you while the Tab map is closed.";

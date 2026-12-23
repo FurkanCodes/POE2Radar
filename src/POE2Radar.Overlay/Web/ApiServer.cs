@@ -628,6 +628,11 @@ public sealed class ApiServer : IDisposable
         useCuratedLandmarks = _settings.UseCuratedLandmarks,
         landmarkClusterGap = _settings.LandmarkClusterGap,
         showMonsters = _settings.ShowMonsters,
+        showNormalMonsters = _settings.ShowNormalMonsters,
+        showMagicMonsters = _settings.ShowMagicMonsters,
+        showRareMonsters = _settings.ShowRareMonsters,
+        showUniqueMonsters = _settings.ShowUniqueMonsters,
+        rememberMonsters = _settings.RememberMonsters,
         showTerrain = _settings.ShowTerrain,
         showPlayerBlip = _settings.ShowPlayerBlip,
         lowImpactMode = _settings.LowImpactMode,
@@ -777,6 +782,11 @@ public sealed class ApiServer : IDisposable
                 case "offX" when TryFloat(p.Value, out var f): _settings.OffX = f; applied.Add(p.Name); break;
                 case "offY" when TryFloat(p.Value, out var f): _settings.OffY = f; applied.Add(p.Name); break;
                 case "showMonsters" when TryBool(p.Value, out var b): _settings.ShowMonsters = b; applied.Add(p.Name); break;
+                case "showNormalMonsters" when TryBool(p.Value, out var b): _settings.ShowNormalMonsters = b; applied.Add(p.Name); break;
+                case "showMagicMonsters" when TryBool(p.Value, out var b): _settings.ShowMagicMonsters = b; applied.Add(p.Name); break;
+                case "showRareMonsters" when TryBool(p.Value, out var b): _settings.ShowRareMonsters = b; applied.Add(p.Name); break;
+                case "showUniqueMonsters" when TryBool(p.Value, out var b): _settings.ShowUniqueMonsters = b; applied.Add(p.Name); break;
+                case "rememberMonsters" when TryBool(p.Value, out var b): _settings.RememberMonsters = b; applied.Add(p.Name); break;
                 case "showTerrain" when TryBool(p.Value, out var b): _settings.ShowTerrain = b; applied.Add(p.Name); break;
                 case "showPlayerBlip" when TryBool(p.Value, out var b): _settings.ShowPlayerBlip = b; applied.Add(p.Name); break;
                 case "lowImpactMode" when TryBool(p.Value, out var b): _settings.LowImpactMode = b; applied.Add(p.Name); break;

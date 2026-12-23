@@ -123,6 +123,8 @@ is rescaled by liveZoom/calibZoom each frame. See `resources/atlas-research-note
 - Smooth motion: `ImGuiRadarOverlay.Motion.cs` reads camera and player right before each frame and paces frames to the screen's refresh rate
   while the view moves (own limiter; VSync fell to 40 fps next to the game). Place labels with `SteadyLabels`, draw their text with
   `AddTextExact`, and smooth positions on the ground or map, never on the screen.
+- Monsters: the server only sends those near the player, so `Overlay/MonsterMemory.cs` remembers the ones left behind (map and minimap
+  only, never paths). Per-rarity switches: `RadarSettings.Show{Normal,Magic,Rare,Unique}Monsters`; `ImportantOnly` no longer hides enemies.
 - Radar icons: color `#FFFFFF` = the sprite's own art; any other color tints a grey copy of the sheet.
 - **Still TBD:** friendly area Name string.
 

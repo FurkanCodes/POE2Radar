@@ -74,9 +74,9 @@ public sealed class RadarSettings
     //    preserved; this stays true thereafter so we never re-stomp the user's edits. ──
     public bool NavRuleModelMigrated { get; set; } = false;
 
-    // ── Curated radar: when true, normal/magic monster trash and miscellaneous clutter are not drawn
-    //    on the map overlay (nav is still governed by display-rule Navigable flags). Toggle off to
-    //    reveal everything. ──
+    // ── Curated radar: when true, miscellaneous clutter and allied monsters are not drawn on the map
+    //    overlay (nav is still governed by display-rule Navigable flags). Hostile monsters have their own
+    //    switches below. Toggle off to reveal everything. ──
     public bool ImportantOnly { get; set; } = true;
 
     // ── One-time: flip Navigable on mechanic rules + Monster · Rare after the endgame-nav defaults pass. ──
@@ -158,6 +158,16 @@ public sealed class RadarSettings
 
     // ── Radar display toggles. ──
     public bool ShowMonsters { get; set; } = true;
+
+    // ── Hostile monsters on the map, by rarity. Paths are not affected. ──
+    public bool ShowNormalMonsters { get; set; } = true;
+    public bool ShowMagicMonsters { get; set; } = true;
+    public bool ShowRareMonsters { get; set; } = true;
+    public bool ShowUniqueMonsters { get; set; } = true;
+
+    /// <summary>Keep monsters that went out of range on the map, faded, where they were last seen.</summary>
+    public bool RememberMonsters { get; set; } = true;
+
     public bool ShowTerrain { get; set; } = true;
     // The player position blip at map-center. Default on (prior behavior); some prefer it off.
     public bool ShowPlayerBlip { get; set; } = true;

@@ -48,6 +48,17 @@ public static class EntityImportanceHelper
     public static bool IsTrash(EntityImportance tier)
         => tier is EntityImportance.NormalMonster or EntityImportance.Other;
 
+    /// <summary>Whether the per-rarity monster switches allow this tier. Mechanics (breach, rogue exiles) are not affected.</summary>
+    public static bool MonsterShown(EntityImportance tier, Poe2Live.EntityDot e, RadarSettings s) => tier switch
+    {
+        EntityImportance.UniqueBoss => s.ShowUniqueMonsters,
+        EntityImportance.Rare => s.ShowRareMonsters,
+        // Without a life pool it is an effect or a helper object, not something to fight.
+        EntityImportance.NormalMonster => e.HasLife
+            && (e.Rarity == Poe2Live.Rarity.Magic ? s.ShowMagicMonsters : s.ShowNormalMonsters),
+        _ => true,
+    };
+
     public static bool IsImportant(EntityImportance tier) => !IsTrash(tier);
 
     public static bool IsNavDefault(EntityImportance tier)

@@ -19,6 +19,8 @@ internal static class DashboardHtml
 
     private static string ApplySettingHints(string html) => html
         .Replace("{{H.ShowMonsters}}", H(SettingHints.Radar.ShowMonsters))
+        .Replace("{{H.MonsterTypes}}", H(SettingHints.Radar.MonsterTypes))
+        .Replace("{{H.RememberMonsters}}", H(SettingHints.Radar.RememberMonsters))
         .Replace("{{H.ShowTerrain}}", H(SettingHints.Radar.ShowTerrain))
         .Replace("{{H.ShowPlayerBlip}}", H(SettingHints.Radar.ShowPlayerBlip))
         .Replace("{{H.CuratedLandmarks}}", H(SettingHints.Radar.CuratedLandmarks))
@@ -784,6 +786,16 @@ internal static class DashboardHtml
             <h3>Radar Display <span class="save-stamp" id="stampSettings"></span></h3>
             <div class="row"><div class="rl" title="{{H.ShowMonsters}}">Show monsters &amp; entities<small>entity dots (monsters, NPCs, chests, POIs)</small></div>
               <label class="sw"><input type="checkbox" data-set="showMonsters"><span class="track"></span><span class="knob"></span></label></div>
+            <div class="row"><div class="rl" title="{{H.MonsterTypes}}">Normal monsters<small>small dots</small></div>
+              <label class="sw"><input type="checkbox" data-set="showNormalMonsters"><span class="track"></span><span class="knob"></span></label></div>
+            <div class="row"><div class="rl" title="{{H.MonsterTypes}}">Magic monsters<small>on map and minimap</small></div>
+              <label class="sw"><input type="checkbox" data-set="showMagicMonsters"><span class="track"></span><span class="knob"></span></label></div>
+            <div class="row"><div class="rl" title="{{H.MonsterTypes}}">Rare monsters<small>on map and minimap</small></div>
+              <label class="sw"><input type="checkbox" data-set="showRareMonsters"><span class="track"></span><span class="knob"></span></label></div>
+            <div class="row"><div class="rl" title="{{H.MonsterTypes}}">Unique monsters<small>bosses and other uniques</small></div>
+              <label class="sw"><input type="checkbox" data-set="showUniqueMonsters"><span class="track"></span><span class="knob"></span></label></div>
+            <div class="row"><div class="rl" title="{{H.RememberMonsters}}">Remember monsters<small>keep monsters you passed, faded, where you last saw them</small></div>
+              <label class="sw"><input type="checkbox" data-set="rememberMonsters"><span class="track"></span><span class="knob"></span></label></div>
             <div class="row"><div class="rl" title="{{H.ShowTerrain}}">Show terrain<small>walkable-terrain bitmap</small></div>
               <label class="sw"><input type="checkbox" data-set="showTerrain"><span class="track"></span><span class="knob"></span></label></div>
             <div class="row"><div class="rl" title="{{H.ShowPlayerBlip}}">Show player blip<small>dot at your position on the map</small></div>
@@ -825,7 +837,7 @@ internal static class DashboardHtml
               <input class="numin" type="number" step="1" min="1" max="8" data-set="autoPathCount"></div>
             <div class="row"><div class="rl" title="{{H.DetectionRadius}}">Detection radius<small>max grid distance for entity dots, nav, and API list (0 = unlimited)</small></div>
               <input class="numin" type="number" step="10" min="0" max="2000" data-set="entityDrawRadiusGrid"></div>
-            <div class="row"><div class="rl" title="{{H.ShowAllMonsters}}">Show all monsters<small>include normal/magic grey clutter on the radar (off = curated important-only view)</small></div>
+            <div class="row"><div class="rl" title="{{H.ShowAllMonsters}}">Show clutter and allies<small>also show allied monsters and small things that rarely matter</small></div>
               <label class="sw"><input type="checkbox" data-set-inv="importantOnly"><span class="track"></span><span class="knob"></span></label></div>
             <div class="row"><div class="rl" title="{{H.NavMenuCorner}}">Nav menu corner<small>where the in-game nav dropdown is pinned</small></div>
               <select class="numin selin" data-set="navMenuCorner">

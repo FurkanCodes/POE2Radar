@@ -73,6 +73,7 @@ public sealed partial class RadarApp
         var sekhemaEntities = Array.Empty<Poe2Live.EntityDot>();
         IReadOnlyList<Poe2Live.Landmark> landmarks = Array.Empty<Poe2Live.Landmark>();
         var hpSpecs = new List<HpBarSpec>();
+        var rememberedMonsters = new List<Poe2Live.EntityDot>();
 
         if (!_atlasOpen)
         {
@@ -83,6 +84,12 @@ public sealed partial class RadarApp
                 : entityDots.Where(e => e.Address != localPlayer).ToArray();
             entities = entityDots;
             _worldDoorOverrides = BuildDoorOverrides(entities);
+            // Always fed, so switching the setting on shows what was already passed.
+            rememberedMonsters = _monsterMemory.Update(areaInstance, areaHash, player, entityDots,
+                System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency);
+            if (!_settings.RememberMonsters) rememberedMonsters.Clear();
+            rememberedMonsters.RemoveAll(e => _hidden.IsHidden(e.Metadata)
+                || (_settings.EntityDrawRadiusGrid > 0 && NumVec2.Distance(e.Grid, player) > _settings.EntityDrawRadiusGrid));
             sekhemaEntities = entityDots
                 .Where(IsSekhemaEntity)
                 .ToArray();
@@ -177,7 +184,7 @@ public sealed partial class RadarApp
         var hpSpecArray = hpSpecs.ToArray();
         var legendArray = legend.ToArray();
         var selectedIds = selected.ToArray();
-        var mapEntities = BuildMapEntityRenderItems(entityArray, _areaCode);
+        var mapEntities = BuildMapEntityRenderItems(entityArray, rememberedMonsters, _areaCode);
         var mapLandmarks = BuildMapLandmarkRenderItems(landmarkArray, entityArray, _areaCode);
         var serverIconArray = _serverIcons as Poe2Live.ServerMinimapIcon[] ?? _serverIcons.ToArray();
         var mapServerIcons = BuildMapServerIconRenderItems(serverIconArray, entityArray, landmarkArray, _areaCode);
@@ -402,18 +409,30 @@ public sealed partial class RadarApp
         _renderPathSnapshot = _renderPaths.Count > 0 ? _renderPaths.ToArray() : Array.Empty<SelectedPath>();
     }
 
-    private MapEntityRenderItem[] BuildMapEntityRenderItems(Poe2Live.EntityDot[] entities, string areaCode)
-    {
-        if (entities.Length == 0) return Array.Empty<MapEntityRenderItem>();
+    private readonly MonsterMemory _monsterMemory = new();
 
-        var items = new List<MapEntityRenderItem>(entities.Length);
-        foreach (var e in entities)
+    // Packs would cover the map at full size; remembered monsters may have moved since.
+    private const float NormalMonsterScale = 0.6f, MagicMonsterScale = 0.8f, RememberedOpacity = 0.45f;
+
+    private MapEntityRenderItem[] BuildMapEntityRenderItems(
+        Poe2Live.EntityDot[] entities, List<Poe2Live.EntityDot> remembered, string areaCode)
+    {
+        if (entities.Length + remembered.Count == 0) return Array.Empty<MapEntityRenderItem>();
+
+        var items = new List<MapEntityRenderItem>(entities.Length + remembered.Count);
+        // Remembered ones first, so what is really there is drawn on top.
+        for (var i = 0; i < remembered.Count + entities.Length; i++)
         {
-            var rule = _ruleEngine.Resolve(e, areaCode, _settings.ImportantOnly, entities);
+            var fromMemory = i < remembered.Count;
+            var e = fromMemory ? remembered[i] : entities[i - remembered.Count];
+            var enemy = e.Category == Poe2Live.EntityCategory.Monster && !e.IsFriendly;
+            var hideClutter = _settings.ImportantOnly && !enemy;
+            var rule = _ruleEngine.Resolve(e, areaCode, hideClutter, entities);
             if (rule is { Hide: true }) continue;
             if (ChestDisplayPolicy.ShouldHideNonRarePlainChest(e)) continue;
-            if (_settings.ImportantOnly && EntityImportanceHelper.IsTrash(EntityImportanceHelper.Classify(e, _settings.Styles, rule)))
-                continue;
+            var tier = EntityImportanceHelper.Classify(e, _settings.Styles, rule);
+            if (hideClutter && EntityImportanceHelper.IsTrash(tier)) continue;
+            if (enemy && !EntityImportanceHelper.MonsterShown(tier, e, _settings)) continue;
 
             string label;
             SpriteIconRef? sprite;
@@ -438,6 +457,16 @@ public sealed partial class RadarApp
                 label = EntityDisplayHelper.FormatEntityLabel(e, rule, entities, areaCode);
             }
             if (_settings.UseGameIcons && RadarLook.GameIconFor(e.GameIcon, rule) is { } own) (sprite, color) = own;
+            if (enemy && tier == EntityImportance.NormalMonster)
+            {
+                size *= e.Rarity == Poe2Live.Rarity.Magic ? MagicMonsterScale : NormalMonsterScale;
+                label = "";
+            }
+            if (fromMemory)
+            {
+                opacity *= RememberedOpacity;
+                if (tier != EntityImportance.UniqueBoss) label = "";
+            }
             items.Add(new MapEntityRenderItem(
                 "e:" + e.Id,
                 e.Grid,
