@@ -134,8 +134,7 @@ public sealed partial class Poe2Live
 
         var queue = new Queue<nint>();
         queue.Enqueue(root);
-        var elementCache = new Dictionary<nint, UiElementProjection.Element>(512);
-        var parentCache = new Dictionary<nint, UiElementProjection.Point>(256);
+        var geometry = new ItemSlotGeometry.Scan();
 
         while (queue.Count > 0 && scanned < 30_000)
         {
@@ -157,10 +156,10 @@ public sealed partial class Poe2Live
             if (!fullPath.StartsWith("Metadata/Items", StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            if (!UiElementProjection.TryGetRect(el, TryReadProjectionElement, windowWidth, windowHeight, elementCache, parentCache, out var projected))
+            if (!ItemSlotGeometry.TryGetRect(el, TryReadProjectionElement, TryReadScroll, windowWidth, windowHeight, geometry, out var projected))
                 continue;
 
-            if (!LooksLikeInventorySlotRect(projected, windowWidth, windowHeight))
+            if (!ItemSlotGeometry.LooksLikeSlot(projected, windowWidth, windowHeight))
                 continue;
 
             var rect = new UiRect(projected.X, projected.Y, projected.W, projected.H);
@@ -176,6 +175,16 @@ public sealed partial class Poe2Live
 
         bool TryReadProjectionElement(nint address, out UiElementProjection.Element element)
             => UiElementProjection.TryRead(_reader, address, out element);
+
+        bool TryReadScroll(nint address, out UiElementProjection.Point scroll)
+        {
+            scroll = default;
+            if (!_reader.TryReadStruct<float>(address + Poe2.UiElement.ScrollOffset, out var x)
+                || !_reader.TryReadStruct<float>(address + Poe2.UiElement.ScrollOffset + 4, out var y))
+                return false;
+            scroll = new UiElementProjection.Point(x, y);
+            return true;
+        }
     }
 
     private StashValueSlot ReadStashValueSlot(
@@ -307,14 +316,4 @@ public sealed partial class Poe2Live
 
     private static bool PointInRect(System.Numerics.Vector2 p, UiRect r)
         => p.X >= r.X && p.X <= r.X + r.W && p.Y >= r.Y && p.Y <= r.Y + r.H;
-
-    private static bool LooksLikeInventorySlotRect(UiElementProjection.Rect rect, float windowWidth, float windowHeight)
-    {
-        if (rect.X < -5f || rect.Y < -5f || rect.X > windowWidth + 5f || rect.Y > windowHeight + 5f)
-            return false;
-        if (rect.W < 18f || rect.H < 18f || rect.W > 260f || rect.H > 260f)
-            return false;
-        var ratio = rect.W / rect.H;
-        return ratio is > 0.22f and < 4.5f;
-    }
 }
