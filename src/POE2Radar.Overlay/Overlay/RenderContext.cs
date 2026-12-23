@@ -538,6 +538,8 @@ public sealed record RenderContext(
     string NavMenuCorner,         // pinned corner: TopLeft/TopRight/BottomLeft/BottomRight
     bool ShowPerfStats,           // extended timing lines in the perf HUD + nav menu
     bool ShowFpsOverlay,          // on-screen FPS / CPU / memory HUD (top-left)
+    bool ShowCpuUsage,
+    bool ShowGpuUsage,
     bool SmoothOverlayMotion,
     int OverlaySmoothingMs,
     PerfSnapshot Perf,

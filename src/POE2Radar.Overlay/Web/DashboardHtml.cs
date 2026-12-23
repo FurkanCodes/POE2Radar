@@ -31,6 +31,8 @@ internal static class DashboardHtml
         .Replace("{{H.SmoothOverlayMotion}}", H(SettingHints.Performance.SmoothOverlayMotion))
         .Replace("{{H.OverlayVSync}}", H(SettingHints.Performance.OverlayVSync))
         .Replace("{{H.HideFromScreenCapture}}", H(SettingHints.Performance.HideFromScreenCapture))
+        .Replace("{{H.CpuUsage}}", H(SettingHints.Performance.CpuUsage))
+        .Replace("{{H.GpuUsage}}", H(SettingHints.Performance.GpuUsage))
         .Replace("{{H.FpsResourceOverlay}}", H(SettingHints.Performance.FpsResourceOverlay))
         .Replace("{{H.ExtendedPerfStats}}", H(SettingHints.Performance.ExtendedPerfStats))
         .Replace("{{H.ShowPathWorld}}", H(SettingHints.Radar.ShowPathWorld))
@@ -816,6 +818,10 @@ internal static class DashboardHtml
               <label class="sw"><input type="checkbox" data-set="smoothOverlayMotion"><span class="track"></span><span class="knob"></span></label></div>
             <div class="row"><div class="rl" title="{{H.OverlayVSync}}">Overlay VSync<small>saves CPU, less smooth while the game is busy</small></div>
               <label class="sw"><input type="checkbox" data-set="overlayVSync"><span class="track"></span><span class="knob"></span></label></div>
+            <div class="row"><div class="rl" title="{{H.CpuUsage}}">CPU usage<small>what this app uses, on the taskbar</small></div>
+              <label class="sw"><input type="checkbox" data-set="showCpuUsage"><span class="track"></span><span class="knob"></span></label></div>
+            <div class="row"><div class="rl" title="{{H.GpuUsage}}">GPU usage<small>what this app uses, on the taskbar</small></div>
+              <label class="sw"><input type="checkbox" data-set="showGpuUsage"><span class="track"></span><span class="knob"></span></label></div>
             <div class="row"><div class="rl" title="{{H.FpsResourceOverlay}}">FPS / resource overlay<small>tick/render FPS + App CPU/GPU/RAM under the nav</small></div>
               <label class="sw"><input type="checkbox" data-set="showFpsOverlay"><span class="track"></span><span class="knob"></span></label></div>
             <div class="row"><div class="rl" title="{{H.ExtendedPerfStats}}">Extended perf stats<small>extra timing/read lines under the nav menu</small></div>

@@ -1079,6 +1079,8 @@ public sealed partial class RadarApp : IDisposable
             NavMenuCorner: _settings.NavMenuCorner,
             ShowPerfStats: _settings.ShowPerfStats,
             ShowFpsOverlay: _settings.ShowFpsOverlay,
+            ShowCpuUsage: _settings.ShowCpuUsage,
+            ShowGpuUsage: _settings.ShowGpuUsage,
             SmoothOverlayMotion: _settings.SmoothOverlayMotion,
             OverlaySmoothingMs: Math.Clamp(_settings.OverlaySmoothingMs, 0, 150),
             Perf: _perfSnapshot,
@@ -1210,9 +1212,7 @@ public sealed partial class RadarApp : IDisposable
             overlayMetrics.AtlasMs);
         _processMetrics.Sample(
             enabled: true,
-            PerformanceCadence.ClampHz(_settings.MetricsRefreshHz, 1, 10),
-            Math.Clamp(_settings.GpuMetricsRefreshSeconds, 1, 30),
-            includeGpu: _settings.ShowFpsOverlay || _settings.ShowPerfStats);
+            PerformanceCadence.ClampHz(_settings.MetricsRefreshHz, 1, 10));
 
         _perfSnapshot = _perf.RecordFrame(
             tickMs: ElapsedMs(tickStart),

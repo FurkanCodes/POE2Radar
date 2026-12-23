@@ -184,7 +184,6 @@ public sealed class RadarSettings
     public int HpBarRefreshHz { get; set; } = 8;
     public int MaxLiveHpBars { get; set; } = 32;
     public int MetricsRefreshHz { get; set; } = 1;
-    public int GpuMetricsRefreshSeconds { get; set; } = 5;
     public bool SmoothOverlayMotion { get; set; } = true;
     public int OverlaySmoothingMs { get; set; } = 45;
     public bool OverlayVSync { get; set; } = true;
@@ -205,6 +204,9 @@ public sealed class RadarSettings
     public bool ShowPerfStats { get; set; } = false;
     // FPS + App CPU/GPU/RAM under the POE2Radar nav-menu button.
     public bool ShowFpsOverlay { get; set; } = false;
+    // What this app itself uses, on the taskbar.
+    public bool ShowCpuUsage { get; set; } = true;
+    public bool ShowGpuUsage { get; set; } = true;
 
     // ── Persistent auto-nav: substrings matched (case-insensitive Contains) against a navigation
     //    target's MatchKey (tile path / entity metadata). On every zone change, every target whose
@@ -597,7 +599,6 @@ public sealed class RadarSettings
             HpBarRefreshHz = 8;
             MaxLiveHpBars = 32;
             MetricsRefreshHz = 1;
-            GpuMetricsRefreshSeconds = 5;
             ShowFpsOverlay = false;
             PerformanceDefaultsMigrated = true;
             changed = true;

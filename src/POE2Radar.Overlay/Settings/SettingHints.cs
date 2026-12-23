@@ -97,6 +97,8 @@ internal static class SettingHints
         public const string OverlayVSync = "Saves CPU, but the overlay moves less smoothly while the game is busy. Off: follows your screen's refresh rate while you move.";
         public const string HideFromScreenCapture = "Keep the overlay out of screenshots, OBS, and Windows share-screen. Turn off only when you need to record the overlay.";
         public const string FpsResourceOverlay = "Tick + render FPS and app CPU/GPU/RAM under the nav button.";
+        public const string CpuUsage = "Share of your processor this app uses, on the taskbar.";
+        public const string GpuUsage = "Share of your graphics card this app uses, on the taskbar. The game is not included.";
         public const string ExtendedPerfStats = "Extra timing and memory-read lines under the nav menu.";
         public const string UiFontSize = "Text size in the settings panel and nav menu.";
         public const string NavMenuCorner = "Where the in-game nav dropdown is pinned.";

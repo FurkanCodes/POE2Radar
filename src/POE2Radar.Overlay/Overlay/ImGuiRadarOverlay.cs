@@ -2599,22 +2599,30 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         ImGui.SameLine(0f, 8f);
 
         var perf = ctx.Perf;
-        TextColoredUnformatted(new Vector4(0.70f, 0.92f, 1f, 1f), $"CPU {perf.ProcessCpuPct:F0}%");
+        if (ctx.ShowCpuUsage)
+        {
+            TextColoredUnformatted(new Vector4(0.70f, 0.92f, 1f, 1f), $"CPU {perf.ProcessCpuPct:F0}%");
+            ImGui.SameLine(0f, 8f);
+        }
+        if (ctx.ShowGpuUsage)
+        {
+            TextColoredUnformatted(new Vector4(0.75f, 1f, 0.82f, 1f), $"GPU {FormatGpuPercent(perf.GpuPercent)}");
+            ImGui.SameLine(0f, 8f);
+        }
         if (ctx.ShowFpsOverlay)
         {
-            ImGui.SameLine(0f, 8f);
             ImGui.TextDisabled($"{perf.RenderFps:F0} FPS");
             ImGui.SameLine(0f, 8f);
             ImGui.TextDisabled($"{perf.WorkingSetMb:F0} MB");
+            ImGui.SameLine(0f, 8f);
         }
         if (selected > 0)
         {
-            ImGui.SameLine(0f, 8f);
             TextColoredUnformatted(ImGuiTheme.Accent, $"{selected}/8 routes");
+            ImGui.SameLine(0f, 8f);
         }
         if (!string.Equals(ctx.PickupStatus, "Disabled", StringComparison.Ordinal))
         {
-            ImGui.SameLine(0f, 8f);
             var pickupColor = ctx.PickupRunning
                 ? new Vector4(0.28f, 0.91f, 0.64f, 1f)
                 : new Vector4(0.75f, 0.80f, 0.86f, 1f);
@@ -2628,8 +2636,8 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             TextColoredUnformatted(pickupColor, $"Pickup {shortStatus}");
             if (ImGui.IsItemHovered(ImGuiHoveredFlags.DelayShort))
                 ImGui.SetTooltip(ctx.PickupStatus);
+            ImGui.SameLine(0f, 8f);
         }
-        ImGui.SameLine(0f, 8f);
         if (DrawEyeButton(
                 "##OverlayVisibility",
                 ctx.Active,
@@ -3970,9 +3978,15 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         ImGuiTheme.EndAccordionSection(smoothOpen);
 
         bool metricsOpen = ImGuiTheme.BeginAccordionSection("MetricsHud", "On-screen metrics",
-            "FPS / CPU / GPU HUD under the nav menu.");
+            "CPU, GPU and FPS on the taskbar.");
         if (metricsOpen)
         {
+            bool cpuUse = s.ShowCpuUsage; ImGui.Checkbox("CPU usage", ref cpuUse); s.ShowCpuUsage = cpuUse;
+            ImGuiTheme.Tooltip(SettingHints.Performance.CpuUsage);
+
+            bool gpuUse = s.ShowGpuUsage; ImGui.Checkbox("GPU usage", ref gpuUse); s.ShowGpuUsage = gpuUse;
+            ImGuiTheme.Tooltip(SettingHints.Performance.GpuUsage);
+
             bool fpsHud = s.ShowFpsOverlay; ImGui.Checkbox("FPS / resource overlay", ref fpsHud); s.ShowFpsOverlay = fpsHud;
             ImGuiTheme.Tooltip(SettingHints.Performance.FpsResourceOverlay);
 

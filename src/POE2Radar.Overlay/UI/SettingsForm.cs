@@ -27,6 +27,8 @@ internal sealed class SettingsForm : Form
         nameof(RadarSettings.OverlayVSync),
         nameof(RadarSettings.ShowPerfStats),
         nameof(RadarSettings.ShowFpsOverlay),
+        nameof(RadarSettings.ShowCpuUsage),
+        nameof(RadarSettings.ShowGpuUsage),
     ];
 
     private static readonly HashSet<string> FlaskNames =
@@ -57,7 +59,6 @@ internal sealed class SettingsForm : Form
         nameof(RadarSettings.HpBarRefreshHz),
         nameof(RadarSettings.OverlaySmoothingMs),
         nameof(RadarSettings.MetricsRefreshHz),
-        nameof(RadarSettings.GpuMetricsRefreshSeconds),
     ];
 
     private static readonly HashSet<string> SystemNames =
