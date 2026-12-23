@@ -19,26 +19,30 @@ public sealed class GroundPath
     private const float FadeSeconds = 0.25f;
     private const int RoundingPasses = 12;    // about 4 cells: rounds corners, stays off the walls
 
-    private const float FirstTitle = 28f;      // cells ahead of the player
-    public const float TitleEvery = 80f;
-
     private NumVec2[] _line = [];
+    private NumVec2[] _placed = [];  // the line in its lane beside other routes
     private float[] _z = [];
+    private float[] _width = [];
     private NumVec2[] _slide = [];
     private float[] _shown = [];
     private float _total;            // length to the goal from the first point
     private float _walked;           // where the player is on the line
     private float _drawnFrom;        // follows _walked softly
-    private float _title;            // where one of the titles is; the others repeat from there
     private (int x, int y) _goal;
     private bool _reachesGoal;
     private TerrainHeights? _heights;
 
     public int Count => _line.Length;
+    public NumVec2[] Line => _line;
+    public NumVec2[] Lane => _placed;
+    /// <summary>Where the drawn part begins, at the player.</summary>
+    public float From => _drawnFrom;
+    /// <summary>1 = full width, less where many routes share the way.</summary>
+    public float Width(int i) => i < _width.Length ? _width[i] : 1f;
     /// <summary>Goes up when the line was replaced.</summary>
     public int Version { get; private set; }
 
-    public NumVec2 Grid(int i) => _line[i] + _slide[i];
+    public NumVec2 Grid(int i) => _placed[i] + _slide[i];
     public float Z(int i) => _z[i];
     public float ToGoal(int i) => _total - i * Spacing;
 
@@ -53,29 +57,22 @@ public sealed class GroundPath
         return near * far * _shown[Math.Clamp((int)(along / Spacing), 0, _line.Length - 1)];
     }
 
-    /// <summary>A place on the line, between its points.</summary>
-    public (NumVec2 Grid, float Z, NumVec2 Direction) At(float along)
+    /// <summary>A place in the lane, between its points and without the sliding.</summary>
+    public (NumVec2 Grid, float Z) LaneAt(float along)
     {
-        var i = Math.Clamp((int)(along / Spacing), 0, _line.Length - 2);
-        var (a, b) = (Grid(i), Grid(i + 1));
-        var t = along / Spacing - i;
-        // Over a few points, so letters next to each other do not tilt differently.
-        var way = Grid(Math.Min(i + 3, _line.Length - 1)) - Grid(Math.Max(i - 2, 0));
-        return (NumVec2.Lerp(a, b, t), _z[i] + (_z[i + 1] - _z[i]) * t,
-            way.LengthSquared() < 1e-6f ? NumVec2.UnitX : NumVec2.Normalize(way));
+        var i = Math.Clamp((int)(along / Spacing), 0, _placed.Length - 2);
+        var t = Math.Clamp(along / Spacing - i, 0f, 1f);
+        return (NumVec2.Lerp(_placed[i], _placed[i + 1], t), _z[i] + (_z[i + 1] - _z[i]) * t);
     }
 
-    /// <summary>Middles of the titles from the player to the end of the drawn part. They keep their spot on the ground.</summary>
-    public IEnumerable<float> Titles(float halfLength)
-    {
-        if (_line.Length < 2) yield break;
-        var last = Math.Min((_line.Length - 1) * Spacing, _drawnFrom + Reach) - halfLength - (_reachesGoal ? 6f : 0f);
-        var at = _title - MathF.Floor((_title - (_drawnFrom - halfLength)) / TitleEvery) * TitleEvery;
-        for (; at <= last; at += TitleEvery)
-            if (at >= halfLength) yield return at;
-    }
+    public void Clear() => _line = _placed = [];
 
-    public void Clear() => _line = [];
+    /// <summary>Puts the line into its lane (<see cref="PathLanes"/>). It slides there.</summary>
+    public void Place(NumVec2[] placed, float[] width)
+    {
+        for (var i = 0; i < _line.Length; i++) _slide[i] += _placed[i] - placed[i];
+        (_placed, _width) = (placed, width);
+    }
 
     public void Update(
         NumVec2 player, IReadOnlyList<(int x, int y)> route, (int x, int y)? goal, TerrainHeights? heights, float flatZ,
@@ -109,33 +106,23 @@ public sealed class GroundPath
     private void Rebuild(
         NumVec2 player, IReadOnlyList<(int x, int y)> route, (int x, int y) end, TerrainHeights? heights, float flatZ, float length)
     {
-        var title = _line.Length > 1 ? At(_title - MathF.Floor((_title - _walked) / TitleEvery) * TitleEvery).Grid : (NumVec2?)null;
         var old = new NumVec2[_line.Length];
         var oldShown = _shown;
         for (var i = 0; i < old.Length; i++) old[i] = Grid(i);
 
         _line = Resample(player, route, end, out _reachesGoal);
         Round(_line);
+        _placed = _line;
         _z = Array.ConvertAll(_line, p => heights?.At(p) ?? flatZ);
         Round(_z);
         _slide = new NumVec2[_line.Length];
         _shown = new float[_line.Length];
         for (var i = 0; i < _line.Length; i++)
         {
-            var best = LongestSlide * LongestSlide;
-            for (var k = 0; k < old.Length; k++)
-            {
-                var distance = NumVec2.DistanceSquared(old[k], _line[i]);
-                if (distance >= best) continue;
-                best = distance;
-                (_slide[i], _shown[i]) = (old[k] - _line[i], oldShown[k]);
-            }
-        }
-        _title = FirstTitle;
-        if (title is { } spot && _line.Length > 0)
-        {
-            var nearest = Enumerable.Range(0, _line.Length).MinBy(i => NumVec2.DistanceSquared(_line[i], spot));
-            if (NumVec2.Distance(_line[nearest], spot) < LongestSlide) _title = nearest * Spacing;
+            if (old.Length < 2) break;
+            var near = PathLanes.Nearest(old, _line[i], Spacing, LongestSlide);
+            if (near.Distance < LongestSlide)
+                (_slide[i], _shown[i]) = (near.At - _line[i], oldShown[(int)(near.Along / Spacing)]);
         }
         (_total, _walked, _drawnFrom, _goal, _heights) = (length, 0f, 0f, end, heights);
         Version++;

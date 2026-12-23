@@ -50,7 +50,6 @@ public static class NavigationPathBuilder
     /// this preserves route order instead of trimming by final-goal bearing.
     /// </summary>
     public static List<(int x, int y)> BuildForwardPath(
-        NumVec2 playerGrid,
         IReadOnlyList<(int x, int y)> waypoints,
         (int x, int y)? liveGoal)
     {
@@ -73,7 +72,7 @@ public static class NavigationPathBuilder
         IReadOnlyList<(int x, int y)> waypoints,
         (int x, int y)? liveGoal)
     {
-        var fwd = BuildForwardPath(playerGrid, waypoints, liveGoal);
+        var fwd = BuildForwardPath(waypoints, liveGoal);
         if (fwd.Count == 0) return fwd;
 
         var poly = new List<(int x, int y)>(fwd.Count + 1) { PlayerCell(playerGrid) };

@@ -2152,7 +2152,8 @@ public sealed partial class RadarApp : IDisposable
 
             var manual = _selectedIds.Where(id => !_autoSelectedIds.Contains(id)).ToHashSet();
             var count = Math.Min(Math.Clamp(_settings.AutoPathCount, 1, MaxSelectedTargets), MaxSelectedTargets - manual.Count);
-            var desired = ChooseAutomaticTargets(_navTargets, player, id => skip.Contains(id) || manual.Contains(id), count);
+            var desired = ChooseAutomaticTargets(_navTargets, player, id => skip.Contains(id) || manual.Contains(id), count)
+                .Take(MaxSelectedTargets - manual.Count).ToList();
 
             foreach (var id in _autoSelectedIds.Where(id => !desired.Contains(id)).ToList())
             {
@@ -2164,23 +2165,27 @@ public sealed partial class RadarApp : IDisposable
         }
     }
 
-    /// <summary>Supplies go first, then what a display rule marks for paths, then other landmarks; nearest first in each.</summary>
+    /// <summary>What a display rule marks for paths goes first, then other landmarks; nearest first in each. Supplies
+    /// come on top of the count, so they do not take the place of something else.</summary>
     internal static List<string> ChooseAutomaticTargets(
         IEnumerable<NavTarget> targets, NumVec2 player, Func<string, bool> skip, int count)
-        => targets
-            .Where(t => !t.Done && !skip(t.Id) && !HasReached(t, player))
-            .OrderByDescending(t => t.AutoPath && SuppliesFinder.IsChest(t.MatchKey))
-            .ThenByDescending(t => t.AutoPath)
-            .ThenBy(t => NumVec2.DistanceSquared(t.Grid, player))
-            .Take(Math.Max(0, count))
+    {
+        var open = targets.Where(t => !t.Done && !skip(t.Id) && !HasReached(t, player)).ToLookup(IsSupplies);
+        return open[true].Concat(open[false]
+                .OrderByDescending(t => t.AutoPath)
+                .ThenBy(t => NumVec2.DistanceSquared(t.Grid, player))
+                .Take(Math.Max(0, count)))
             .Select(t => t.Id)
             .ToList();
 
+        static bool IsSupplies(NavTarget t) => t.AutoPath && SuppliesFinder.IsChest(t.MatchKey);
+    }
+
     /// <summary>A landmark is an area whose center is often not walkable, so being near it is enough. Supplies
-    /// keep their path until they are opened: guards or a detour can take the player away from a closed chest.</summary>
+    /// and rituals keep their path until they are opened or finished: it is easy to run past one.</summary>
     internal static bool HasReached(NavTarget t, NumVec2 player)
     {
-        if (SuppliesFinder.IsChest(t.MatchKey)) return false;
+        if (SuppliesFinder.IsChest(t.MatchKey) || t.MatchKey.Contains("/Leagues/Ritual/", StringComparison.Ordinal)) return false;
         var radius = t.Id.StartsWith("t:", StringComparison.Ordinal) ? Math.Min(t.GoalSearchRadius, 40) : 12;
         return NumVec2.DistanceSquared(t.Grid, player) <= radius * radius;
     }

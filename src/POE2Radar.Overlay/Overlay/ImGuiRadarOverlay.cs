@@ -806,24 +806,46 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
     private static float PathWorldZ(RenderContext ctx, int gx, int gy)
         => ctx.Terrain?.Heights?.At(gx, gy) ?? ctx.PlayerWorld.Z;
 
+    private const float MapPathWidth = 2.5f;
+    private readonly MapLanes _mapLanes = new(), _miniMapLanes = new();
+
+    /// <summary>The routes side by side for one of the maps. Only worked out again when a route changed.</summary>
+    private sealed class MapLanes
+    {
+        private const float Spacing = 2f;
+        private (int x, int y)[][] _routes = [];
+        private NumVec2[][] _lines = [];
+        private float _scale;
+
+        public NumVec2[][] For(SelectedPath[] paths, float scale)
+        {
+            var same = paths.Length == _routes.Length && MathF.Abs(scale - _scale) < _scale * 0.02f;
+            for (var i = 0; i < paths.Length && same; i++) same = ReferenceEquals(paths[i].Points, _routes[i]);
+            if (same) return _lines;
+
+            (_routes, _scale) = (paths.Select(p => p.Points).ToArray(), scale);
+            var pixelsPerCell = Project(new NumVec2(1f, 0f), NumVec2.Zero, NumVec2.Zero, scale).Length();
+            var gap = Math.Clamp(MapPathWidth * 1.8f / Math.Max(pixelsPerCell, 0.01f), 1f, 40f);
+            var lines = paths.Select(p => PathLanes.FromGoal(NavigationPathBuilder.BuildForwardPath(p.Points, p.LiveGoal), Spacing)).ToArray();
+            return _lines = Array.ConvertAll(PathLanes.Separate(lines, Spacing, gap, 5), l => PathLanes.Simplify(l.Points, 0.4f));
+        }
+    }
+
     private void DrawPathsMap(ImDrawListPtr dl, RenderContext ctx, MapFrame frame, NumVec2 center, float scale)
     {
         var projectionOrigin = MapProjectionMotion.PlayerReference(
             frame, ctx.SmoothOverlayMotion, ctx.PlayerGrid, ctx.RawPlayerGrid);
         var smoothPaths = !frame.IsMinimap && ctx.SmoothOverlayMotion;
-        foreach (var path in ctx.SelectedPaths)
+        var lines = (frame.IsMinimap ? _miniMapLanes : _mapLanes).For(ctx.SelectedPaths, scale);
+        for (var n = 0; n < lines.Length; n++)
         {
-            var poly = NavigationPathBuilder.BuildDrawPolyline(projectionOrigin, path.Points, path.LiveGoal);
-            if (poly.Count < 2) continue;
-            var col = ColorU32(path.Color, 1f);
+            var col = ColorU32(ctx.SelectedPaths[n].Color, 1f);
             NumVec2? prev = null;
-            for (var i = 0; i < poly.Count; i++)
+            for (var i = 0; i < lines[n].Length; i++)
             {
-                // Smoothed on the map, not on the screen: a new route glides, but the line never trails the map.
-                var cell = i == 0 ? projectionOrigin : SmoothScreenPoint(
-                    $"path:map:{path.TargetId}:{i}", new NumVec2(poly[i].x, poly[i].y), ctx.OverlaySmoothingMs, smoothPaths);
+                var cell = i == 0 ? projectionOrigin : lines[n][i];
                 var p = Project(cell, projectionOrigin, center, scale, GroundAbovePlayer(ctx, frame, cell));
-                if (prev is { } a) dl.AddLine(a, p, col, 2.5f);
+                if (prev is { } a) dl.AddLine(a, p, col, MapPathWidth);
                 prev = p;
             }
         }

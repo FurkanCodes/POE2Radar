@@ -13,7 +13,7 @@ public sealed class NavigationPathBuilderTests
         var player = new NumVec2(28f, 0f);
         var waypoints = new List<(int x, int y)> { (0, 0), (10, 0), (20, 10), (30, 10), (40, 0) };
 
-        var fwd = NavigationPathBuilder.BuildForwardPath(player, waypoints, (40, 0));
+        var fwd = NavigationPathBuilder.BuildForwardPath(waypoints, (40, 0));
 
         Assert.Equal(waypoints, fwd);
     }
@@ -23,7 +23,7 @@ public sealed class NavigationPathBuilderTests
     {
         var waypoints = new List<(int x, int y)> { (0, 0), (10, 0), (20, 0) };
 
-        var fwd = NavigationPathBuilder.BuildForwardPath(new NumVec2(5, 5), waypoints, (25, 0));
+        var fwd = NavigationPathBuilder.BuildForwardPath(waypoints, (25, 0));
 
         Assert.Equal([(0, 0), (10, 0), (20, 0), (25, 0)], fwd);
     }
@@ -31,7 +31,7 @@ public sealed class NavigationPathBuilderTests
     [Fact]
     public void BuildForwardPath_DoesNotCreateLiveGoalFallbackWhenNoWaypoints()
     {
-        var fwd = NavigationPathBuilder.BuildForwardPath(new NumVec2(5, 5), [], (12, 18));
+        var fwd = NavigationPathBuilder.BuildForwardPath([], (12, 18));
 
         Assert.Empty(fwd);
     }

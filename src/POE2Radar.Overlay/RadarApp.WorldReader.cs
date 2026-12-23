@@ -370,7 +370,7 @@ public sealed partial class RadarApp
                 var slot = Math.Min(i, MaxSelectedTargets - 1);
                 var drawable = NavigationPathBuilder.HasDrawablePath(pts, liveGoal, tracker.Status);
                 var drawPts = drawable
-                    ? NavigationPathBuilder.BuildForwardPath(player, pts, liveGoal)
+                    ? NavigationPathBuilder.BuildForwardPath(pts, liveGoal)
                     : new List<(int x, int y)>();
                 var pathDist = drawable ? SumPathGridDistance(drawPts.Count > 0 ? drawPts : pts) : -1f;
                 if (TryResolveTargetInfo(id, snap.NavTargets, snap.Landmarks, snap.Entities, snap.AreaHash, out var info))
