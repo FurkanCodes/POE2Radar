@@ -41,7 +41,12 @@ internal static class StartupMenu
         thread.Join();
 
         if (threadError is not null)
+        {
+            MessageBox.Show(
+                $"POE2Radar could not start:\n\n{threadError.Message}\n\nDetails: {CrashLog.FilePath}",
+                "POE2Radar", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return null;
+        }
 
         return started;
     }

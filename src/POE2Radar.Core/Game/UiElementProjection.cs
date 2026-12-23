@@ -117,7 +117,7 @@ internal static class UiElementProjection
         if (address == 0) return false;
 
         const int start = Poe2.UiElement.Self;
-        const int end = Poe2.UiElement.SizeH + sizeof(float);
+        int end = Poe2.UiElement.SizeH + sizeof(float);
         Span<byte> bytes = stackalloc byte[end - start];
         if (reader.TryReadBytes(address + start, bytes) != bytes.Length) return false;
 

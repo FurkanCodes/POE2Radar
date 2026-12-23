@@ -2,6 +2,7 @@ using System.ComponentModel;
 using POE2Radar.Core;
 using POE2Radar.Core.Game;
 using POE2Radar.Research;
+using POE2Radar.Research.OffsetFinder;
 
 AppDomain.CurrentDomain.UnhandledException += static (_, e) =>
     WriteResearchCrashLog(e.ExceptionObject as Exception ?? new Exception("unknown fatal error"));
@@ -15,6 +16,10 @@ AppDomain.CurrentDomain.UnhandledException += static (_, e) =>
 //   --aob                   scan for IngameState via the committed AOB patterns (if any).
 //
 // As PoE2 offsets get discovered, build this out into a per-patch sweep (see CLAUDE.md).
+
+// Double-clicked (no arguments) or --offset-finder: the Offset Finder app.
+if (OffsetFinderApp.TryRun(args, out var finderExit))
+    return finderExit;
 
 Console.WriteLine("POE2Radar.Research");
 Console.WriteLine("==================");

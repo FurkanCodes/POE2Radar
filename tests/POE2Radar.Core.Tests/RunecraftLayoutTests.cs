@@ -40,13 +40,12 @@ public sealed class RunecraftLayoutTests
         Assert.Equal(0x00502EF1u, expected[^1]);
     }
 
-    [Theory]
-    [InlineData(0x180, Poe2.UiElement.Flags)]
-    [InlineData(0x390, Poe2.UiElement.Text)]
-    [InlineData(0x120, Poe2.UiElement.ScrollOffset)]
-    public void UiOffsets_AreDocumentedForRunecraft(int _, int offset)
+    [Fact]
+    public void UiOffsets_AreDocumentedForRunecraft()
     {
-        Assert.True(offset > 0);
+        Assert.True(Poe2.UiElement.Flags > 0);
+        Assert.True(Poe2.UiElement.Text > 0);
+        Assert.True(Poe2.UiElement.ScrollOffset > 0);
     }
 
     [Fact]

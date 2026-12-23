@@ -1,13 +1,15 @@
 name: release
 
-# Cut a release by pushing a version tag, e.g.:
+# Cut a release: set <Version> in POE2Radar.Overlay.csproj, commit, then push the matching tag:
 #   git tag v0.1.0 && git push origin v0.1.0
-# This builds a self-contained single-file Windows x64 exe and attaches it to a GitHub Release.
+# Nothing is published unless the tag matches the project version, the tests pass, and both
+# packaged apps start from the finished zip. A manual run does the same but only keeps the zip
+# as a workflow artifact.
 
 on:
   push:
     tags: ["v*"]
-  workflow_dispatch: {}   # allow manual runs from the Actions tab
+  workflow_dispatch: {}
 
 permissions:
   contents: write          # needed to create the Release
@@ -22,21 +24,33 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
-      - name: Publish distributable release bundle
+      - name: Check that the tag matches the project version
+        if: github.ref_type == 'tag'
         shell: pwsh
         run: |
-          $ver = "${{ github.ref_name }}".TrimStart('v')
-          ./release.ps1 -Version $ver -NoPause
+          $version = (dotnet msbuild src/POE2Radar.Overlay/POE2Radar.Overlay.csproj -getProperty:Version).Trim()
+          if ($env:GITHUB_REF_NAME -ne "v$version") {
+            throw "Tag $env:GITHUB_REF_NAME does not match project version $version. Update <Version> first."
+          }
 
-      - name: Upload release zip
+      - name: Test, package and start both apps
         shell: pwsh
-        run: |
-          $tag = "${{ github.ref_name }}"
-          $ver = $tag.TrimStart('v')
-          Copy-Item "release/POE2Radar-v$ver-win-x64.zip" "POE2Radar-$tag-win-x64.zip" -Force
+        run: ./release.ps1 -NoPause
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: POE2Radar
+          path: |
+            release/*.zip
+            release/*.sha256
+          if-no-files-found: error
 
       - name: Create / update GitHub Release
+        if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
-          files: POE2Radar-*-win-x64.zip
+          files: |
+            release/*.zip
+            release/*.sha256
+          fail_on_unmatched_files: true
           generate_release_notes: true

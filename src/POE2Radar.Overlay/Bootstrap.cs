@@ -17,6 +17,13 @@ internal static class Bootstrap
         if (AobPatterns.GameStateRefs.Length == 0)
             return new(0, "No GameState AOB patterns in this build.");
 
+        if (OffsetOverrides.GameStateSlotRva is > 0 and var rva && rva < process.MainModuleSize)
+        {
+            var slot = process.MainModuleBase + (nint)rva;
+            if (new Poe2Live(reader, slot).TryResolve(out _, out _, out _))
+                return new(slot, "GameState chain resolved from offsets.json.");
+        }
+
         foreach (var pattern in AobPatterns.GameStateRefs)
         {
             foreach (var slot in AobScanner.ScanForResolvedAddresses(process, reader, pattern).Distinct())

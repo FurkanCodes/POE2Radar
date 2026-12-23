@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using POE2Radar.Core;
+using POE2Radar.Core.Game;
 using POE2Radar.Overlay.Diagnostics;
 
 namespace POE2Radar.Overlay;
@@ -50,10 +51,22 @@ internal sealed class AttachResult : IDisposable
             }
 
             var reader = new MemoryReader(process);
+            var gameBuild = OffsetOverrides.ReadGameBuild(process, reader);
+            var offsets = OffsetOverrides.Load(OffsetOverrides.PathIn(AppContext.BaseDirectory), gameBuild);
             var bootstrap = Bootstrap.TryResolveGameStateSlot(process, reader);
             if (bootstrap.Slot == 0)
             {
                 process.Dispose();
+                var knownBuild = offsets.Status == OffsetOverrides.LoadStatus.Applied || gameBuild == Poe2.ValidatedGameBuild;
+                if (!knownBuild)
+                {
+                    return new AttachResult
+                    {
+                        Status = AttachStatus.NotInZone,
+                        StatusTitle = "The game has updated since this version was made.",
+                        StatusDetail = "Load into a zone. If nothing happens, run OffsetFinder.exe there, save the result, and this window will pick it up.",
+                    };
+                }
                 return new AttachResult
                 {
                     Status = AttachStatus.NotInZone,

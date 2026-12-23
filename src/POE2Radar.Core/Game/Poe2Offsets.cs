@@ -17,6 +17,9 @@ namespace POE2Radar.Core.Game;
 /// </summary>
 public static class Poe2
 {
+    /// <summary>Client build this table was validated on (<see cref="OffsetOverrides.ReadGameBuild"/>).</summary>
+    public const string ValidatedGameBuild = "6B246B56-053E7000";
+
     /// <summary>Tile→world = 250, tile→grid = 23 ⇒ world/grid ratio ≈ 10.8696. ✓</summary>
     public const float WorldToGridRatio = 250f / 23f;
 
@@ -41,16 +44,16 @@ public static class Poe2
     /// </summary>
     public static class InGameState
     {
-        public const int AreaInstanceData = 0x2A0; // ✓ → AreaInstance (2026-09-04 drift: was 0x290)
+        public static int AreaInstanceData = 0x2A0; // ✓ → AreaInstance (2026-09-04 drift: was 0x290)
         /// <summary>Keyboard/mouse <see cref="UiRootStruct"/> manager — atlas fingerprint walk starts here
         /// (GameHelper <c>GameUi.Address</c>). Dereference <see cref="UiRootStruct.UiRootPtr"/> for the
         /// outer UiElement tree.</summary>
-        public const int KeyboardUiRootStructPtr = 0x318; // ✓ 2026-12-23 drift: was 0x300; self-ref UiRoot/GameUi manager (MapParent hangs off it)
-        public const int GamepadUiRootStructPtr  = 0x320; // 2026-12-23: was 0x328; self-ref element, empty on KBM — controller role unconfirmed
+        public static int KeyboardUiRootStructPtr = 0x318; // ✓ 2026-12-23 drift: was 0x300; self-ref UiRoot/GameUi manager (MapParent hangs off it)
+        public static int GamepadUiRootStructPtr  = 0x320; // 2026-12-23: was 0x328; self-ref element, empty on KBM — controller role unconfirmed
         public const int MouseOverHostPtr        = 0x310; // ⚠ STALE 2026-12-23: chain no longer resolves here; re-find while hovering an entity
-        public const int UiRoot = KeyboardUiRootStructPtr; // legacy alias — prefer <see cref="UiRootResolver"/>
-        public const int UiRootStructPtr = KeyboardUiRootStructPtr; // legacy name
-        public const int Camera           = 0x338; // ✓ 2026-12-23 drift: was 0x378; → Camera object (projects player to screen center)
+        public static int UiRoot => KeyboardUiRootStructPtr; // legacy alias — prefer <see cref="UiRootResolver"/>
+        public static int UiRootStructPtr => KeyboardUiRootStructPtr; // legacy name
+        public static int Camera           = 0x338; // ✓ 2026-12-23 drift: was 0x378; → Camera object (projects player to screen center)
         public const int WorldData        = 0x320; // ⚠ STALE 2026-12-23 (unused; slot is now a UiElement) — TBD
     }
 
@@ -77,16 +80,16 @@ public static class Poe2
     /// </summary>
     public static class AreaInstance
     {
-        public const int AreaInfoPtr      = 0x0A8; // ✓ → WorldAreas row; *row → UTF-16 code (2026-12-23: was 0x98; validated 'HideoutLimestone')
-        public const int LocalPlayer      = 0x5E8; // ✓ → player Entity (2026-12-23 drift: was 0x5D0)
-        public const int ServerDataPtr    = 0x5C8; // ✓ PlayerInfo base; +0x00 -> ServerData object, +0x20 -> LocalPlayer (2026-12-23: was 0x5B0)
-        public const int AwakeEntities    = 0x750; // ✓ StdMap of live entities (2026-12-23: was 0x6F0; validated size=59)
-        public const int SleepingEntities = 0x760; // ✓ StdMap (2026-12-23: was 0x700; validated size=38)
-        public const int TerrainMetadata  = 0x940; // ✓ TerrainStruct base (2026-12-23: was 0x8D0; 39x39 tiles, 449 bytes/row)
-        public const int CurrentAreaLevel = 0x0CC; // ✓ int (2026-12-23: was 0xC4; matches WorldAreas row level 65)
-        public const int CurrentAreaHash  = 0x12C; // uint — per-area random hash, paired seed @ +0x130 (2026-12-23: was 0x11C; one area seen, confirm it changes on zoning)
+        public static int AreaInfoPtr      = 0x0A8; // ✓ → WorldAreas row; *row → UTF-16 code (2026-12-23: was 0x98; validated 'HideoutLimestone')
+        public static int LocalPlayer      = 0x5E8; // ✓ → player Entity (2026-12-23 drift: was 0x5D0)
+        public static int ServerDataPtr    = 0x5C8; // ✓ PlayerInfo base; +0x00 -> ServerData object, +0x20 -> LocalPlayer (2026-12-23: was 0x5B0)
+        public static int AwakeEntities    = 0x750; // ✓ StdMap of live entities (2026-12-23: was 0x6F0; validated size=59)
+        public static int SleepingEntities = 0x760; // ✓ StdMap (2026-12-23: was 0x700; validated size=38)
+        public static int TerrainMetadata  = 0x940; // ✓ TerrainStruct base (2026-12-23: was 0x8D0; 39x39 tiles, 449 bytes/row)
+        public static int CurrentAreaLevel = 0x0CC; // ✓ int (2026-12-23: was 0xC4; matches WorldAreas row level 65)
+        public static int CurrentAreaHash  = 0x12C; // uint — per-area random hash, paired seed @ +0x130 (2026-12-23: was 0x11C; one area seen, confirm it changes on zoning)
         /// <summary>Inline StdVector&lt;StatArrayStruct&gt; containing current area modifiers.</summary>
-        public const int MapStats         = 0x168; // 2026-12-23: was 0x158; derived from the hash shift, holds a valid vector — confirm in a modded map
+        public static int MapStats         = 0x168; // 2026-12-23: was 0x158; derived from the hash shift, holds a valid vector — confirm in a modded map
     }
 
     /// <summary>Expedition encounter controller reached through ServerData.</summary>
@@ -166,9 +169,9 @@ public static class Poe2
     public static class Life
     {
         public const int Owner        = 0x008; // ComponentHeader.EntityPtr (back-pointer to entity)
-        public const int Health       = 0x1B0; // ✓ VitalStruct (was 0x1A8 pre-patch)
-        public const int Mana         = 0x208; // ✓ VitalStruct (was 0x1F8 pre-patch)
-        public const int EnergyShield = 0x248; // ✓ VitalStruct (was 0x230 pre-patch)
+        public static int Health       = 0x1B0; // ✓ VitalStruct (was 0x1A8 pre-patch)
+        public static int Mana         = 0x208; // ✓ VitalStruct (was 0x1F8 pre-patch)
+        public static int EnergyShield = 0x248; // ✓ VitalStruct (was 0x230 pre-patch)
     }
 
     /// <summary>VitalStruct — ✓ (Max/Current confirmed). Reuse <see cref="VitalStruct"/> for reads.</summary>
@@ -183,16 +186,16 @@ public static class Poe2
     /// <summary>Render component.</summary>
     public static class Render
     {
-        public const int TerrainHeight        = 0x154; // ✓ float; ground Z (2026-12-23: was 0x130; props at different Z share one ground value)
-        public const int CurrentWorldPosition = 0x138; // ✓ Vector3 (X,Y,Z); grid = XY / WorldToGridRatio
+        public static int TerrainHeight        = 0x154; // ✓ float; ground Z (2026-12-23: was 0x130; props at different Z share one ground value)
+        public static int CurrentWorldPosition = 0x138; // ✓ Vector3 (X,Y,Z); grid = XY / WorldToGridRatio
         public const int ModelBounds          = 0x144; // candidate (3 floats right after world pos)
     }
 
     /// <summary>Player component — character name + level. ✓ validated (name StdWString, level byte 27).</summary>
     public static class PlayerComponent
     {
-        public const int Name  = 0x1B0; // ✓ StdWString
-        public const int Level = 0x20C; // ✓ byte (2026-12-23: was 0x204, which now reads Intelligence; validated 91)
+        public static int Name  = 0x1B0; // ✓ StdWString
+        public static int Level = 0x20C; // ✓ byte (2026-12-23: was 0x204, which now reads Intelligence; validated 91)
     }
 
     /// <summary>Camera object (at InGameState+0x338). Holds the WorldToScreen matrix.</summary>
@@ -200,8 +203,8 @@ public static class Poe2
     {
         // The matrix is stored duplicated (two identical 0x40-byte copies back-to-back); the first
         // copy is at +0x190. Row-major Matrix4x4; screen = project(world * M). Validated visually.
-        public const int WorldToScreenMatrix = 0x190; // ✓ 2026-12-23: was 0x1A0
-        public const int Zoom = 0x518; // float, == 1.0 (2026-12-23: was 0x528, same -0x10 shift as the matrix)
+        public static int WorldToScreenMatrix = 0x190; // ✓ 2026-12-23: was 0x1A0
+        public static int Zoom = 0x518; // float, == 1.0 (2026-12-23: was 0x528, same -0x10 shift as the matrix)
     }
 
     /// <summary>MinimapIcon component — present on entities the game marks as map POIs (waypoints,
@@ -343,7 +346,7 @@ public static class Poe2
     // ── Map UI — validated live against the standalone client ──
     public static class ImportantUi
     {
-        public const int MapParentPtr = 0x808; // ✓ 2026-12-23: was 0x7C8, from GameUi manager
+        public static int MapParentPtr = 0x808; // ✓ 2026-12-23: was 0x7C8, from GameUi manager
     }
 
     public static class MapParent
@@ -361,9 +364,9 @@ public static class Poe2
     /// </summary>
     public static class MapUiElement
     {
-        public const int Shift        = 0x350; // ✓ StdTuple2D<float> (2026-09-04 drift: was 0x368)
-        public const int DefaultShift = 0x358; // ✓ StdTuple2D<float> (0,-20; 2026-09-04: was 0x370)
-        public const int Zoom         = 0x390; // ✓ float (0.5 live; 2026-09-04: was 0x3A8)
+        public static int Shift        = 0x350; // ✓ StdTuple2D<float> (2026-09-04 drift: was 0x368)
+        public static int DefaultShift = 0x358; // ✓ StdTuple2D<float> (0,-20; 2026-09-04: was 0x370)
+        public static int Zoom         = 0x390; // ✓ float (0.5 live; 2026-09-04: was 0x3A8)
     }
 
     /// <summary>StateMachine component — drives stateful devices (runeshape monoliths).</summary>
@@ -489,7 +492,7 @@ public static class Poe2
     public static class ServerData
     {
         public const int PlayerDataVector = 0x48; // GH LootTracker: vector<IntPtr>, [0] -> local player server data
-        public const int League = 0x22E0; // ✓ 2026-12-23: was 0x21E0
+        public static int League = 0x22E0; // ✓ 2026-12-23: was 0x21E0
     }
 
     /// <summary>MainInventory1 chain used by LootTracker-style inventory diffs.</summary>
@@ -525,22 +528,22 @@ public static class Poe2
         public const int Self           = 0x08;  // ✓ self pointer
         public const int Children       = 0x10;  // ✓ StdVector begin (child UiElement ptrs); End @ +0x18
         public const int ChildrenEnd    = 0x18;  // ✓ StdVector end
-        public const int Parent         = 0xB8;  // (community) parent UiElement; true UI root = *(UiRoot+0xB8)
+        public static int Parent         = 0xB8;  // (community) parent UiElement; true UI root = *(UiRoot+0xB8)
         public const int PositionModifier = 0x0E0; // (GH2) parent position modifier, used when flags bit 0x0A is set (map path)
         public const int UiPositionModifier = 0x0D8; // screen-rect path; derived from the -0x18 base shrink (0xF0 reads garbage), not observed non-zero
-        public const int RelativePos    = 0x100; // ✓ StdTuple2D<float> (2026-09-04 drift: was 0x118)
-        public const int ScrollOffset   = 0x108; // ✓ StdTuple2D<float> (2026-09-04 drift: was 0x120)
-        public const int LocalScaleMultiplier = 0x118; // ✓ float (2026-09-04 drift: was 0x12C)
-        public const int LocalScaleMul = 0x118; // ✓ float (2026-12-23: was 0x130); screen-rect path scale multiplier / atlas zoom
-        public const int ScaleIndex      = 0x118; // low byte read by the map path (reads 0 for scale 1.0, as before; was 0x130)
+        public static int RelativePos    = 0x100; // ✓ StdTuple2D<float> (2026-09-04 drift: was 0x118)
+        public static int ScrollOffset   = 0x108; // ✓ StdTuple2D<float> (2026-09-04 drift: was 0x120)
+        public static int LocalScaleMultiplier => LocalScaleMul; // ✓ float (2026-09-04 drift: was 0x12C)
+        public static int LocalScaleMul = 0x118; // ✓ float (2026-12-23: was 0x130); screen-rect path scale multiplier / atlas zoom
+        public static int ScaleIndex      => LocalScaleMul; // low byte read by the map path (reads 0 for scale 1.0, as before; was 0x130)
         public const int UiScaleIndex = 0x172; // ✓ byte selecting UI scale row (2026-09-04 drift: was 0x18A)
         public const int Text = 0x358; // ✓ std::wstring displayed text (2026-12-23: was 0x390)
-        public const int Flags          = 0x168; // ✓ uint; 2026-09-04 drift: was 0x180; visible = bit 0x0B
+        public static int Flags          = 0x168; // ✓ uint; 2026-09-04 drift: was 0x180; visible = bit 0x0B
         public const int FlagModifyPositionBit = 0x0A; // (GH2) add parent PositionModifier while resolving position
         public const int FlagModifyPosBit = 0x0A;
         public const int FlagVisibleBit = 0x0B;  // ✓ visible bit (set when shown)
-        public const int SizeW          = 0x270; // ✓ float unscaled width (2026-12-23: was 0x288; root 2560, minimap 402)
-        public const int SizeH          = 0x274; // ✓ float unscaled height (2026-12-23: was 0x28C; root 1600, minimap 402)
+        public static int SizeW          = 0x270; // ✓ float unscaled width (2026-12-23: was 0x288; root 2560, minimap 402)
+        public static int SizeH          = 0x274; // ✓ float unscaled height (2026-12-23: was 0x28C; root 1600, minimap 402)
         public const double BaseResW = 2560.0;
         public const double BaseResH = 1600.0;
         // Full visibility is hierarchical: an element is shown iff its own bit 0x0B AND every
@@ -563,14 +566,14 @@ public static class Poe2
     /// See resources/atlas-research-notes.md "FULLY SOLVED".</para></summary>
     public static class AtlasNode
     {
-        public const int MapNodeId   = 0x310; // ✓ 2026-12-23: was 0x300; → EndgameMaps row (map-type id, shared by same-type nodes)
-        public const int Content     = 0x338; // ✓ 2026-12-23: was 0x310; → EndgameMapAtlas row (0 = none); row+0x38 → content row, name @ +0x30
-        public const int State       = 0x354; // 2026-12-23: was 0x32C; u8 state (same distance from GridPos)
-        public const int Biome       = 0x356; // ✓ 2026-12-23: was 0x32E; u8 biome index (0..15 seen)
-        public const int Flags       = 0x357; // ✓ 2026-12-23: was 0x32F; u8: bit0 unlocked/accessible, bit1 visited/completed
-        public const int GridPos     = 0x348; // ✓ 2026-12-23: was 0x320; StdTuple2D<int> atlas grid coord (X,Y), 886/886 distinct. Key for node-graph pathfinding.
-        public const int Completion  = 0x361; // 2026-12-23: was 0x339; derived from the GridPos shift, meaning unconfirmed
-        public const int ContentVec  = 0x3A0; // 2026-12-23: was 0x350; now a vector of 1-byte ids, so the old u32 token reader finds none (names come from Content + badges)
+        public static int MapNodeId   = 0x310; // ✓ 2026-12-23: was 0x300; → EndgameMaps row (map-type id, shared by same-type nodes)
+        public static int Content     = 0x338; // ✓ 2026-12-23: was 0x310; → EndgameMapAtlas row (0 = none); row+0x38 → content row, name @ +0x30
+        public static int State       = 0x354; // 2026-12-23: was 0x32C; u8 state (same distance from GridPos)
+        public static int Biome       = 0x356; // ✓ 2026-12-23: was 0x32E; u8 biome index (0..15 seen)
+        public static int Flags       = 0x357; // ✓ 2026-12-23: was 0x32F; u8: bit0 unlocked/accessible, bit1 visited/completed
+        public static int GridPos     = 0x348; // ✓ 2026-12-23: was 0x320; StdTuple2D<int> atlas grid coord (X,Y), 886/886 distinct. Key for node-graph pathfinding.
+        public static int Completion  = 0x361; // 2026-12-23: was 0x339; derived from the GridPos shift, meaning unconfirmed
+        public static int ContentVec  = 0x3A0; // 2026-12-23: was 0x350; now a vector of 1-byte ids, so the old u32 token reader finds none (names come from Content + badges)
         public const int BadgeId     = 0x170; // ✓ 2026-12-23: was 0x188; on badge child elements — low 16 bits = EndgameMapContent id
         public const byte MaxBiome   = 15;    // ✓ 2026-12-23: was 12; highest biome index seen live (13-15 are new)
 
@@ -582,9 +585,9 @@ public static class Poe2
         /// deeper model is an alternate source, not required.</summary>
         public const int DataStorage = 0x10;   // *(node+0x10) → storage
         public const int DataModel   = 0x20;   // *(storage+0x20) → nodeData
-        public const int DataBiome   = 0x2F6; // ✓ 2026-12-23: was 0x2CE; u8 within nodeData (nodeData == node + 0x60)
-        public const int DataStatus  = 0x2F7; // ✓ 2026-12-23: was 0x2CF; u8 within nodeData: bit0 accessible, bit1 completed
-        public const int DataMapId   = 0x2B0; // ✓ 2026-12-23: was 0x2A0; ptr chain → UTF-16 "MapXxx"
+        public static int DataBiome   = 0x2F6; // ✓ 2026-12-23: was 0x2CE; u8 within nodeData (nodeData == node + 0x60)
+        public static int DataStatus  = 0x2F7; // ✓ 2026-12-23: was 0x2CF; u8 within nodeData: bit0 accessible, bit1 completed
+        public static int DataMapId   = 0x2B0; // ✓ 2026-12-23: was 0x2A0; ptr chain → UTF-16 "MapXxx"
     }
 
     /// <summary>Atlas CONNECTION GRAPH (✓ live 2026-06-08, GameHelper2-sourced). The node canvas (the
@@ -597,7 +600,7 @@ public static class Poe2
     /// Re-discover after a patch with <c>POE2Radar.Research --atlas-graph</c>.</summary>
     public static class AtlasGraph
     {
-        public const int ConnectionsVec = 0x5F8; // ✓ 2026-12-23: was 0x5A8; on the node canvas: StdVector<edge> (1244/1244 edges end on nodes); End @ +0x600
+        public static int ConnectionsVec = 0x5F8; // ✓ 2026-12-23: was 0x5A8; on the node canvas: StdVector<edge> (1244/1244 edges end on nodes); End @ +0x600
         public const int EdgeStride     = 20;
         public const int EdgeSourceOff  = 0x04;  // StdTuple2D<int>
         public const int EdgeTargetOff  = 0x0C;  // StdTuple2D<int>
@@ -612,12 +615,12 @@ public static class Poe2
 
         // Ritual atlas line (Atlas2 / yokkenUA) — fields on the node-list / panel container.
         // Re-validate with Research after patches; values from GameHelper Atlas2 RitualFeatures.
-        public const int RitualPanelLineMode = 0x687; // 2026-12-23: was 0x637; +0x50 canvas shift, confirm with an active ritual line. u8 — zero=normal atlas, nonzero=ritual line
-        public const int RitualPanelLineId = 0x68C; // 2026-12-23: was 0x63C; +0x50 canvas shift, confirm. u32 TinyMT seed word 0
-        public const int RitualPanelPendingVec = 0x698; // 2026-12-23: was 0x648; +0x50 canvas shift, confirm
-        public const int RitualPanelCommittedVec = 0x6B0; // 2026-12-23: was 0x660; +0x50 canvas shift, confirm
-        public const int RitualCandTableBegin = 0x5E0; // ✓ 2026-12-23: was 0x590; 921 entries, exact 0x44 stride
-        public const int RitualCandTableEnd = 0x5E8; // ✓ 2026-12-23: was 0x598
+        public static int RitualPanelLineMode = 0x687; // 2026-12-23: was 0x637; +0x50 canvas shift, confirm with an active ritual line. u8 — zero=normal atlas, nonzero=ritual line
+        public static int RitualPanelLineId = 0x68C; // 2026-12-23: was 0x63C; +0x50 canvas shift, confirm. u32 TinyMT seed word 0
+        public static int RitualPanelPendingVec = 0x698; // 2026-12-23: was 0x648; +0x50 canvas shift, confirm
+        public static int RitualPanelCommittedVec = 0x6B0; // 2026-12-23: was 0x660; +0x50 canvas shift, confirm
+        public static int RitualCandTableBegin = 0x5E0; // ✓ 2026-12-23: was 0x590; 921 entries, exact 0x44 stride
+        public static int RitualCandTableEnd = 0x5E8; // ✓ 2026-12-23: was 0x598
         public const int RitualCandEntryStride = 0x44;
         public const int RitualStatsRoot = 0x310; // ✓ 2026-12-23: was 0x320; chain reads 207 ascending stat ids
         public const int RitualStatsRootNext = 0x1B0;

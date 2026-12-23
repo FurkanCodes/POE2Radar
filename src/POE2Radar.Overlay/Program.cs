@@ -15,6 +15,9 @@ if (args is ["--export-release-assets", var releaseDir, ..])
     return 0;
 }
 
+if (args is [SelfTest.Flag, ..])
+    return SelfTest.Run(args.Length > 1 ? args[1] : null);
+
 if (StealthLaunch.TryRelaunchAndExit(args, out var stealthExit))
     return stealthExit;
 
@@ -27,10 +30,22 @@ if (attach is null)
 var (process, reader, slot) = attach.Take();
 attach.Dispose();
 
-using (process)
+try
 {
-    using var app = new RadarApp(process, reader, slot);
-    app.Run();
+    using (process)
+    {
+        using var app = new RadarApp(process, reader, slot);
+        app.Run();
+    }
+}
+catch (Exception ex)
+{
+    // Without this a windowed app just disappears.
+    CrashLog.Write("Overlay stopped", ex);
+    MessageBox.Show(
+        $"The overlay stopped because of an error:\n\n{ex.Message}\n\nDetails: {CrashLog.FilePath}",
+        "POE2Radar", MessageBoxButtons.OK, MessageBoxIcon.Error);
+    return 1;
 }
 
 return 0;

@@ -63,6 +63,17 @@ Grab the latest **`POE2Radar-vX.Y.Z-win-x64.zip`** from the
 **as Administrator** (reading another process's memory requires it) with PoE2 already running.
 The build is self-contained — no .NET install needed.
 
+### After a game patch
+
+If the radar stops working after PoE2 updates, you usually don't need to wait for a new release:
+
+1. Load into a zone or your hideout. Open the Atlas map if you use the Atlas features.
+2. Run **`OffsetFinder.exe`** (in the same folder, as Administrator) and press **Scan**.
+3. Press **Save for overlay**, then restart `AppHost.exe`.
+
+This writes `config/offsets.json`. The overlay only uses it for the exact game build it was made on,
+so an old file does no harm after the next patch. Delete it to go back to the built-in offsets.
+
 Notes:
 - Windows SmartScreen may warn about an unsigned exe (expected for a community tool) — "More info →
   Run anyway".
@@ -88,15 +99,18 @@ Use `-c Release` for a local optimized build in `bin\Release\...`. Dev output is
 ```
 ./release.ps1
 # or pin an explicit version:
-./release.ps1 -Version 0.16.0
+./release.ps1 -Version 0.16.1
 ```
 
 On Windows, double-click **`release.bat`** instead of `release.ps1` — the console stays open so you can read errors. From a terminal, either command works.
 
-This writes a complete folder to `release/POE2Radar-vX.Y.Z-win-x64/` and a matching zip beside it:
+It runs the tests, builds both apps, writes the folder `release/POE2Radar-vX.Y.Z-win-x64/` with a zip
+and SHA-256 file beside it, then unpacks that zip and starts both apps. Any failure stops the release.
+`AppHost.exe --self-test report.txt` runs the same start check by hand.
 
 ```
 AppHost.exe
+OffsetFinder.exe
 Overlay/icons.png
 Overlay/Textures/full_bar.png, hollow_bar.png
 icons/*.svg
@@ -108,6 +122,10 @@ README.md, LICENSE, VERSION.txt
 `src/POE2Radar.Overlay/Config/Defaults/` — edit those files (or re-copy from a tuned local build)
 when you want new installs to start with different defaults. `publish.ps1` is a thin wrapper around
 `release.ps1` for backward compatibility.
+
+To publish: set `<Version>` in `POE2Radar.Overlay.csproj`, commit, and push the matching tag
+(`v0.16.1` for version `0.16.1`). GitHub Actions runs the same script and creates the release only if
+the tag matches and every check passes. Pushes to `main` and pull requests get the same checks.
 
 Reading another process generally requires running the overlay **as Administrator**.
 
@@ -138,8 +156,17 @@ entity/icon/landmark snapshots as the overlay and never uses fuzzy runtime names
 ## Offsets & patches
 
 PoE2 memory offsets drift with game patches. Validated offsets live in `Game/Poe2Offsets.cs`
-(each marked `✓` when confirmed live). After a patch that breaks reads, use the `POE2Radar.Research`
-probes to re-discover them. There is no live oracle for PoE2, so validation is value-scan / manual.
+(each marked `✓` when confirmed live). After a patch that breaks reads, run the Offset Finder: start
+`POE2Radar.Research` without arguments for the window, or use the console:
+
+```
+POE2Radar.Research --offset-finder                      # scan and report
+POE2Radar.Research --offset-finder --write-source src/POE2Radar.Core/Game/Poe2Offsets.cs
+POE2Radar.Research --offset-finder --simulate-patch     # check the finder itself on a known-good build
+```
+
+It recognises each offset by what the data looks like, and says so when a value is only assumed
+("likely"). Offsets it does not cover (mostly league mechanics) still need the other Research probes.
 
 ## Credits
 

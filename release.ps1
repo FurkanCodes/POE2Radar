@@ -5,9 +5,14 @@
 #   ./release.ps1                    # version from POE2Radar.Overlay.csproj
 #   ./release.ps1 -Version 0.15.2
 #   ./release.ps1 -Version 0.15.2 -SkipZip
+#   ./release.ps1 -SkipTests         # when the tests already ran
+#
+# Steps: tests -> publish both apps -> bundle -> zip + SHA-256 -> unpack the zip and start both apps.
+# Never edit the published exes: the single-file bundle finds its assemblies by name.
 param(
     [string]$Version = "",
     [switch]$SkipZip,
+    [switch]$SkipTests,
     [switch]$NoPause
 )
 
@@ -60,6 +65,7 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
     $Version = Get-ProjectVersion $project
 }
 $Version = $Version.TrimStart('v', 'V')
+if ($Version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "'$Version' is not a version like 0.16.1" }
 
 $releaseRoot = Join-Path $root "release"
 $bundleName = "POE2Radar-v$Version-win-x64"
@@ -83,21 +89,30 @@ if (Test-Path (Join-Path $outDir "imgui.ini")) {
     Copy-Item (Join-Path $outDir "imgui.ini") (Join-Path $runtimeBackup "imgui.ini") -Force
 }
 
+if (-not $SkipTests) {
+    Write-Host "Running tests..."
+    foreach ($name in "Core", "Overlay") {
+        dotnet test (Join-Path $root "tests/POE2Radar.$name.Tests/POE2Radar.$name.Tests.csproj") -c Release --nologo -v q
+        if ($LASTEXITCODE -ne 0) { throw "POE2Radar.$name.Tests failed" }
+    }
+}
+
 if (Test-Path $outDir) {
     Remove-Item $outDir -Recurse -Force
 }
 New-Item -ItemType Directory -Path $outDir -Force | Out-Null
 
 Write-Host "Publishing self-contained overlay..."
-dotnet publish $project `
-    -c Release -r win-x64 --self-contained true `
-    -p:PublishSingleFile=true `
-    -p:IncludeNativeLibrariesForSelfExtract=true `
-    -p:EnableCompressionInSingleFile=true `
-    -p:Version=$Version `
-    -p:DebugType=none -p:DebugSymbols=false `
-    -p:Deterministic=true -p:ContinuousIntegrationBuild=true `
-    -o $outDir
+$publishArgs = @(
+    "-c", "Release", "-r", "win-x64", "--self-contained", "true",
+    "-p:PublishSingleFile=true",
+    "-p:IncludeNativeLibrariesForSelfExtract=true",
+    "-p:EnableCompressionInSingleFile=true",
+    "-p:Version=$Version",
+    "-p:DebugType=none", "-p:DebugSymbols=false",
+    "-p:Deterministic=true", "-p:ContinuousIntegrationBuild=true"
+)
+dotnet publish $project @publishArgs -o $outDir
 
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed with exit code $LASTEXITCODE" }
 
@@ -105,85 +120,33 @@ Remove-Item (Join-Path $outDir "*.pdb") -Force -ErrorAction SilentlyContinue
 
 $releaseExeName = "AppHost.exe"
 
-function Find-BinaryPatternCount {
-    param(
-        [byte[]]$Bytes,
-        [byte[]]$Needle
-    )
-    if ($Needle.Length -eq 0) { return 0 }
-    $count = 0
-    for ($i = 0; $i -le $Bytes.Length - $Needle.Length; $i++) {
-        $match = $true
-        for ($j = 0; $j -lt $Needle.Length; $j++) {
-            if ($Bytes[$i + $j] -ne $Needle[$j]) { $match = $false; break }
-        }
-        if ($match) {
-            $count++
-            $i += $Needle.Length - 1
-        }
-    }
-    return $count
+$finderExeName = "OffsetFinder.exe"
+
+# AppHost.exe is a windowed app, and PowerShell does not wait for those with '&'.
+function Invoke-Checked {
+    param([string]$Exe, [string[]]$Arguments, [string]$What)
+    $p = Start-Process -FilePath $Exe -ArgumentList $Arguments -PassThru -WindowStyle Hidden
+    $null = $p.Handle   # keeps ExitCode readable after exit
+    if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "$What did not finish within 60 seconds" }
+    if ($p.ExitCode -ne 0) { throw "$What failed with exit code $($p.ExitCode)" }
 }
 
-function Replace-BinaryPattern {
-    param(
-        [byte[]]$Bytes,
-        [byte[]]$Needle,
-        [byte[]]$Replacement
-    )
-    if ($Needle.Length -ne $Replacement.Length) {
-        throw "Scrub replacement length mismatch ($($Needle.Length) vs $($Replacement.Length))"
+# Run both apps from the finished package, the way a user gets them.
+function Test-Package {
+    param([string]$SourceDir, [string]$Zip)
+    $testDir = Join-Path ([System.IO.Path]::GetTempPath()) "poe2radar-release-$([guid]::NewGuid().ToString('N'))"
+    New-Item -ItemType Directory -Path $testDir | Out-Null
+    try {
+        if ($Zip) { Expand-Archive -Path $Zip -DestinationPath $testDir }
+        else { Copy-Item (Join-Path $SourceDir "*") $testDir -Recurse }
+        $report = Join-Path $testDir "self-test.txt"
+        try { Invoke-Checked (Join-Path $testDir $releaseExeName) @("--self-test", "`"$report`"") "Overlay self-test" }
+        finally { if (Test-Path $report) { Get-Content $report | ForEach-Object { Write-Host "  $_" } } }
+        Invoke-Checked (Join-Path $testDir $finderExeName) @("--offset-finder", "--smoke") "Offset Finder start check"
+        Write-Host "  PASS offset finder starts"
     }
-    if ($Needle.Length -eq 0) { return 0 }
-    $count = 0
-    for ($i = 0; $i -le $Bytes.Length - $Needle.Length; $i++) {
-        $match = $true
-        for ($j = 0; $j -lt $Needle.Length; $j++) {
-            if ($Bytes[$i + $j] -ne $Needle[$j]) { $match = $false; break }
-        }
-        if (-not $match) { continue }
-        for ($j = 0; $j -lt $Replacement.Length; $j++) {
-            $Bytes[$i + $j] = $Replacement[$j]
-        }
-        $count++
-        $i += $Needle.Length - 1
-    }
-    return $count
-}
-
-function Scrub-ReleaseBinary {
-    param([string]$ExePath)
-    if (-not (Test-Path $ExePath)) { throw "Scrub target missing: $ExePath" }
-
-    $bytes = [System.IO.File]::ReadAllBytes($ExePath)
-    $utf8 = [System.Text.Encoding]::UTF8
-    $utf16 = [System.Text.Encoding]::Unicode
-
-    # Same-length fillers only (PE integrity).
-    $pairs = @(
-        @{ Needle = "POE2Radar"; Replacement = "HostApp00" },
-        @{ Needle = "poe2radar"; Replacement = "hostapp00" }
-    )
-
-    $total = 0
-    foreach ($pair in $pairs) {
-        $n = $pair.Needle
-        $r = $pair.Replacement
-        if ($n.Length -ne $r.Length) {
-            throw "Scrub pair length mismatch for '$n' / '$r'"
-        }
-        $total += Replace-BinaryPattern -Bytes $bytes -Needle ($utf8.GetBytes($n)) -Replacement ($utf8.GetBytes($r))
-        $total += Replace-BinaryPattern -Bytes $bytes -Needle ($utf16.GetBytes($n)) -Replacement ($utf16.GetBytes($r))
-    }
-
-    [System.IO.File]::WriteAllBytes($ExePath, $bytes)
-    Write-Host "  string scrub: $total replacements in $(Split-Path $ExePath -Leaf)"
-
-    $verify = [System.IO.File]::ReadAllBytes($ExePath)
-    $remaining = (Find-BinaryPatternCount -Bytes $verify -Needle ($utf8.GetBytes("POE2Radar")))
-    $remaining += (Find-BinaryPatternCount -Bytes $verify -Needle ($utf16.GetBytes("POE2Radar")))
-    if ($remaining -gt 0) {
-        throw "String scrub verification failed: POE2Radar still present ($remaining hits)"
+    finally {
+        Remove-Item $testDir -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
 
@@ -227,6 +190,7 @@ function Test-ReleaseLayout {
     param([string]$TargetDir)
     $required = @(
         (Join-Path $TargetDir $releaseExeName),
+        (Join-Path $TargetDir $finderExeName),
         (Join-Path $TargetDir "Overlay\icons.png"),
         (Join-Path $TargetDir "Overlay\Textures\full_bar.png"),
         (Join-Path $TargetDir "Overlay\Textures\hollow_bar.png"),
@@ -264,15 +228,19 @@ Stage-OverlayAssets $outDir
 
 Write-Host "Materializing built-in SVG icon library..."
 $exe = Join-Path $outDir $releaseExeName
-& $exe --export-release-assets $outDir
-if ($LASTEXITCODE -ne 0) { throw "Icon export failed with exit code $LASTEXITCODE" }
+Invoke-Checked $exe @("--export-release-assets", "`"$outDir`"") "Icon export"
 $circleIcon = Join-Path $outDir "icons\Circle.svg"
 if (-not (Wait-ForReleaseAsset $circleIcon)) {
     throw "Icon export finished but did not create: $circleIcon"
 }
 
-Write-Host "Scrubbing release binary strings..."
-Scrub-ReleaseBinary $exe
+Write-Host "Publishing Offset Finder..."
+$finderTemp = Join-Path $releaseRoot ".finder-publish"
+if (Test-Path $finderTemp) { Remove-Item $finderTemp -Recurse -Force }
+dotnet publish (Join-Path $root "src/POE2Radar.Research/POE2Radar.Research.csproj") @publishArgs -o $finderTemp
+if ($LASTEXITCODE -ne 0) { throw "Offset Finder publish failed with exit code $LASTEXITCODE" }
+Copy-Item (Join-Path $finderTemp "POE2Radar.Research.exe") (Join-Path $outDir $finderExeName) -Force
+Remove-Item $finderTemp -Recurse -Force
 
 Write-Host "Bundling shipped default config..."
 Stage-DefaultConfig $outDir
@@ -284,6 +252,7 @@ Windows x64 self-contained build
 
 Layout:
   $releaseExeName           - run as Administrator with PoE2 already open
+  $finderExeName        - finds new offsets after a game patch
   Overlay/icons.png       - entity sprite atlas
   Overlay/Textures/       - HP/ES bar textures
   icons/                  - editable SVG shape library
@@ -299,8 +268,13 @@ Test-ReleaseLayout $outDir
 if (-not $SkipZip) {
     if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
     Compress-Archive -Path (Join-Path $outDir "*") -DestinationPath $zipPath -Force
+    $hash = (Get-FileHash $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    Set-Content -Path "$zipPath.sha256" -Value "$hash  $bundleName.zip" -Encoding ASCII
     Write-Host "Zip: $zipPath"
 }
+
+Write-Host "Checking that the packaged apps start..."
+if ($SkipZip) { Test-Package -SourceDir $outDir } else { Test-Package -Zip $zipPath }
 
 # Keep local imgui layout across rebuilds; never overlay personal config onto shipped defaults.
 if (Test-Path (Join-Path $runtimeBackup "imgui.ini")) {
