@@ -1,0 +1,15 @@
+<Project>
+  <!-- Accepted advisories for SixLabors.ImageSharp 3.1.12. The fixes (3.2.0+) need a Six Labors license
+       key at build time. Only these six are ignored; any new advisory still fails the build.
+       Remove this list when ImageSharp is upgraded to 3.2.0 or later. -->
+  <ItemGroup>
+    <!-- Reachable by decoding a crafted image (the app loads bundled icons and web.poecdn.com icons) -->
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-gwg2-r3hj-4w44" />
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-wmxv-xphr-5c9g" />
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-v76p-62qx-wwq2" />
+    <!-- TIFF encoding / histogram equalization, not used by this app -->
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-j3p4-wp97-rph4" />
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-j9gm-c75j-xc9q" />
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-jjfr-hcj7-qf5w" />
+  </ItemGroup>
+</Project>
