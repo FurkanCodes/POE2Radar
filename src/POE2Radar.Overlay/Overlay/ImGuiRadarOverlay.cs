@@ -898,24 +898,23 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
 
     // ── World-space paths (map closed) ──
 
-    private void AddCampaignRoute(RenderContext ctx, float seconds)
-    {
-        if (!ctx.Campaign.Visible || ctx.Campaign.Current is null) return;
-        var goal = ctx.CampaignPath.ResolvedGoal;
-        if (goal is null && ctx.Campaign.Target.Grid is { } target)
-            goal = ((int)MathF.Round(target.X), (int)MathF.Round(target.Y));
-        AddGroundRoute(ctx, "campaign", "", ctx.CampaignPath.Points, goal, new System.Numerics.Vector3(216, 180, 90) / 255f, seconds);
-    }
-
     private void DrawCampaignPathWorld(
         ImDrawListPtr dl,
         RenderContext ctx,
         float[] matrix,
         float width,
-        float height)
+        float height,
+        float seconds)
     {
         if (!ctx.Campaign.Visible || ctx.Campaign.Current is null) return;
         var gold = ColorU32(216, 180, 90, 0.96f);
+        var goal = ctx.CampaignPath.ResolvedGoal;
+        if (goal is null && ctx.Campaign.Target.Grid is { } target)
+            goal = ((int)MathF.Round(target.X), (int)MathF.Round(target.Y));
+
+        DrawGroundPath(dl, ctx, "campaign", ctx.CampaignPath.Points, goal, new System.Numerics.Vector3(216, 180, 90) / 255f,
+            matrix, width, height, seconds);
+
         if (ctx.Campaign.Target.Grid is not { } targetGrid) return;
         if (!TryProjectGridToScreen(
                 (int)MathF.Round(targetGrid.X),

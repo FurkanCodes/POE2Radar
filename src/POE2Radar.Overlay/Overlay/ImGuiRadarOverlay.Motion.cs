@@ -21,7 +21,6 @@ public sealed partial class ImGuiRadarOverlay
     public Func<Poe2Live.LiveView?>? ReadView { get; set; }
 
     private readonly SteadyLabels _labels = new();
-    private readonly ViewSmoother _view = new();
     private float[] _lastCamera = [];
     private NumVec2 _lastPlayer;
     private long _movedStamp;
@@ -40,7 +39,6 @@ public sealed partial class ImGuiRadarOverlay
 
         if (now.Grid != _lastPlayer || !now.Camera.AsSpan().SequenceEqual(_lastCamera)) _movedStamp = _renderStamp;
         (_lastPlayer, _lastCamera) = (now.Grid, now.Camera);
-        now = _view.Add(_renderStamp / (double)Stopwatch.Frequency, now);
 
         var map = ctx.MapFrame;
         _mapMoved = Project(NumVec2.Zero, now.Grid, map.Center, map.Scale, -now.TerrainHeight)

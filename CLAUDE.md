@@ -118,10 +118,9 @@ is rescaled by liveZoom/calibZoom each frame. See `resources/atlas-research-note
 - Path colors and the path on/off list go by content, not by rule: `Config/PathContent.cs` (colors the user picked: `RadarSettings.PathColors`).
 - Ground path: `Overlay/Navigation/GroundPath.cs` keeps the line fixed on the ground and replaces it only on a real change; never draw a fresh
   route per tick.
-- Routes that share a way: `Navigation/PathLanes.cs` puts them side by side on ground, map and minimap (never hide one behind another);
-  more than three on the ground share the room of three. `Navigation/GroundTitles.cs` writes the names: fixed to the ground, never sliding with the line.
-- Smooth motion: `ImGuiRadarOverlay.Motion.cs` reads camera and player right before each frame, evens out the game's camera steps with
-  `ViewSmoother` (raw reads make text shake by 5 px), and paces frames to the screen's refresh rate
+- Routes that share a way: `Navigation/PathLanes.cs` puts them side by side on map and minimap. On the ground a shared way is drawn once.
+- No text on the ground path: names there visibly jittered while running and were removed (2026-12-23).
+- Smooth motion: `ImGuiRadarOverlay.Motion.cs` reads camera and player right before each frame and paces frames to the screen's refresh rate
   while the view moves (own limiter; VSync fell to 40 fps next to the game). Place labels with `SteadyLabels`, draw their text with
   `AddTextExact`, and smooth positions on the ground or map, never on the screen.
 - Radar icons: color `#FFFFFF` = the sprite's own art; any other color tints a grey copy of the sheet.
