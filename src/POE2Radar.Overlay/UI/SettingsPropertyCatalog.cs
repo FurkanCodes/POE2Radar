@@ -396,9 +396,7 @@ internal static partial class SettingsPropertyCatalog
                     or nameof(RadarSettings.HpBarRefreshHz)
                     or nameof(RadarSettings.MaxLiveHpBars) => "02 · Read cadence",
                 nameof(RadarSettings.SmoothOverlayMotion)
-                    or nameof(RadarSettings.OverlaySmoothingMs)
-                    or nameof(RadarSettings.ChipSmoothingMs)
-                    or nameof(RadarSettings.PixelSnapLabels) => "03 · Motion smoothing",
+                    or nameof(RadarSettings.OverlaySmoothingMs) => "03 · Motion smoothing",
                 _ => "04 · Metrics",
             },
             "Flasks" => name.Contains("Mana", StringComparison.Ordinal)

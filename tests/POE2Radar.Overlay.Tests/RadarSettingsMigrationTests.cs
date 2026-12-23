@@ -104,8 +104,6 @@ public sealed class RadarSettingsMigrationTests
         Assert.Equal(8, s.HpBarRefreshHz);
         Assert.True(s.SmoothOverlayMotion);
         Assert.Equal(45, s.OverlaySmoothingMs);
-        Assert.Equal(70, s.ChipSmoothingMs);
-        Assert.True(s.PixelSnapLabels);
         Assert.True(s.OverlayVSync);
 
         s.FpsCap = 120;

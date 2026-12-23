@@ -116,8 +116,11 @@ is rescaled by liveZoom/calibZoom each frame. See `resources/atlas-research-note
 - Radar paths: `Pathfinding/RouteField.cs` stores the cost to a target for every walkable cell once; a new line from any position is then a
   walk downhill (<1 ms). `PathPlanner` keeps up to 12 targets per area; cells near walls cost more. `AStar` is only used by Sekhema.
 - Path colors and the path on/off list go by content, not by rule: `Config/PathContent.cs` (colors the user picked: `RadarSettings.PathColors`).
-- Ground path: `Overlay/Navigation/GroundPath.cs` keeps the line fixed on the ground and replaces it only on a real change; the overlay thread
-  reads the camera itself before each frame (`ReadCamera`). Never draw world-space lines from `RenderContext`'s older camera or a fresh route per tick.
+- Ground path: `Overlay/Navigation/GroundPath.cs` keeps the line fixed on the ground and replaces it only on a real change; never draw a fresh
+  route per tick.
+- Smooth motion: `ImGuiRadarOverlay.Motion.cs` reads camera and player right before each frame and paces frames to the screen's refresh rate
+  while the view moves (own limiter; VSync fell to 40 fps next to the game). Place labels with `SteadyLabels`, draw their text with
+  `AddTextExact`, and smooth positions on the ground or map, never on the screen.
 - Radar icons: color `#FFFFFF` = the sprite's own art; any other color tints a grey copy of the sheet.
 - **Still TBD:** friendly area Name string.
 

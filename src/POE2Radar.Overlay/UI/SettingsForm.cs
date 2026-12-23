@@ -56,8 +56,6 @@ internal sealed class SettingsForm : Form
         nameof(RadarSettings.InactiveRefreshHz),
         nameof(RadarSettings.HpBarRefreshHz),
         nameof(RadarSettings.OverlaySmoothingMs),
-        nameof(RadarSettings.ChipSmoothingMs),
-        nameof(RadarSettings.PixelSnapLabels),
         nameof(RadarSettings.MetricsRefreshHz),
         nameof(RadarSettings.GpuMetricsRefreshSeconds),
     ];

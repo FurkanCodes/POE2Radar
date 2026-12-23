@@ -540,8 +540,6 @@ public sealed record RenderContext(
     bool ShowFpsOverlay,          // on-screen FPS / CPU / memory HUD (top-left)
     bool SmoothOverlayMotion,
     int OverlaySmoothingMs,
-    int ChipSmoothingMs,
-    bool PixelSnapLabels,
     PerfSnapshot Perf,
     // ── User-tweakable icon style table + HP-bar geometry (mirrored from RadarSettings). ──
     RadarStyles Styles,

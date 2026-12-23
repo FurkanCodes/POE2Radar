@@ -10,8 +10,6 @@ namespace POE2Radar.Overlay;
 /// <summary>Routes as soft strips lying on the ground, seen in the game's own perspective.</summary>
 public sealed partial class ImGuiRadarOverlay
 {
-    private const int GroundPathFps = 144;       // at 60 the line visibly trails the ground while walking
-    private const int NormalFps = 60;
     private const float StripHalfWidth = 1.1f;   // cells; soft from the core to the edge
     private const float StripCore = 0.3f;
     private const float StripOpacity = 0.8f;
@@ -19,18 +17,10 @@ public sealed partial class ImGuiRadarOverlay
     private const float WavesPerSecond = 0.7f;
     private const float GoalRing = 3f;           // cells
 
-    /// <summary>Reads the game's camera now. The one in <see cref="RenderContext"/> is up to 60 ms old.</summary>
-    public Func<float[]?>? ReadCamera { get; set; }
-
     private readonly Dictionary<string, GroundPath> _groundPaths = new();
     private readonly List<GroundPath> _groundDrawn = [];
     private uint _groundArea;
     private long _groundStamp;
-
-    private RenderContext? WithFreshCamera(RenderContext? ctx)
-        => ctx is { InGame: true, Active: true, CameraMatrix: not null } && ReadCamera?.Invoke() is { Length: >= 16 } now
-            ? ctx with { CameraMatrix = now }
-            : ctx;
 
     private void DrawPathsWorld(ImDrawListPtr dl, RenderContext ctx)
     {

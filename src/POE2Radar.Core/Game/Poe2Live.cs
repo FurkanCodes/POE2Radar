@@ -1716,6 +1716,30 @@ public sealed partial class Poe2Live
         return w;
     }
 
+    /// <summary>Camera and player as they are at one moment.</summary>
+    public readonly record struct LiveView(float[] Camera, Vector3 World, float TerrainHeight)
+    {
+        public System.Numerics.Vector2 Grid => new(World.X / Poe2.WorldToGridRatio, World.Y / Poe2.WorldToGridRatio);
+    }
+
+    /// <summary>Render component of an entity, for <see cref="ReadView"/>. 0 when there is none.</summary>
+    public nint RenderOf(nint entity)
+    {
+        if (entity == 0) return 0;
+        EntityWorld(entity); // fills the cache
+        return _renderAddr.GetValueOrDefault(entity);
+    }
+
+    /// <summary>Few reads and no shared state, so a drawing thread can call it every frame with its own reader.</summary>
+    public static LiveView? ReadView(MemoryReader reader, nint inGameState, nint playerRender)
+    {
+        if (playerRender == 0 || ReadCamera(reader, inGameState) is not { } camera
+            || !reader.TryReadStruct<Vector3>(playerRender + Poe2.Render.CurrentWorldPosition, out var world)
+            || !reader.TryReadStruct<float>(playerRender + Poe2.Render.TerrainHeight, out var height)) return null;
+        return float.IsFinite(world.X + world.Y + world.Z) && MathF.Abs(height) < 100000f
+            ? new LiveView(camera, world, height) : null;
+    }
+
     private float? EntityTerrainHeight(nint entity)
     {
         if (!_renderAddr.TryGetValue(entity, out var render))

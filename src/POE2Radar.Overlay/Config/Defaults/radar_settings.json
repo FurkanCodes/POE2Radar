@@ -506,8 +506,6 @@
   "gpuMetricsRefreshSeconds": 5,
   "smoothOverlayMotion": true,
   "overlaySmoothingMs": 45,
-  "chipSmoothingMs": 70,
-  "pixelSnapLabels": true,
   "overlayVSync": false,
   "navMenuCorner": "BottomRight",
   "navTaskbarX": 90,

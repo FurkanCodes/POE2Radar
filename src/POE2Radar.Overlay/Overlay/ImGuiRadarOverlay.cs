@@ -342,12 +342,6 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         }
     }
 
-    private static NumVec2 PixelSnap(NumVec2 p, bool enabled)
-        => enabled ? new NumVec2(MathF.Round(p.X), MathF.Round(p.Y)) : p;
-
-    private static float PixelSnap(float v, bool enabled)
-        => enabled ? MathF.Round(v) : v;
-
     protected override void Render()
     {
         var frameStart = Stopwatch.GetTimestamp();
@@ -365,9 +359,8 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
 
             var io = ImGui.GetIO();
             io.ConfigFlags |= ImGuiConfigFlags.NoMouseCursorChange;
-            VSync = _settings.OverlayVSync;
 
-            var ctx = WithFreshCamera(_ctx);
+            var ctx = WithFreshView(_ctx);
             var inGame = ctx is not null && ctx.InGame;
             var drawOverlay = inGame && ctx!.Active;
             var groundPaths = false;
@@ -410,8 +403,6 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                     }
                 }
 
-                FPSLimit = groundPaths ? GroundPathFps : NormalFps;
-
                 if (!ctx.AtlasOpen)
                 {
                     var t = Stopwatch.GetTimestamp();
@@ -435,6 +426,8 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
 
                 DrawCursorInspect(dl, ctx);
             }
+
+            PaceFrames(drawOverlay, groundPaths);
 
             // The taskbar remains available while overlay content is hidden so the eye control can
             // restore it without requiring the hotkey.
@@ -653,8 +646,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                     clipT,
                     clipR,
                     clipB,
-                    smooth: !frame.IsMinimap && ctx.SmoothOverlayMotion,
-                    pixelSnap: ctx.PixelSnapLabels);
+                    smooth: ctx.SmoothOverlayMotion);
 
             if (ctx.ShowPlayerBlip)
             {
@@ -828,10 +820,10 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             NumVec2? prev = null;
             for (var i = 0; i < poly.Count; i++)
             {
-                var (x, y) = poly[i];
-                var p = Project(new NumVec2(x, y), projectionOrigin, center, scale, GroundAbovePlayer(ctx, frame, new NumVec2(x, y)));
-                if (smoothPaths)
-                    p = SmoothScreenPoint($"path:map:{path.TargetId}:{i}", p, ctx.OverlaySmoothingMs, true);
+                // Smoothed on the map, not on the screen: a new route glides, but the line never trails the map.
+                var cell = i == 0 ? projectionOrigin : SmoothScreenPoint(
+                    $"path:map:{path.TargetId}:{i}", new NumVec2(poly[i].x, poly[i].y), ctx.OverlaySmoothingMs, smoothPaths);
+                var p = Project(cell, projectionOrigin, center, scale, GroundAbovePlayer(ctx, frame, cell));
                 if (prev is { } a) dl.AddLine(a, p, col, 2.5f);
                 prev = p;
             }
@@ -860,15 +852,12 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         NumVec2? previous = null;
         for (var index = 0; index < poly.Count; index++)
         {
-            var cell = poly[index];
-            var point = Project(new NumVec2(cell.x, cell.y), projectionOrigin, center, scale,
-                GroundAbovePlayer(ctx, frame, new NumVec2(cell.x, cell.y)));
-            if (smoothPaths)
-                point = SmoothScreenPoint(
-                    $"campaign:path:map:{ctx.Campaign.Current.Id}:{index}",
-                    point,
-                    ctx.OverlaySmoothingMs,
-                    true);
+            var cell = index == 0 ? projectionOrigin : SmoothScreenPoint(
+                $"campaign:path:map:{ctx.Campaign.Current.Id}:{index}",
+                new NumVec2(poly[index].x, poly[index].y),
+                ctx.OverlaySmoothingMs,
+                smoothPaths);
+            var point = Project(cell, projectionOrigin, center, scale, GroundAbovePlayer(ctx, frame, cell));
             if (previous is { } prior) dl.AddLine(prior, point, gold, 3.1f);
             previous = point;
         }
@@ -1388,16 +1377,12 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             var label = labels[i];
             var text = label.ValueText;
             var ts = MeasureOverlayText(text, fontPx, ambient);
-            var screenPos = SmoothScreenPoint(
-                $"runecraft:map:{i}",
-                label.ScreenPos,
-                ctx.OverlaySmoothingMs,
-                ctx.SmoothOverlayMotion);
-            var at = new NumVec2(screenPos.X - ts.X * 0.5f, screenPos.Y + 6f);
+            var anchor = label.ScreenPos + _mapMoved * Math.Max(0.01f, _settings.Runecraft.MapValueScaleMultiplier);
+            var at = _labels.Place($"runecraft:map:{i}", anchor, new NumVec2(anchor.X - ts.X * 0.5f, anchor.Y + 6f));
             var pad = new NumVec2(3f, 1f);
             dl.AddRectFilled(at - pad, at + ts + pad, monoBg, 2f);
-            dl.AddText(font, fontPx, at + new NumVec2(1f, 1f), shadow, text);
-            dl.AddText(font, fontPx, at, label.TextColor, text);
+            AddTextExact(dl, font, fontPx, at + new NumVec2(1f, 1f), shadow, text);
+            AddTextExact(dl, font, fontPx, at, label.TextColor, text);
         }
     }
 
@@ -2331,7 +2316,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         dl.AddRectFilled(new NumVec2(left + 4f * scale, swatchY), new NumVec2(left + 4f * scale + swatchSize, swatchY + swatchSize), swatchColor);
         var font = ImGui.GetFont();
         var fontSize = font.FontSize * scale;
-        dl.AddText(font, fontSize, new NumVec2(left + 15f * scale, top + 1f * scale), textColor, text);
+        AddTextExact(dl, font, fontSize, new NumVec2(left + 15f * scale, top + 1f * scale), textColor, text);
     }
 
     /// <summary>Atlas labels: cluster when few; solo chips when many (avoids O(n²) overlap merge).</summary>
@@ -2344,7 +2329,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         const int clusterThreshold = 48;
         if (candidates.Count <= clusterThreshold)
         {
-            DrawMapLabelChips(dl, candidates, clipL, clipT, clipR, clipB, labelScale, smooth: false, pixelSnap: true);
+            DrawMapLabelChips(dl, candidates, clipL, clipT, clipR, clipB, labelScale, smooth: false);
             return;
         }
 
@@ -2354,7 +2339,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             var soloW = LabelChipWidth(c.Text, labelScale);
             var soloLeft = Math.Clamp(c.Pos.X + 7f * labelScale, clipL + 4f, clipR - soloW - 4f);
             var soloTop = Math.Clamp(c.Pos.Y - 7f * labelScale, clipT + 4f, clipB - rowH - 4f);
-            DrawLabelChip(dl, soloLeft, soloTop, c.Text, c.TextColor, c.SwatchColor, labelScale);
+            DrawLabelChip(dl, MathF.Round(soloLeft), MathF.Round(soloTop), c.Text, c.TextColor, c.SwatchColor, labelScale);
         }
     }
 
@@ -2395,8 +2380,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         List<MapLabelCandidate> candidates,
         float clipL, float clipT, float clipR, float clipB,
         float labelScale = 1f,
-        bool smooth = true,
-        bool pixelSnap = true)
+        bool smooth = true)
     {
         var rowH = LabelChipRowH * labelScale;
         foreach (var rawCluster in BuildMapLabelClusters(candidates, labelScale))
@@ -2408,9 +2392,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                 var soloW = LabelChipWidth(c.Text, labelScale);
                 var soloLeft = Math.Clamp(c.Pos.X + 7f * labelScale, clipL + 4f, clipR - soloW - 4f);
                 var soloTop = Math.Clamp(c.Pos.Y - 7f * labelScale, clipT + 4f, clipB - rowH - 4f);
-                var pos = SmoothScreenPoint(c.Key + ":chip", new NumVec2(soloLeft, soloTop), _ctx?.ChipSmoothingMs ?? 70, smooth && (_ctx?.SmoothOverlayMotion ?? true));
-                soloLeft = PixelSnap(pos.X, pixelSnap);
-                soloTop = PixelSnap(pos.Y, pixelSnap);
+                (soloLeft, soloTop) = PlaceChip(c.Key + ":chip", c.Pos, soloLeft, soloTop, smooth);
                 DrawLabelChip(dl, soloLeft, soloTop, c.Text, c.TextColor, c.SwatchColor, labelScale);
                 continue;
             }
@@ -2428,9 +2410,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             foreach (var c in cluster)
                 maxW = Math.Max(maxW, LabelChipWidth(c.Text, labelScale));
             var left = Math.Clamp(anchor.X + 14f * labelScale, clipL + 4f, clipR - maxW - 4f);
-            var stackPos = SmoothScreenPoint(cluster[0].Key + ":cluster", new NumVec2(left, startTop), _ctx?.ChipSmoothingMs ?? 70, smooth && (_ctx?.SmoothOverlayMotion ?? true));
-            left = PixelSnap(stackPos.X, pixelSnap);
-            startTop = PixelSnap(stackPos.Y, pixelSnap);
+            (left, startTop) = PlaceChip(cluster[0].Key + ":cluster", anchor, left, startTop, smooth);
 
             for (var i = 0; i < cluster.Count; i++)
             {
@@ -2438,6 +2418,13 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                 DrawLabelChip(dl, left, startTop + i * rowH, c.Text, c.TextColor, c.SwatchColor, labelScale);
             }
         }
+    }
+
+    private (float Left, float Top) PlaceChip(string key, NumVec2 anchor, float left, float top, bool smooth)
+    {
+        if (!smooth) return (MathF.Round(left), MathF.Round(top));
+        var at = _labels.Place(key, anchor, new NumVec2(left, top));
+        return (at.X, at.Y);
     }
 
     private static NumVec2 GetClusterAnchor(List<MapLabelCandidate> cluster)
@@ -2556,7 +2543,6 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
 
         // Stack path labels at the local player's screen position (not another Player entity in town).
         var playerScreen = ProjectWorldToScreen(ctx.PlayerWorld, m, W, H);
-        playerScreen = SmoothScreenPoint("path-label:player", playerScreen, ctx.OverlaySmoothingMs, ctx.SmoothOverlayMotion);
 
         // Build label rows sorted by number so the stack order is stable and matches the legend.
         var labels = new List<(int slot, string text, string color)>();
@@ -2584,9 +2570,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         foreach (var (_, text, _) in labels)
             maxW = Math.Max(maxW, LabelChipWidth(text));
         var left = Math.Clamp(playerScreen.X + 14f, 4f, W - maxW - 4f);
-        var labelPos = SmoothScreenPoint("path-label:stack", new NumVec2(left, startTop), ctx.ChipSmoothingMs, ctx.SmoothOverlayMotion);
-        left = PixelSnap(labelPos.X, ctx.PixelSnapLabels);
-        startTop = PixelSnap(labelPos.Y, ctx.PixelSnapLabels);
+        (left, startTop) = PlaceChip("path-label", playerScreen, left, startTop, ctx.SmoothOverlayMotion);
 
         for (var i = 0; i < labels.Count; i++)
         {

@@ -55,6 +55,7 @@ public sealed partial class RadarApp : IDisposable
     private int _landmarkStoreGen;
     private int _appliedClusterGap;
     private nint _areaInstanceForApi;   // current AreaInstance, for the /api/tiles tile-path lookup
+    private nint _playerRender;         // the player's Render component, read by the overlay thread
     private nint _inGameStateForApi;    // current InGameState, for the /api/atlas node read
     private volatile RadarState _state = RadarState.Empty;
     private volatile WorldSnapshot _snapshot = WorldSnapshot.Empty;
@@ -701,8 +702,8 @@ public sealed partial class RadarApp : IDisposable
                 ? StealthIdentity.WindowTitle
                 : $"{StealthIdentity.WindowTitle}{generation}");
         overlay.SetExternalSettingsAction(OpenClassicSettings);
-        var cameraReader = new MemoryReader(_process);   // drawn on its own thread
-        overlay.ReadCamera = () => Poe2Live.ReadCamera(cameraReader, _inGameStateForApi);
+        var viewReader = new MemoryReader(_process);   // drawn on its own thread
+        overlay.ReadView = () => Poe2Live.ReadView(viewReader, _inGameStateForApi, _playerRender);
         return overlay;
     }
 
@@ -1080,8 +1081,6 @@ public sealed partial class RadarApp : IDisposable
             ShowFpsOverlay: _settings.ShowFpsOverlay,
             SmoothOverlayMotion: _settings.SmoothOverlayMotion,
             OverlaySmoothingMs: Math.Clamp(_settings.OverlaySmoothingMs, 0, 150),
-            ChipSmoothingMs: Math.Clamp(_settings.ChipSmoothingMs, 0, 250),
-            PixelSnapLabels: _settings.PixelSnapLabels,
             Perf: _perfSnapshot,
             Styles: _settings.Styles,
             HpBars: _settings.HpBars,
@@ -1251,6 +1250,7 @@ public sealed partial class RadarApp : IDisposable
         if (!inGame)
             return LiveFrameState.Empty;
 
+        _playerRender = _live.RenderOf(localPlayer);
         _areaInstanceForApi = areaInstance;
         _inGameStateForApi = inGameState;
         _areaHash = _live.AreaHash(areaInstance);

@@ -33,11 +33,14 @@ public sealed partial class ImGuiRadarOverlay
 
             if (onScreen)
             {
-                screen = SmoothScreenPoint(
+                // Smoothed on the ground: the monster is read less often than the camera.
+                var ground = SmoothScreenPoint(
                     $"amanamu:{alert.Id}",
-                    screen,
+                    new NumVec2(alert.World.X, alert.World.Y),
                     ctx.OverlaySmoothingMs,
                     ctx.SmoothOverlayMotion);
+                if (TryProjectAmanamu(new System.Numerics.Vector3(ground, alert.World.Z), matrix, width, height, out var smoothed, out _))
+                    screen = smoothed;
 
                 if (view.DrawCircle)
                 {
@@ -53,8 +56,8 @@ public sealed partial class ImGuiRadarOverlay
                     var textAt = new NumVec2(
                         screen.X - textSize.X * 0.5f,
                         screen.Y - view.LabelYOffset - textSize.Y);
-                    dl.AddText(textAt + NumVec2.One, ColorU32(0, 0, 0, 0.95f), label);
-                    dl.AddText(textAt, color, label);
+                    AddTextExact(dl, ImGui.GetFont(), ImGui.GetFontSize(), textAt + NumVec2.One, ColorU32(0, 0, 0, 0.95f), label);
+                    AddTextExact(dl, ImGui.GetFont(), ImGui.GetFontSize(), textAt, color, label);
                 }
             }
 

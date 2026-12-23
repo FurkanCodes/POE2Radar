@@ -176,8 +176,6 @@ public sealed class RadarSettings
     public int GpuMetricsRefreshSeconds { get; set; } = 5;
     public bool SmoothOverlayMotion { get; set; } = true;
     public int OverlaySmoothingMs { get; set; } = 45;
-    public int ChipSmoothingMs { get; set; } = 70;
-    public bool PixelSnapLabels { get; set; } = true;
     public bool OverlayVSync { get; set; } = true;
 
     /// <summary>
