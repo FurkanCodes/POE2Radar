@@ -51,25 +51,4 @@ public sealed class NavigationPathBuilderTests
     [Fact]
     public void HasDrawablePath_FalseWhenRouteIsNotPlanned()
         => Assert.False(NavigationPathBuilder.HasDrawablePath([(1, 2)], (3, 4), RoutePlanStatus.NoPath));
-
-    [Fact]
-    public void DecimateForWorldDisplay_UsesStrideAndKeepsLastPoint()
-    {
-        var points = new List<(int x, int y)>();
-        for (var i = 0; i < 80; i++)
-            points.Add((i, 0));
-
-        var decimated = NavigationPathBuilder.DecimateForWorldDisplay(points, maxDots: 40);
-
-        Assert.Equal(0, decimated[0].x);
-        Assert.Equal(79, decimated[^1].x);
-        Assert.True(decimated.Count <= 41);
-    }
-
-    [Fact]
-    public void AppendResolvedGoal_AddsTerminalWhenMissing()
-    {
-        var withGoal = NavigationPathBuilder.AppendResolvedGoal([(0, 0), (10, 0)], (25, 0));
-        Assert.Equal((25, 0), withGoal[^1]);
-    }
 }

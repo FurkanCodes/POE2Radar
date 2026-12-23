@@ -245,8 +245,24 @@ public static class EndgameMechanicCatalog
                                   || string.Equals(c, "Other", StringComparison.OrdinalIgnoreCase)));
     }
 
+    /// <summary>Add the Supplies rule to a config from before it existed, without touching any other rule.</summary>
+    public static bool AddSuppliesRule(List<DisplayRule> rules)
+    {
+        if (rules.Any(r => string.Equals(r.Name, Supplies, StringComparison.OrdinalIgnoreCase))) return false;
+        rules.Insert(Math.Max(0, FindMechanicInsertIndex(rules)), ToDisplayRule(Defs.First(d => d.Name == Supplies)));
+        return true;
+    }
+
+    private const string Supplies = "Supplies";
+
     private static EndgameMechanicDef[] BuildDefs() => new[]
     {
+        new EndgameMechanicDef(
+            Supplies,
+            [SuppliesFinder.ChestPath],
+            ["Chest"],
+            null,
+            "Square", "#FFFFFF", 1f, 13f, SpriteCatalog.Supplies()),
         new EndgameMechanicDef(
             "Expedition",
             ["Expedition2/Expedition2Encounter"],
@@ -285,13 +301,13 @@ public static class EndgameMechanicCatalog
             ["LeagueUltimatum", "/Ultimatum/", "UltimatumAltar"],
             ["Object", "Other"],
             ["ultimatumboss"],
-            "Hexagon", "#FF5533", 1f, 12f, SpriteCatalog.Ritual()),
+            "Hexagon", "#FF5533", 1f, 12f, SpriteCatalog.Ultimatum()),
         new EndgameMechanicDef(
             "Corruption",
             ["precursorcorruption", "VaalCorruption", "CorruptionAltar", "TrailOfCorruption"],
             ["Object", "Other"],
             null,
-            "Triangle", "#66CC33", 1f, 12f, SpriteCatalog.Delirium()),
+            "Triangle", "#66CC33", 1f, 12f, SpriteCatalog.Corruption()),
         new EndgameMechanicDef(
             "Strongbox · Unique",
             [

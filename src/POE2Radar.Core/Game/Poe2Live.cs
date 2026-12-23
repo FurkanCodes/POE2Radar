@@ -39,9 +39,6 @@ public sealed partial class Poe2Live
     private readonly Queue<nint> _entQueue = new();
     private readonly HashSet<nint> _entVisited = new();
     private readonly byte[] _nodeBuf = new byte[0x30];
-    // Reused camera-matrix buffers (read every render frame).
-    private readonly byte[] _camBytes = new byte[64];
-    private readonly float[] _camMatrix = new float[16];
 
     public Poe2Live(MemoryReader reader, nint gameStateSlot)
     {
@@ -57,7 +54,8 @@ public sealed partial class Poe2Live
     public readonly record struct EntityDot(
         uint Id, nint Address, System.Numerics.Vector2 Grid, Vector3 World, float TerrainHeight, EntityCategory Category, string Metadata,
         int HpCur, int HpMax, bool Poi, byte Reaction, Rarity Rarity, bool Opened, bool IconComplete = false, bool IsSleeping = false,
-        string? ItemArt = null, bool ItemIdentified = true, string? ItemName = null, string? ItemMetadata = null)
+        string? ItemArt = null, bool ItemIdentified = true, string? ItemName = null, string? ItemMetadata = null,
+        string? GameIcon = null) // the game's own name for the map icon of this entity
     {
         /// <summary>Monsters are "alive" only with positive HP; non-life entities are always shown.</summary>
         public bool IsAlive => HpMax <= 0 || HpCur > 0;
@@ -108,7 +106,8 @@ public sealed partial class Poe2Live
         public string Key => $"{Path}@{(int)Center.X},{(int)Center.Y}";
     }
 
-    public sealed record TerrainData(byte[] Walkable, int Width, int Height);
+    /// <summary>Walkable grid (0/1 per cell) plus ground heights; <c>Heights</c> is null when they can't be read.</summary>
+    public sealed record TerrainData(byte[] Walkable, int Width, int Height, TerrainHeights? Heights = null);
 
     /// <summary>A server-authoritative minimap icon (waypoints, entrances, party members, league mechanics).
     /// These are available immediately on zone entry, before the client spawns local entities.</summary>
@@ -200,7 +199,10 @@ public sealed partial class Poe2Live
 
     /// <summary>Player grid position (from the Render component's world position ÷ grid ratio).</summary>
     public System.Numerics.Vector2? PlayerGrid(nint localPlayer) => EntityGrid(localPlayer);
-    public float PlayerTerrainHeight(nint localPlayer) => EntityTerrainHeight(localPlayer) ?? 0f;
+    /// <summary>Live ground height below the player, or null when it cannot be read.</summary>
+    public float? PlayerTerrainHeight(nint localPlayer) => EntityTerrainHeight(localPlayer);
+    /// <summary>Ground height of a place on the map (0 when the area's heights are not known).</summary>
+    public static float GroundHeight(TerrainData? terrain, System.Numerics.Vector2 grid) => terrain?.Heights?.At(grid) ?? 0f;
     public Vector3? PlayerWorld(nint localPlayer) => EntityWorld(localPlayer);
 
     public readonly record struct Vitals(int HpCur, int HpUnreserved, int ManaCur, int ManaUnreserved,
@@ -333,7 +335,7 @@ public sealed partial class Poe2Live
     /// entity. Sleeping entities are merged so far targets (bosses, gates, objectives) are visible
     /// before the player gets close enough to wake them.
     /// </summary>
-    public (List<EntityDot> Dots, int AwakeCount, int SleepingCount) Entities(nint areaInstance)
+    public (List<EntityDot> Dots, int AwakeCount, int SleepingCount) Entities(nint areaInstance, TerrainData? terrainData = null)
     {
         if (areaInstance != _entCacheKey)
         {
@@ -341,17 +343,28 @@ public sealed partial class Poe2Live
             _category.Clear(); _meta.Clear(); _iconAddr.Clear(); _rarity.Clear(); _itemIdent.Clear();
             _idAt.Clear();
             _lastSleeping.Clear();
+            _iconNames.Clear();
+            _supplies = SuppliesFor(AreaHash(areaInstance));
+            _decorationsSeen.Clear();
             ResetAmanamuCaches();
             _entCacheKey = areaInstance;
         }
 
         var byId = new Dictionary<uint, EntityDot>(512);
-        int awakeCount = WalkEntityMap(areaInstance + Poe2.AreaInstance.AwakeEntities, byId, isSleeping: false);
-        int sleepingCount = WalkEntityMap(areaInstance + Poe2.AreaInstance.SleepingEntities, byId, isSleeping: true);
-        return (byId.Values.ToList(), awakeCount, sleepingCount);
+        _supplies.BeginPass();
+        _decorationBudget = DecorationsPerPass;
+        int awakeCount = WalkEntityMap(areaInstance + Poe2.AreaInstance.AwakeEntities, byId, isSleeping: false, terrainData?.Heights);
+        int sleepingCount = WalkEntityMap(areaInstance + Poe2.AreaInstance.SleepingEntities, byId, isSleeping: true, terrainData?.Heights);
+        // Wait until every decoration was read; a half-read room would only be searched for nothing.
+        if (_decorationBudget > 0) _supplies.MatchRooms();
+
+        var dots = byId.Values.ToList();
+        foreach (var place in _supplies.Places)
+            if (!place.Opened && !place.ChestVisible) dots.Add(SuppliesDot(place));
+        return (dots, awakeCount, sleepingCount);
     }
 
-    private int WalkEntityMap(nint mapBase, Dictionary<uint, EntityDot> byId, bool isSleeping)
+    private int WalkEntityMap(nint mapBase, Dictionary<uint, EntityDot> byId, bool isSleeping, TerrainHeights? heights)
     {
         var head = Ptr(mapBase);
         _reader.TryReadStruct<int>(mapBase + 8, out var size);
@@ -377,7 +390,8 @@ public sealed partial class Poe2Live
             _entQueue.Enqueue((nint)BitConverter.ToInt64(_nodeBuf, Poe2.StdMapNode.Left));
             _entQueue.Enqueue((nint)BitConverter.ToInt64(_nodeBuf, Poe2.StdMapNode.Right));
 
-            if (entity == 0 || id >= Poe2.EntityList.VisualIdThreshold) continue;
+            if (entity == 0) continue;
+            if (id >= Poe2.EntityList.VisualIdThreshold) { ReadDecoration(entity, id); continue; }
 
             // Awake map wins if the same id appears in both maps.
             if (byId.ContainsKey(id)) continue;
@@ -410,9 +424,8 @@ public sealed partial class Poe2Live
                 if (!isSleeping || !TryFindWorldCoordInComponents(entity, out wv)) continue;
             }
             var g = new System.Numerics.Vector2(wv.X / Poe2.WorldToGridRatio, wv.Y / Poe2.WorldToGridRatio);
-            var terrainHeight = EntityTerrainHeight(entity) ?? 0f;
-
             var cat = Categorize(entity);
+            var terrainHeight = EntityTerrainHeight(entity) ?? heights?.At(g) ?? 0f;
             var meta = _meta.GetValueOrDefault(entity, "");
             int hpCur = 0, hpMax = 0;
             var rarity = Rarity.NonMonster;
@@ -425,15 +438,18 @@ public sealed partial class Poe2Live
             if (cat is not (EntityCategory.Monster or EntityCategory.Player))
                 opened = ReadChestOpened(entity);
 
-            var (poi, iconComplete) = ReadIcon(entity);
+            var (poi, iconComplete, gameIcon) = ReadIcon(entity);
+            var dotId = id;
+            if (cat == EntityCategory.Chest && SuppliesFinder.IsChest(meta))
+                (dotId, gameIcon) = (_supplies.SeeChest(g, terrainHeight, opened).Id, SuppliesFinder.GameIcon);
             string? itemArt = null, itemName = null, itemMetadata = null;
             var itemIdentified = true;
             if (cat == EntityCategory.Other && _meta.GetValueOrDefault(entity, "").Contains("WorldItem", StringComparison.Ordinal))
             {
                 (rarity, itemArt, itemIdentified, itemName, itemMetadata) = ReadItemIdentity(entity);
             }
-            byId[id] = new EntityDot(id, entity, g, wv, terrainHeight, cat, meta, hpCur, hpMax,
-                poi, ReadReaction(entity), rarity, opened, iconComplete, isSleeping, itemArt, itemIdentified, itemName, itemMetadata);
+            byId[id] = new EntityDot(dotId, entity, g, wv, terrainHeight, cat, meta, hpCur, hpMax,
+                poi, ReadReaction(entity), rarity, opened, iconComplete, isSleeping, itemArt, itemIdentified, itemName, itemMetadata, gameIcon);
             count++;
         }
         return count;
@@ -456,19 +472,80 @@ public sealed partial class Poe2Live
     /// <item><c>complete</c> — the game has FADED the icon because its encounter is finished
     ///   (CompletedState != 0). The component stays put once resolved, so we cache only its ADDRESS
     ///   and read the flag live every tick (it flips, e.g. on claiming an expedition reward).</item>
+    /// <item><c>name</c> — the game's id of the icon it shows. It changes with the state (…Active, …Inactive),
+    ///   so the row pointer is read live and only the text behind it is cached.</item>
     /// </list>
     /// </summary>
-    private (bool poi, bool complete) ReadIcon(nint entity)
+    private (bool poi, bool complete, string? name) ReadIcon(nint entity)
     {
         if (!_iconAddr.TryGetValue(entity, out var icon))
         {
             icon = ResolveComponent(entity, "MinimapIcon");
             _iconAddr[entity] = icon; // cache even if 0, to avoid re-walking non-POI entities
         }
-        if (icon == 0) return (false, false);
+        if (icon == 0) return (false, false, null);
         var complete = _reader.TryReadStruct<int>(icon + Poe2.MinimapIcon.CompletedState, out var s) && s != 0;
-        return (true, complete);
+        var row = Ptr(icon + Poe2.MinimapIcon.IconRow);
+        if (row == 0) return (true, complete, null);
+        if (!_iconNames.TryGetValue(row, out var name))
+        {
+            name = _reader.ReadStringUtf16(Ptr(row), 128);
+            if (name.Length > 0) _iconNames[row] = name;
+        }
+        return (true, complete, name.Length > 0 ? name : null);
     }
+
+    private readonly Dictionary<nint, string> _iconNames = new(); // icon table row → icon id
+
+    // Decorations never change, so each one is read once per area, a few per pass.
+    private const int DecorationsPerPass = 250;
+    private const int MaxDecorationTries = 3;
+    private const int MaxRememberedAreas = 16;
+    private int _decorationBudget;
+    private readonly Dictionary<uint, int> _decorationsSeen = new(); // id → tries (MaxDecorationTries = done)
+    private readonly Dictionary<uint, SuppliesFinder> _suppliesByArea = new();
+    private SuppliesFinder _supplies = new();
+
+    /// <summary>Supplies of an area instance. Kept after leaving, so an opened chest stays off the map on return.</summary>
+    private SuppliesFinder SuppliesFor(uint areaHash)
+    {
+        if (areaHash == 0) return new SuppliesFinder();
+        if (_suppliesByArea.TryGetValue(areaHash, out var known)) { known.Restart(); return known; }
+        if (_suppliesByArea.Count >= MaxRememberedAreas) _suppliesByArea.Remove(_suppliesByArea.Keys.First());
+        return _suppliesByArea[areaHash] = new SuppliesFinder();
+    }
+
+    private void ReadDecoration(nint entity, uint id)
+    {
+        if (_decorationBudget <= 0) return;
+        _decorationsSeen.TryGetValue(id, out var tries);
+        if (tries >= MaxDecorationTries) return;
+        _decorationBudget--;
+        _decorationsSeen[id] = MaxDecorationTries;
+        if (!ReadMetadata(entity).Contains("Doodad", StringComparison.Ordinal)) return;
+
+        var animated = ResolveComponent(entity, "Animated");
+        var render = ResolveComponent(entity, "Render");
+        var file = animated == 0 ? 0 : Ptr(Ptr(animated + Poe2.Animated.Model) + Poe2.Animated.ModelFile);
+        if (file == 0 || render == 0
+            || !_reader.TryReadStruct<Vector3>(render + Poe2.Render.CurrentWorldPosition, out var world)
+            || ReadStdWString(file + Poe2.Animated.FileName) is not { Length: > 0 } model)
+        {
+            _decorationsSeen[id] = tries + 1; // may still be loading
+            return;
+        }
+        _reader.TryReadStruct<float>(render + Poe2.Render.TerrainHeight, out var height);
+        _supplies.AddDecoration(model.Split('@')[0],
+            new System.Numerics.Vector2(world.X / Poe2.WorldToGridRatio, world.Y / Poe2.WorldToGridRatio),
+            float.IsFinite(height) ? height : 0f);
+    }
+
+    /// <summary>Supplies whose chest is not in memory, as an entity: rules, labels and paths then work as usual.</summary>
+    private static EntityDot SuppliesDot(SuppliesFinder.Place place) => new(
+        place.Id, 0, place.Grid,
+        new Vector3 { X = place.Grid.X * Poe2.WorldToGridRatio, Y = place.Grid.Y * Poe2.WorldToGridRatio, Z = place.Height },
+        place.Height, EntityCategory.Chest, SuppliesFinder.ChestPath + "Campaign", 0, 0, true, 0, Rarity.Normal,
+        Opened: false, IsSleeping: true, GameIcon: SuppliesFinder.GameIcon);
 
     private Rarity ReadRarity(nint entity)
     {
@@ -882,7 +959,51 @@ public sealed partial class Poe2Live
                 walk[y * width + x] = (byte)(nibble != 0 ? 1 : 0);
             }
         }
-        return new TerrainData(walk, width, rows);
+        return new TerrainData(walk, width, rows, ReadTerrainHeights(terrain, width, rows));
+    }
+
+    private TerrainHeights? ReadTerrainHeights(nint terrain, int width, int rows)
+    {
+        const int maxTiles = 1_000_000;
+        if (!_reader.TryReadStruct<long>(terrain + Poe2.Terrain.TotalTiles, out var tilesX)
+            || !_reader.TryReadStruct<long>(terrain + Poe2.Terrain.TotalTiles + 8, out var tilesY)
+            || !_reader.TryReadStruct<short>(terrain + Poe2.Terrain.TileHeightMultiplier, out var multiplier)
+            || tilesX <= 0 || tilesY <= 0 || tilesX > maxTiles || tilesY > maxTiles || tilesX * tilesY > maxTiles
+            || Math.Abs(tilesX * Poe2.Terrain.TileGridCells - width) > Poe2.Terrain.TileGridCells
+            || Math.Abs(tilesY * Poe2.Terrain.TileGridCells - rows) > Poe2.Terrain.TileGridCells)
+            return null;
+
+        var details = Ptr(terrain + Poe2.Terrain.TileDetailsPtr);
+        var raw = new byte[tilesX * tilesY * Poe2.TileStructureSize];
+        if (details == 0 || _reader.TryReadBytes(details, raw) != raw.Length) return null;
+
+        // Tiles share patches, so an area needs about a thousand small reads instead of one per tile.
+        var patches = new Dictionary<nint, sbyte[]?>();
+        var tiles = new TerrainHeights.TileRef[tilesX * tilesY];
+        for (var i = 0; i < tiles.Length; i++)
+        {
+            var tile = raw.AsSpan(i * Poe2.TileStructureSize, Poe2.TileStructureSize);
+            var address = (nint)BitConverter.ToInt64(tile[Poe2.TileStructure.SubTileDetailsPtr..]);
+            if (!patches.TryGetValue(address, out var patch))
+                patches[address] = patch = ReadHeightPatch(address);
+            tiles[i] = new TerrainHeights.TileRef(
+                BitConverter.ToInt16(tile[Poe2.TileStructure.TileHeight..]) * multiplier,
+                tile[Poe2.TileStructure.RotationSelector],
+                patch);
+        }
+        return new TerrainHeights((int)tilesX, (int)tilesY, tiles);
+    }
+
+    private sbyte[]? ReadHeightPatch(nint address)
+    {
+        if (address == 0
+            || !_reader.TryReadStruct<nint>(address, out var first)
+            || !_reader.TryReadStruct<nint>(address + 8, out var last)
+            || first == 0) return null;
+        var size = (long)last - (long)first;
+        if (size is <= 0 or > 4096) return null;
+        var data = new byte[size];
+        return _reader.TryReadBytes(first, data) == data.Length ? TerrainHeights.DecodePatch(data) : null;
     }
 
     private readonly List<nint> _mapEls = new();
@@ -1672,14 +1793,16 @@ public sealed partial class Poe2Live
     }
 
     /// <summary>WorldToScreen matrix (16 floats, row-major) from Camera@InGameState+0x368. Null if unavailable.</summary>
-    public float[]? CameraMatrix(nint inGameState)
+    public float[]? CameraMatrix(nint inGameState) => ReadCamera(_reader, inGameState);
+
+    /// <summary>The camera as it is right now, for drawing threads with their own reader.</summary>
+    public static float[]? ReadCamera(MemoryReader reader, nint inGameState)
     {
-        var cam = Ptr(inGameState + Poe2.InGameState.Camera);
-        if (cam == 0) return null;
-        // Reuse the buffers — this runs every render frame; the result is consumed synchronously.
-        if (_reader.TryReadBytes(cam + Poe2.Camera.WorldToScreenMatrix, _camBytes) != 64) return null;
-        System.Buffer.BlockCopy(_camBytes, 0, _camMatrix, 0, 64);
-        return _camMatrix;
+        if (inGameState == 0 || !reader.TryReadStruct<nint>(inGameState + Poe2.InGameState.Camera, out var camera) || camera == 0)
+            return null;
+        var matrix = new float[16];
+        var bytes = System.Runtime.InteropServices.MemoryMarshal.AsBytes(matrix.AsSpan());
+        return reader.TryReadBytes(camera + Poe2.Camera.WorldToScreenMatrix, bytes) == bytes.Length ? matrix : null;
     }
 
     private EntityCategory Categorize(nint entity)

@@ -37,6 +37,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Web\default_watched.json" />
+    <EmbeddedResource Include="Overlay\icon-names.txt" LogicalName="POE2Radar.IconNames.txt" />
     <EmbeddedResource Include="Web\entity_database.json" />
   </ItemGroup>
 

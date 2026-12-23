@@ -5,14 +5,11 @@ using POE2Radar.Core.Pathfinding;
 namespace POE2Radar.Overlay.Navigation;
 
 /// <summary>
-/// Off-thread A* path replanner for the navigation overlay. ONE shared instance owns a SINGLE reused
-/// <see cref="PathPlanner"/> (which allocates width*height buffers — tens of MB on a large grid — and is
-/// NOT thread-safe) and a single worker thread that processes replan requests SERIALLY. Because exactly
-/// one thread ever calls <see cref="PathPlanner.Plan"/>, the planner's internal A* buffers are never used
-/// concurrently.
+/// Off-thread route planner for the navigation overlay. One shared instance owns one <see cref="PathPlanner"/>
+/// (which keeps the costs per target and is NOT thread-safe) and one worker thread that handles requests in turn.
 ///
 /// <para>The tick thread hands work in via <see cref="Enqueue"/> and collects finished routes via
-/// <see cref="TryDrainResults"/>; the tick/render thread NEVER calls A* itself. Requests are coalesced to
+/// <see cref="TryDrainResults"/>; the tick/render thread never plans itself. Requests are coalesced to
 /// the LATEST per target id so a fast-moving player can't back up a queue of stale plans. Terrain.Walkable
 /// is immutable per area, so the worker reading the snapshotted <see cref="Poe2Live.TerrainData"/> reference
 /// off-thread is safe.</para>
@@ -48,9 +45,10 @@ public sealed class BackgroundReplanner : IDisposable
         int CandidateCount = 0,
         int TerrainWidth = 0,
         int TerrainHeight = 0,
-        bool IsPartial = false);
+        bool IsPartial = false,
+        Poe2Live.TerrainData? Terrain = null);
 
-    // Only the worker thread ever touches this planner → its A* buffers are never used concurrently.
+    // Only the worker thread ever touches this planner, which is not thread-safe.
     private readonly PathPlanner _planner = new();
 
     // Pending requests, coalesced to the LATEST per target id. Guarded by _gate; _signal wakes the worker.
@@ -88,7 +86,7 @@ public sealed class BackgroundReplanner : IDisposable
         else _signal.Release(); // harmless extra permit; worker tolerates spurious wakes
     }
 
-    /// <summary>Worker → tick thread: drain all finished routes. Cheap; never blocks on A*.</summary>
+    /// <summary>Worker → tick thread: drain all finished routes. Cheap; never blocks on planning.</summary>
     public bool TryDrainResults(out List<Result> results)
     {
         results = new List<Result>();
@@ -141,7 +139,8 @@ public sealed class BackgroundReplanner : IDisposable
                         plan.CandidateCount,
                         plan.TerrainWidth,
                         plan.TerrainHeight,
-                        plan.IsPartial));
+                        plan.IsPartial,
+                        req.Terrain));
                 }
                 catch (Exception ex)
                 {
@@ -162,7 +161,8 @@ public sealed class BackgroundReplanner : IDisposable
                         0,
                         req.Terrain.Width,
                         req.Terrain.Height,
-                        false));
+                        false,
+                        req.Terrain));
                 }
             }
         }

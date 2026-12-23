@@ -12,7 +12,7 @@ internal static class SettingHints
         public const string ColumnIcon = "Icon shape or sprite for matching entities.";
         public const string SpritePicker = "PNG sprite from icons.png — click to pick a cell.";
         public const string SpritePickerLoading = "PNG sprite from icons.png (loads on first in-game frame).";
-        public const string ColumnColor = "Dot color on the map.";
+        public const string ColumnColor = "White shows the icon in its own colors. Any other color recolors it.";
         public const string ColumnAlpha = "How see-through the dot is (0 = invisible).";
         public const string ColumnSize = "Dot size on the map.";
         public const string ColumnSprite = "Scale for PNG sprite icons from icons.png.";
@@ -31,23 +31,19 @@ internal static class SettingHints
         public const string MoveUp = "Higher priority — evaluated earlier.";
         public const string MoveDown = "Lower priority — evaluated later.";
         public const string SearchRules = "Filter by rule name, match token, or category.";
-        public const string RuleName = "Friendly name shown in lists and the dashboard.";
-        public const string MatchContains = "Metadata substring or glob (* ?). Any term matching is enough.";
-        public const string EntityType = "Only match entities in these categories. None checked = any type.";
         public const string Rarity = "Match monster/item rarity, or any.";
         public const string Reaction = "Match friendly or hostile entities, or any.";
         public const string Life = "Match alive or dead entities, or any.";
         public const string Chest = "Match opened or unopened chests, or any."; // legacy alias
         public const string Poi = "Match points of interest, or any.";
-        public const string HideOnMap = "Do not draw matching entities on the radar.";
-        public const string AutoPathTarget = "Continuously path to the nearest match (needs paths enabled).";
         public const string Shape = "Icon shape drawn on the map.";
-        public const string MapLabel = "Optional text beside the dot on the map.";
     }
 
     internal static class Entities
     {
         public const string DetectionRadius = "Max grid distance from player for entity dots, nav targets, and API list. 0 = no limit.";
+        public const string AutoPathCount = "How many automatic paths are drawn at the same time, nearest first. Paths you pick yourself come on top.";
+        public const string UseGameIcons = "Show what the game marks on the map with the game's exact icon, for example the kind of boss. Rules whose icon you changed keep your icon.";
         public const string AutoPathNearest = "Continuously add nearby navigation targets. Turning this off preserves existing routes; path-layer controls decide where routes are drawn.";
         public const string ShowAllMonsters = "Show normal/magic grey monsters and other map clutter on the radar.";
         public const string NeverShowPattern = "Substring or glob (* ?) — not on map, not in lists, not for paths.";
@@ -68,22 +64,19 @@ internal static class SettingHints
         public const string ShowMonsters = "Draw entity dots (monsters, NPCs, chests, POIs) on the map overlay.";
         public const string ShowTerrain = "Draw walkable terrain boundary edges on the map overlay.";
         public const string ShowPlayerBlip = "Show a cyan dot at your position on the map overlay.";
-        public const string ShowPathWorld = "Route breadcrumbs on the game world when the Tab map is closed.";
-        public const string ShowGroundWaypoints = "Included in Path on ground — world-screen breadcrumb dots along the route.";
+        public const string ShowPathWorld = "Draws the way on the ground in front of you while the Tab map is closed.";
         public const string ShowPathMap = "Draw route lines on the large Tab map.";
         public const string ShowPathMinimap = "Draw route lines on the corner minimap.";
-        public const string HideJunk = "Hide cosmetic FX, daemons, and other noise dots on the map.";
+        public const string PathContents = "Tick what automatic paths may lead to. Everything of one kind uses the same path color.";
         public const string CuratedLandmarks = "Use community-curated friendly names for landmarks instead of raw tile paths.";
         public const string LandmarkClusterGap = "Max tile distance for merging nearby landmarks into one marker (0 = disable clustering).";
-        public const string DrawAllLandmarkPaths = "Draw path lines to every landmark tile (heavy; off by default).";
         public const string LargeMapScale = "Tab-map overlay scale — fine-tune pixel lock when the large map is open.";
         public const string MinimapScale = "Corner minimap overlay scale multiplier.";
         public const string OffsetX = "Shift the entire map overlay horizontally in pixels.";
         public const string OffsetY = "Shift the entire map overlay vertically in pixels.";
-        public const string TerrainInterior = "Color and opacity for the interior of walkable terrain cells.";
-        public const string TerrainEdge = "Color and opacity for walkable terrain boundary edges.";
-        public const string TerrainEdgeDetail = "Terrain edge sampling detail — higher = smoother edges, more GPU work.";
-        public const string TerrainEdgeThickness = "Line thickness for terrain boundary edges.";
+        public const string TerrainInterior = "Color and opacity of the walkable floor. Opacity 0 hides it.";
+        public const string TerrainEdge = "Color and opacity of the outline around walkable ground.";
+        public const string TerrainEdgeThickness = "Width of the terrain outline, in grid cells.";
     }
 
     internal static class Amanamu
@@ -97,21 +90,12 @@ internal static class SettingHints
     {
         public const string LowImpactMode = "Favor lower memory-read cadence when idle or unfocused.";
         public const string FpsCap = "Overlay present rate — lower = less GPU load.";
-        public const string LiveRefreshHz = "How often player position, map UI, vitals, and camera update.";
-        public const string WorldRefreshHz = "How often entities, terrain, landmarks, and routes update.";
-        public const string InactiveRefreshHz = "World reads while PoE2 is unfocused and overlay is hidden.";
-        public const string HpBarRefreshHz = "How often live HP bar positions and values update.";
         public const string MaxLiveHpBars = "Cap how many HP nameplates are read each tick (0 = unlimited).";
         public const string SmoothOverlayMotion = "Smooth paths, map transform, and label movement between reads.";
-        public const string OverlaySmoothingMs = "Smoothing time for paths, player, and map transform (milliseconds).";
-        public const string ChipSmoothingMs = "Smoothing time for label chip rectangles (milliseconds).";
-        public const string PixelSnapLabels = "Round final text and chip positions to whole pixels.";
         public const string OverlayVSync = "Present overlay frames on the display refresh cadence.";
         public const string HideFromScreenCapture = "Keep the overlay out of screenshots, OBS, and Windows share-screen. Turn off only when you need to record the overlay.";
         public const string FpsResourceOverlay = "Tick + render FPS and app CPU/GPU/RAM under the nav button.";
         public const string ExtendedPerfStats = "Extra timing and memory-read lines under the nav menu.";
-        public const string MetricsRefreshHz = "How often CPU/RAM metrics sample when the metrics HUD is on.";
-        public const string GpuMetricsSeconds = "How often GPU/VRAM metrics sample when the metrics HUD is on.";
         public const string UiFontSize = "Text size in the settings panel and nav menu.";
         public const string NavMenuCorner = "Where the in-game nav dropdown is pinned.";
     }
@@ -151,13 +135,7 @@ internal static class SettingHints
     internal static class Atlas
     {
         public const string Language = "Language for atlas map name matching.";
-        public const string ShowAllNodes = "Draw every atlas node present in memory on the open atlas.";
-        public const string ShowAllNodesTracked = "Track filters are active — leave on to show all nodes while still drawing tracked rings.";
         public const string ShowNames = "Label on-screen nodes with map name (and highlight tag when matched).";
-        public const string RevealFog = "Show fogged or unrevealed nodes with a cool tint so the full atlas graph is visible.";
-        public const string OffScreenArrows = "Edge arrows for arrow-tagged highlights only (e.g. Citadels off-screen).";
-        public const string ShowRoute = "Draw the route through the atlas node connection graph.";
-        public const string RouteFromCurrent = "When no F10 START is set, route from your current atlas position.";
         public const string RouteChevrons = "Draw chevron markers along the atlas route line.";
         public const string BiomeBorders = "Outline biome regions on the atlas map.";
         public const string ContentBadges = "Show content-type badges on atlas nodes.";
@@ -173,36 +151,12 @@ internal static class SettingHints
         public const string SearchQuery = "Type a map name (loose words ok — e.g. Moor skies). Matches highlight and get a path; others dim. Comma = OR.";
         public const string HideCompleted = "Hide maps you have already completed.";
         public const string HideNotAccessible = "Hide maps you cannot reach yet (optional; off by default).";
-        public const string HideAvailable = "Hide maps that are available but not completed (optional; off by default).";
-        public const string GroupEnabled = "Draw this map style group on the atlas.";
-        public const string GroupColor = "Background tint for maps in this group.";
-        public const string GroupMaps = "Comma-separated map names in this style group.";
         public const string RouteGroupDraw = "Draw farming routes for this content group.";
         public const string RouteGroupThickness = "Line thickness for this route group.";
         public const string RouteEntryDraw = "Draw a route to this content type.";
         public const string RouteMaxHops = "Max atlas hops for this route (0 = unlimited).";
         public const string RouteEntryColor = "Route line color for this content type.";
-        public const string AddCitadelDefaults = "Track + arrow every Citadel map name (gold ring).";
-        public const string AddEndgameDefaults = "Highlight endgame maps and boss content for repeat Arbiter runs.";
-        public const string ClearFilters = "Remove all atlas track, arrow, and color filters.";
-        public const string TagFilter = "Filter the tag and map name list below.";
-        public const string ColName = "Map or content tag name.";
-        public const string ColKind = "Whether this row is a map name or content tag.";
-        public const string ColCount = "How many atlas nodes match this tag.";
-        public const string ColTrack = "Draw a ring and route to matching nodes.";
-        public const string ColArrow = "Show an edge arrow when the node is off-screen.";
-        public const string ColColor = "Highlight ring color for tracked tags.";
-        public const string ShowNodeSprites = "Draw extra icon sprites on atlas nodes (off matches GameHelper's clean look).";
-        public const string AnchorNudgeY = "Vertical offset for map name pills below each node center.";
-        public const string ScaleMultiplier = "Overall atlas label and chip scale for your resolution.";
-        public const string BiomeBorderThickness = "Thickness of the colored border around map name pills.";
-        public const string DrawLinesSearchQuery = "Draw route lines to maps matching the search box.";
-        public const string DrawLinesToUniqueMaps = "Draw route lines to reachable unique maps.";
-        public const string PathToLineageMaps = "Draw route lines to lineage maps.";
-        public const string PathToArbiterMaps = "Draw route lines to arbiter maps.";
         public const string ShowContentIcons = "Show content icons above map names when PNGs exist in atlas-content-icons.";
-        public const string ContentIconSize = "Height of content icons above map names.";
-        public const string UseUniversalFont = "Scale atlas labels for non-English map and content names.";
         public const string ShowShipsInFog = "Draw ship markers on fogged ocean chunks (Uncharted Waters).";
         public const string ShowUnchartedLeylines = "When hovering a fog ship, highlight that chunk's atlas connections.";
         public const string ShipIconSize = "Size of Uncharted Waters ship icons on the atlas.";
@@ -285,7 +239,6 @@ internal static class SettingHints
         public const string PriceSource = "Where to fetch public PoE2 price data from.";
         public const string League = "League name sent to the price API.";
         public const string RefreshIntervalMin = "How often to refresh cached prices in minutes.";
-        public const string MinDisplayExalted = "Hide rewards priced below this Exalted value in the window and overlay.";
     }
 
     internal static class Runecraft
@@ -293,14 +246,12 @@ internal static class SettingHints
         public const string ShowOverlay = "Paint Exalted prices on each reward row while the Runeshape Combinations panel is open.";
         public const string ColorMode = "Tint prices off, vs the median on screen, or vs fixed Exalted thresholds.";
         public const string OverlayXOffset = "Slide price text left or right after the row's rune icons.";
-        public const string HighlightBestRecipe = "Green outer border on the highest-total-value reward row; ties are all highlighted.";
         public const string HighlightLockedRecipe = "Gold border on the sealed monolith's locked-in recipe row.";
         public const string PriceSource = "Where to fetch public PoE2 price data from.";
         public const string League = "League name sent to the price API.";
         public const string RefreshIntervalMin = "How often to refresh cached prices in minutes.";
         public const string ShowMapLabels = "Show each monolith's best reward value on the large map.";
         public const string HideMapValueWhenPanelOpen = "Hide map value labels while the combinations panel is open.";
-        public const string MapLabelMinExalted = "Skip map labels below this Exalted value.";
         public const string MapValueScaleMultiplier = "Scale monolith map labels to match your map zoom.";
         public const string MapValueXOffset = "Move monolith value labels horizontally on the large map.";
         public const string MapValueYOffset = "Move monolith value labels vertically on the large map.";

@@ -22,17 +22,8 @@ internal sealed class SettingsForm : Form
     [
         nameof(RadarSettings.LowImpactMode),
         nameof(RadarSettings.FpsCap),
-        nameof(RadarSettings.LiveRefreshHz),
-        nameof(RadarSettings.WorldRefreshHz),
-        nameof(RadarSettings.InactiveRefreshHz),
-        nameof(RadarSettings.HpBarRefreshHz),
         nameof(RadarSettings.MaxLiveHpBars),
-        nameof(RadarSettings.MetricsRefreshHz),
-        nameof(RadarSettings.GpuMetricsRefreshSeconds),
         nameof(RadarSettings.SmoothOverlayMotion),
-        nameof(RadarSettings.OverlaySmoothingMs),
-        nameof(RadarSettings.ChipSmoothingMs),
-        nameof(RadarSettings.PixelSnapLabels),
         nameof(RadarSettings.OverlayVSync),
         nameof(RadarSettings.ShowPerfStats),
         nameof(RadarSettings.ShowFpsOverlay),
@@ -49,6 +40,26 @@ internal sealed class SettingsForm : Form
         nameof(RadarSettings.LifeKey),
         nameof(RadarSettings.ManaKey),
         nameof(RadarSettings.AutoFlaskToggleHotkey),
+    ];
+
+    /// <summary>Kept in the file, not offered as a setting: bookkeeping, or tuning that has no reason to change.</summary>
+    private static readonly HashSet<string> NotUserSettings =
+    [
+        nameof(RadarSettings.AnyPathLayerEnabled),
+        nameof(RadarSettings.ShowPath),
+        nameof(RadarSettings.RadarLookVersion),
+        nameof(RadarSettings.LastSettingsTab),
+        nameof(RadarSettings.AutoNavPatterns),
+        nameof(RadarSettings.AtlasDrawAll),
+        nameof(RadarSettings.LiveRefreshHz),
+        nameof(RadarSettings.WorldRefreshHz),
+        nameof(RadarSettings.InactiveRefreshHz),
+        nameof(RadarSettings.HpBarRefreshHz),
+        nameof(RadarSettings.OverlaySmoothingMs),
+        nameof(RadarSettings.ChipSmoothingMs),
+        nameof(RadarSettings.PixelSnapLabels),
+        nameof(RadarSettings.MetricsRefreshHz),
+        nameof(RadarSettings.GpuMetricsRefreshSeconds),
     ];
 
     private static readonly HashSet<string> SystemNames =
@@ -342,11 +353,6 @@ internal sealed class SettingsForm : Form
                 "Radar Details",
                 "Ordered display rules, live entities in the current zone, and Never Show patterns.",
                 _radarDetails);
-        AddCollectionPage(
-            overlay,
-            "Radar Lists",
-            new { _settings.AutoNavPatterns },
-            "Auto-navigation pattern lists.");
         if (_actions is not null)
             AddControlPage(
                 overlay,
@@ -461,7 +467,7 @@ internal sealed class SettingsForm : Form
         var world = _navigation.Nodes.Add("WORLD");
         var atlas = AddPage(world, "Atlas", _settings,
             "Atlas nodes, routes, search, content, and visual presentation.",
-            property => property.Name.StartsWith("Atlas", StringComparison.Ordinal));
+            property => IsUserSetting(property.Name) && property.Name.StartsWith("Atlas", StringComparison.Ordinal));
         AddCollectionPage(
             atlas,
             "Atlas Tables",
@@ -471,11 +477,9 @@ internal sealed class SettingsForm : Form
                 _settings.AtlasArrowTags,
                 _settings.AtlasHighlightColors,
                 _settings.AtlasRitualRewardWeights,
-                _settings.AtlasContentGroups,
-                _settings.AtlasMapGroups,
                 _settings.AtlasRouteGroups,
             },
-            "Highlight tags and colors, ritual weights, content groups, map groups, and route entries.");
+            "Highlight tags and colors, ritual weights, and route entries.");
 
         var system = _navigation.Nodes.Add("SYSTEM");
         AddPage(system, "Hotkeys", _settings,
@@ -608,7 +612,7 @@ internal sealed class SettingsForm : Form
 
     private static bool IsUserSetting(string name)
         => !name.EndsWith("Migrated", StringComparison.Ordinal)
-           && name != nameof(RadarSettings.AnyPathLayerEnabled);
+           && !NotUserSettings.Contains(name);
 
     private static bool IsRadarProperty(string name)
     {

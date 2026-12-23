@@ -789,7 +789,6 @@ public sealed partial class RadarApp
             if (TryGetBool(root, "showMapLabels", out var map)) r.ShowMapLabels = map;
             if (TryGetBool(root, "hideMapValueWhenPanelOpen", out var hideMap)) r.HideMapValueWhenPanelOpen = hideMap;
             if (TryGetBool(root, "highlightLockedRecipe", out var hl)) r.HighlightLockedRecipe = hl;
-            if (TryGetBool(root, "highlightBestRecipe", out var hb)) r.HighlightBestRecipe = hb;
             if (TryGetBool(root, "showMonolithWindow", out var win)) r.ShowMonolithWindow = win;
             if (TryGetBool(root, "showMonolithDebugWindow", out var debugWin)) r.ShowMonolithDebugWindow = debugWin;
             if (TryGetBool(root, "autoShowMonolithWithGamepad", out var autoWin)) r.AutoShowMonolithWithGamepad = autoWin;
@@ -798,7 +797,6 @@ public sealed partial class RadarApp
             if (TryGetInt(root, "refreshIntervalMin", out var refresh)) r.RefreshIntervalMin = Math.Max(1, refresh);
             if (TryGetInt(root, "colorMode", out var color)) r.ColorMode = Math.Clamp(color, 0, 2);
             if (TryGetFloat(root, "overlayXOffset", out var ox)) r.OverlayXOffset = Math.Clamp(ox, -400f, 400f);
-            if (TryGetFloat(root, "mapLabelMinExalted", out var minMap)) r.MapLabelMinExalted = Math.Clamp(minMap, 0f, 1000f);
             if (TryGetFloat(root, "monolithHighlightThreshold", out var thr)) r.MonolithHighlightThreshold = Math.Max(0f, thr);
             if (TryGetFloat(root, "mapValueScaleMultiplier", out var scale)) r.MapValueScaleMultiplier = Math.Clamp(scale, 0.1f, 3f);
             if (TryGetFloat(root, "mapValueXOffset", out var mx)) r.MapValueXOffset = Math.Clamp(mx, -200f, 200f);

@@ -2,41 +2,46 @@ using POE2Radar.Overlay.Config;
 
 namespace POE2Radar.Overlay;
 
-/// <summary>Named presets for cells on <c>Overlay/icons.png</c> (64×64 GameHelper2 sprite sheet).</summary>
+/// <summary>Named presets for cells on <c>Overlay/icons.png</c> (the game's own map icon sheet, 64×64 each).</summary>
 public static class SpriteCatalog
 {
     private const float DefaultScale = 1.25f;
 
-    public static SpriteIconRef Boss() => Cell(6, 57);
-    public static SpriteIconRef RareMonster() => Cell(4, 57);
-    public static SpriteIconRef MagicMonster() => Cell(4, 57);
+    public static SpriteIconRef Boss() => GameIcons.Get("UniqueMonsterAlive");
+    public static SpriteIconRef RareMonster() => GameIcons.Get("RareMonsterAlive");
+    public static SpriteIconRef MagicMonster() => Cell(6, 3);
     public static SpriteIconRef NormalMonster() => Cell(0, 14);
-    public static SpriteIconRef Player() => Cell(2, 0);
-    public static SpriteIconRef Npc() => Cell(3, 0);
-    public static SpriteIconRef ChestRare() => Cell(4, 48);
-    public static SpriteIconRef ChestUnique() => Cell(8, 38);
-    public static SpriteIconRef Transition() => Cell(1, 37);
-    public static SpriteIconRef Waypoint() => Cell(12, 44);
-    public static SpriteIconRef Checkpoint() => Cell(0, 0);
-    public static SpriteIconRef MapMarker() => Cell(12, 44);
-    public static SpriteIconRef QuestObject() => Cell(12, 44);
-    public static SpriteIconRef QuestMarker() => Cell(12, 44);
-    public static SpriteIconRef Portal() => Cell(5, 0);
-    public static SpriteIconRef TownPortal() => Cell(5, 0);
-    public static SpriteIconRef Stash() => Cell(4, 48);
-    public static SpriteIconRef Bridge() => Cell(1, 37);
-    public static SpriteIconRef Landmark() => Cell(1, 37);
-    public static SpriteIconRef Expedition() => Cell(5, 38);
-    public static SpriteIconRef Ritual() => Cell(10, 44);
-    public static SpriteIconRef Breach() => Cell(11, 44);
-    public static SpriteIconRef Strongbox() => Cell(8, 38);
-    public static SpriteIconRef Essence() => Cell(7, 45);
-    public static SpriteIconRef Shrine() => Cell(7, 0);
-    public static SpriteIconRef Delirium() => Cell(6, 0);
-    public static SpriteIconRef Abyss() => Cell(0, 0);
-    public static SpriteIconRef SummoningCircle() => Cell(1, 37);
-    public static SpriteIconRef Wisp() => Cell(12, 44);
-    public static SpriteIconRef RogueExile() => Cell(4, 57);
+    public static SpriteIconRef Player() => GameIcons.Get("OtherPlayer");
+    public static SpriteIconRef Npc() => GameIcons.Get("NPC");
+    public static SpriteIconRef ChestRare() => GameIcons.Get("RewardGenericItems");
+    public static SpriteIconRef ChestUnique() => GameIcons.Get("RewardChestUnique");
+    public static SpriteIconRef Transition() => GameIcons.Get("Entrance");
+    public static SpriteIconRef Waypoint() => GameIcons.Get("Waypoint");
+    public static SpriteIconRef Checkpoint() => GameIcons.Get("Checkpoint");
+    public static SpriteIconRef MapMarker() => Cell(7, 22);
+    public static SpriteIconRef QuestObject() => GameIcons.Get("QuestObject");
+    public static SpriteIconRef QuestMarker() => GameIcons.Get("QuestObject");
+    public static SpriteIconRef Portal() => GameIcons.Get("Portal");
+    public static SpriteIconRef TownPortal() => GameIcons.Get("Portal");
+    public static SpriteIconRef Stash() => GameIcons.Get("StashPlayer");
+    public static SpriteIconRef Bridge() => Cell(8, 1);
+    public static SpriteIconRef Landmark() => Cell(8, 29);
+    public static SpriteIconRef Expedition() => GameIcons.Get("Expedition2RemnantActive");
+    public static SpriteIconRef Ritual() => GameIcons.Get("RitualRune");
+    public static SpriteIconRef Breach() => GameIcons.Get("Breach");
+    public static SpriteIconRef Strongbox() => GameIcons.Get("Strongbox");
+    public static SpriteIconRef Essence() => GameIcons.Get("Essence");
+    public static SpriteIconRef Shrine() => GameIcons.Get("ShrineActive");
+    public static SpriteIconRef Delirium() => GameIcons.Get("DeliriumMirror");
+    public static SpriteIconRef Abyss() => GameIcons.Get("AbyssPitActive");
+    public static SpriteIconRef SummoningCircle() => GameIcons.Get("BossSummoningLocationActive");
+    public static SpriteIconRef Wisp() => GameIcons.Get("SpiritActivated");
+    public static SpriteIconRef Ultimatum() => GameIcons.Get("UltimatumAltar");
+    public static SpriteIconRef Corruption() => GameIcons.Get("CorruptionAltarActive");
+    public static SpriteIconRef Lever() => GameIcons.Get("WaterwaysLever");
+    public static SpriteIconRef Self() => GameIcons.Get("MyPlayer");
+    public static SpriteIconRef RogueExile() => GameIcons.Get("RogueExile");
+    public static SpriteIconRef Supplies() => GameIcons.Get("ConquerorsEncounter");
 
     /// <summary>Atlas node marker from biome / content icon type (GameHelper2 sheet).</summary>
     public static SpriteIconRef AtlasNode(int iconType, int biome)
@@ -55,7 +60,7 @@ public static class SpriteCatalog
             4 => Cell(6, 57),
             5 => Cell(12, 44),
             >= 6 => Cell(10, 44),
-            _ => MapMarker(),
+            _ => Cell(12, 44),
         };
     }
 
@@ -74,23 +79,24 @@ public static class SpriteCatalog
 
     private static readonly Dictionary<string, SpriteIconRef> ShapeSprites = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["Circle"] = NormalMonster(),
-        ["Diamond"] = RareMonster(),
-        ["Star"] = Boss(),
-        ["Square"] = Strongbox(),
-        ["Plus"] = Shrine(),
-        ["Triangle"] = RareMonster(),
-        ["Hexagon"] = Boss(),
-        ["Pentagon"] = NormalMonster(),
-        ["Cross"] = Shrine(),
-        ["Ring"] = Checkpoint(),
-        ["Heart"] = ChestRare(),
-        ["Shield"] = Strongbox(),
-        ["Gem"] = ChestRare(),
-        ["ArrowUp"] = Portal(),
-        ["TriangleDown"] = Delirium(),
-        ["Exclamation"] = MapMarker(),
-        ["Droplet"] = ChestRare(),
+        // Plain white shapes, so the chosen color shows as is.
+        ["Circle"] = Cell(3, 4),
+        ["Diamond"] = Cell(8, 29),
+        ["Star"] = Cell(5, 9),
+        ["Square"] = Cell(1, 8),
+        ["Plus"] = Cell(7, 22),
+        ["Triangle"] = Cell(9, 10),
+        ["Hexagon"] = Cell(11, 6),
+        ["Pentagon"] = Cell(13, 31),
+        ["Cross"] = Cell(7, 22),
+        ["Ring"] = Cell(13, 31),
+        ["Heart"] = Cell(9, 1),
+        ["Shield"] = Cell(4, 34),
+        ["Gem"] = Cell(6, 5),
+        ["ArrowUp"] = Cell(9, 10),
+        ["TriangleDown"] = Cell(4, 34),
+        ["Exclamation"] = QuestMarker(),
+        ["Droplet"] = Cell(3, 27),
         ["Waypoint"] = Waypoint(),
         ["Checkpoint"] = Checkpoint(),
         ["MapMarker"] = MapMarker(),

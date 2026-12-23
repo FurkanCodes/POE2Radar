@@ -16,7 +16,7 @@ public static class ChestDisplayPolicy
     public static bool IsPlainChestMetadata(string? metadata)
     {
         if (string.IsNullOrEmpty(metadata)) return false;
-        if (IsStrongboxMetadata(metadata)) return false;
+        if (IsStrongboxMetadata(metadata) || SuppliesFinder.IsChest(metadata)) return false;
         return metadata.Contains("/Chests/", StringComparison.OrdinalIgnoreCase)
             || metadata.Contains("Chests/", StringComparison.OrdinalIgnoreCase);
     }
@@ -24,7 +24,7 @@ public static class ChestDisplayPolicy
     /// <summary>Any generic area chest entity (metadata/Chests/…), excluding strongboxes.</summary>
     public static bool IsPlainChestEntity(Poe2Live.EntityDot e)
     {
-        if (IsStrongboxMetadata(e.Metadata)) return false;
+        if (IsStrongboxMetadata(e.Metadata) || SuppliesFinder.IsChest(e.Metadata)) return false;
         if (e.Category == Poe2Live.EntityCategory.Chest) return true;
         return IsPlainChestMetadata(e.Metadata);
     }

@@ -106,7 +106,19 @@ is rescaled by liveZoom/calibZoom each frame. See `resources/atlas-research-note
   pattern `(b&0x7F)==1`); grid = Render world `+0x138` / 10.87; Life HP `+0x1B0` / Mana `+0x208` / ES
   `+0x248`; Player name `+0x1B0`, level `+0x20C`.
 - Map UI: UiRoot `InGameState +0x318`; UiElement Self `+0x08`, Children `+0x10`, Flags `+0x168`
-  (visible = bit `0x0B`); MapUiElement Shift `+0x350`, DefaultShift `+0x358` (= (0,-20)), Zoom `+0x390`.
+  (visible = bit `0x0B`); MapUiElement Shift `+0x350`, DefaultShift `+0x358` (= (0,-20)), Zoom `+0x394` (not `+0x390`).
+- Ground height: `Game/TerrainHeights.cs` decodes it per grid cell from the terrain tiles. Use it for anything
+  that has no object on it; objects and the player have a live `Render.TerrainHeight +0x1B0`. `TerrainTextureCache` bakes
+  the height into the outline (bump `CacheFormatVersion` when the image changes).
+- Map icons: `Overlay/icons.png` is the game's own sheet (`art/2dart/minimap/player.dds`), and `Overlay/icon-names.txt` is the
+  `minimapicons` table in the same order (line number = cell). `EntityDot.GameIcon` is the id the game uses. Update both together.
+- Conquerors supplies: `Game/SuppliesFinder.cs` finds them from the room's decorations in the sleeping entities (`Animated +0x440`).
+- Radar paths: `Pathfinding/RouteField.cs` stores the cost to a target for every walkable cell once; a new line from any position is then a
+  walk downhill (<1 ms). `PathPlanner` keeps up to 12 targets per area; cells near walls cost more. `AStar` is only used by Sekhema.
+- Path colors and the path on/off list go by content, not by rule: `Config/PathContent.cs` (colors the user picked: `RadarSettings.PathColors`).
+- Ground path: `Overlay/Navigation/GroundPath.cs` keeps the line fixed on the ground and replaces it only on a real change; the overlay thread
+  reads the camera itself before each frame (`ReadCamera`). Never draw world-space lines from `RenderContext`'s older camera or a fresh route per tick.
+- Radar icons: color `#FFFFFF` = the sprite's own art; any other color tints a grey copy of the sheet.
 - **Still TBD:** friendly area Name string.
 
 ## Dependencies

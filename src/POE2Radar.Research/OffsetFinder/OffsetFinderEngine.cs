@@ -209,9 +209,14 @@ internal sealed class OffsetFinderEngine(ProcessHandle process, MemoryReader rea
             Set("Render.CurrentWorldPosition", position, "position that lands on walkable ground");
             if (position.Count > 0)
             {
-                var z = Float(render + Poe2.Render.CurrentWorldPosition + 8);
-                Set("Render.TerrainHeight", Scan(position[0] + 0xC, position[0] + 0x60, 4, o => Math.Abs(z) > 0.01f && Math.Abs(Float(render + o) - z) < 1f),
-                    "ground height equal to your height");
+                // Must equal the terrain's height below you. The height where you appeared can match too, so
+                // the known distance wins, then the later one.
+                var usual = position[0] + _builtIn["Render.TerrainHeight"] - _builtIn["Render.CurrentWorldPosition"];
+                var at = new System.Numerics.Vector2(Float(render + position[0]), Float(render + position[0] + 4)) / Poe2.WorldToGridRatio;
+                if (terrain.Heights?.At(at) is { } ground)
+                    Set("Render.TerrainHeight", Scan(position[0] + 0x10, position[0] + 0xC0, 4, o => Math.Abs(Float(render + o) - ground) < 8f)
+                            .OrderByDescending(o => o == usual).ThenByDescending(o => o),
+                        "ground height below you", certain: Math.Abs(ground) > 8f);
             }
         }
 
@@ -263,11 +268,11 @@ internal sealed class OffsetFinderEngine(ProcessHandle process, MemoryReader rea
             var shift = DefaultShiftOffsets(map);
             Set("MapUiElement.DefaultShift", shift, "map default shift (0, -20)");
             Set("MapUiElement.Shift", [shift[0] - 8], "pair right before the default shift", shift.Count == 1);
-            // Target and current zoom sit side by side and are equal while the map is not being zoomed.
-            // At zoom 1.0 a neighbour matches too, so the known distance wins when it fits.
+            // Two zooms, each stored twice in a row; the second one is what the game draws the map with.
+            // The known distance wins when it fits.
             var usual = shift[0] + _builtIn["MapUiElement.Zoom"] - _builtIn["MapUiElement.DefaultShift"];
-            Set("MapUiElement.Zoom", Scan(shift[0] + 0x20, shift[0] + 0x60, 4, o => Float(map + o) is >= 0.2f and <= 3f && Float(map + o) == Float(map + o - 4))
-                .OrderByDescending(o => o == usual), "map zoom, stored twice in a row", certain: false);
+            Set("MapUiElement.Zoom", Scan(shift[0] + 0x20, shift[0] + 0x60, 4, o => Float(map + o) is >= 0.2f and <= 3f && Float(map + o) == Float(map + o + 4))
+                .OrderByDescending(o => o == usual).ThenByDescending(o => o), "map zoom, stored twice in a row", certain: false);
             FindElementFields(manager);
             return manager;
         }

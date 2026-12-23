@@ -46,4 +46,38 @@ public sealed class RouteTrackerTests
 
         Assert.True(tracker.ShouldReplan(new NumVec2(25, 20), new NumVec2(40, 0)));
     }
+
+    [Fact]
+    public void Line_StaysVisibleWhileANewRouteIsWorkedOut()
+    {
+        var tracker = new RouteTracker();
+        tracker.ApplyResult([(0, 0), (40, 0)], new NumVec2(40, 0));
+
+        tracker.MarkReplanRequested();
+
+        Assert.True(tracker.ReplanInFlight);
+        Assert.True(NavigationPathBuilder.HasDrawablePath(tracker.CurrentPoints, null, tracker.Status));
+    }
+
+    [Fact]
+    public void ShouldReplan_FollowsThePlayerWithoutWaiting()
+    {
+        var tracker = new RouteTracker();
+        tracker.ApplyResult([(0, 0), (40, 0)], new NumVec2(40, 0));
+
+        Assert.False(tracker.ShouldReplan(new NumVec2(1, 0), new NumVec2(40, 0)));
+        Assert.True(tracker.ShouldReplan(new NumVec2(3, 0), new NumVec2(40, 0)));
+        Assert.True(tracker.ShouldReplan(new NumVec2(0, 0), new NumVec2(43, 0)));
+    }
+
+    [Fact]
+    public void ShouldReplan_WaitsAfterAFailure()
+    {
+        var tracker = new RouteTracker();
+        tracker.ApplyResult([], new NumVec2(40, 0));
+
+        Assert.False(tracker.ShouldReplan(new NumVec2(20, 0), new NumVec2(40, 0)));
+        ClearReplanCooldown(tracker);
+        Assert.True(tracker.ShouldReplan(new NumVec2(20, 0), new NumVec2(40, 0)));
+    }
 }

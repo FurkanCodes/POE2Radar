@@ -15,7 +15,6 @@ public sealed class WaystoneAlchemyTests
         Assert.Equal(0, settings.TargetType);
         Assert.Equal(2, settings.DesiredTabletExplicitMods);
         Assert.False(settings.AutoModeAcknowledged);
-        Assert.False(settings.TabletAlchemyUnlocked);
         Assert.Equal(0, settings.RunHotkey);
     }
 

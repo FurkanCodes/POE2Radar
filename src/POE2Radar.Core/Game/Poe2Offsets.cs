@@ -186,7 +186,7 @@ public static class Poe2
     /// <summary>Render component.</summary>
     public static class Render
     {
-        public static int TerrainHeight        = 0x154; // ✓ float; ground Z (2026-12-23: was 0x130; props at different Z share one ground value)
+        public static int TerrainHeight        = 0x1B0; // ✓ float; live ground Z, also while walking (0x150 is only the height where the object appeared)
         public static int CurrentWorldPosition = 0x138; // ✓ Vector3 (X,Y,Z); grid = XY / WorldToGridRatio
         public const int ModelBounds          = 0x144; // candidate (3 floats right after world pos)
     }
@@ -216,6 +216,14 @@ public static class Poe2
     {
         public const int CompletedState = 0x10; // ✓ int — 0 = active/shown, non-zero = completed/faded
         public const int IconRow         = 0x20; // -> row; *(row) -> UTF-16 icon id
+    }
+
+    /// <summary>Animated component: which model an object shows. The only thing that tells decorations apart.</summary>
+    public static class Animated
+    {
+        public const int Model     = 0x440; // ✓ -> loaded model
+        public const int ModelFile = 0x18;  // ✓ model -> file record
+        public const int FileName  = 0x08;  // ✓ file record -> StdWString path (.ao)
     }
 
     public static class TriggerableBlockage
@@ -325,6 +333,7 @@ public static class Poe2
         public const int GridLayer3        = 0x100; // ✓ StdVector (extra PoE2 layer)
         public const int GridLayer4        = 0x118; // ✓ StdVector (extra PoE2 layer)
         public const int BytesPerRow       = 0x130; // ✓ int (621 live) — cellsPerRow = ×2
+        public const int TileHeightMultiplier = 0x134; // ✓ short; scales TileStructure.TileHeight
         public const int TileGridCells     = 23;    // tile = 23×23 grid cells
     }
 
@@ -332,10 +341,10 @@ public static class Poe2
     public const int TileStructureSize = 0x38;
     public static class TileStructure
     {
-        public const int SubTileDetailsPtr = 0x00; // pointer
+        public const int SubTileDetailsPtr = 0x00; // ✓ → StdVector of packed heights (see TerrainHeights)
         public const int TgtFilePtr        = 0x08; // ✓ → TgtFileStruct
-        public const int TileHeight        = 0x30; // short
-        public const int RotationSelector  = 0x36; // byte
+        public const int TileHeight        = 0x30; // ✓ short
+        public const int RotationSelector  = 0x36; // ✓ byte 0–7
     }
 
     public static class TgtFileStruct
@@ -360,13 +369,13 @@ public static class Poe2
     /// <summary>
     /// MapUiElement (large map + minimap share this class/vtable). ✓ validated live: exactly two
     /// elements carry DefaultShift=(0,-20) with Zoom=0.5. Struct shape matches GH2 (shifted +0x70):
-    /// Shift→DefaultShift = 8, DefaultShift→Zoom = 0x38.
+    /// Shift→DefaultShift = 8, DefaultShift→Zoom = 0x3C.
     /// </summary>
     public static class MapUiElement
     {
         public static int Shift        = 0x350; // ✓ StdTuple2D<float> (2026-09-04 drift: was 0x368)
         public static int DefaultShift = 0x358; // ✓ StdTuple2D<float> (0,-20; 2026-09-04: was 0x370)
-        public static int Zoom         = 0x390; // ✓ float (0.5 live; 2026-09-04: was 0x3A8)
+        public static int Zoom         = 0x394; // ✓ float; the zoom the game draws with (2026-12-23, checked against a screenshot). 0x390 is a different zoom: using it drew the map 9% too large
     }
 
     /// <summary>StateMachine component — drives stateful devices (runeshape monoliths).</summary>

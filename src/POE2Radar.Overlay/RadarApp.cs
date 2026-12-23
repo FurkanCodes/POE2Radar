@@ -172,9 +172,9 @@ public sealed partial class RadarApp : IDisposable
     // change the selection is cleared, then the persistent auto-nav patterns re-select matching
     // targets in the new zone.
     private const int MaxSelectedTargets = 8;
-    // Background A* replanner (single reused PathPlanner on a worker thread) + one RouteTracker per
+    // Background route planner (single reused PathPlanner on a worker thread) + one RouteTracker per
     // selected id. The tick thread does only CHEAP per-tick maintenance (cursor advance) and rebuilds
-    // _selectedPaths from the trackers; the worker owns all A*. See BackgroundReplanner / RouteTracker.
+    // _selectedPaths from the trackers; the worker does all planning. See BackgroundReplanner / RouteTracker.
     private readonly ConcurrentQueue<Action> _commandQueue = new();
     private readonly BackgroundReplanner _replanner = new();
     private readonly Dictionary<string, RouteTracker> _trackers = new(); // one per selected id; OWNED by the tick thread
@@ -558,6 +558,16 @@ public sealed partial class RadarApp : IDisposable
             _settings.Save();
             Console.WriteLine("Rare chests: triangle icon, yellow Rare label; normal/magic chests hidden.");
         }
+        if (_settings.RadarLookVersion < RadarLook.Version)
+        {
+            var rules = _displayRules.All.ToList();
+            var added = EndgameMechanicCatalog.AddSuppliesRule(rules);
+            if (RadarLook.Apply(rules) || added) _displayRules.Replace(rules);
+            RadarLook.Apply(_settings);
+            _settings.RadarLookVersion = RadarLook.Version;
+            _settings.Save();
+            Console.WriteLine("Radar look updated: the game's own icons for each kind. Your own icons and colors were kept.");
+        }
         LogMissingHpBarTextures();
         _displayRulesGen = _ruleEngine.Generation;
         // User-editable overlay on the baked curated landmark table (the "Landmarks" tab). Inject its
@@ -691,6 +701,8 @@ public sealed partial class RadarApp : IDisposable
                 ? StealthIdentity.WindowTitle
                 : $"{StealthIdentity.WindowTitle}{generation}");
         overlay.SetExternalSettingsAction(OpenClassicSettings);
+        var cameraReader = new MemoryReader(_process);   // drawn on its own thread
+        overlay.ReadCamera = () => Poe2Live.ReadCamera(cameraReader, _inGameStateForApi);
         return overlay;
     }
 
@@ -1043,7 +1055,6 @@ public sealed partial class RadarApp : IDisposable
             AreaCode: snap.AreaCode,
             CharLevel: snap.CharLevel,
             CameraMatrix: live.CameraMatrix,
-            HideJunk: _settings.HideJunk,
             ImportantOnly: _settings.ImportantOnly,
             GlobalIconScale: _settings.GlobalIconScale,
             ShowPathWorld: _settings.ShowPathWorld,
@@ -1251,7 +1262,7 @@ public sealed partial class RadarApp : IDisposable
                 player.X * POE2Radar.Core.Pathfinding.GridConstants.GridToWorld,
                 player.Y * POE2Radar.Core.Pathfinding.GridConstants.GridToWorld,
                 0f);
-        var playerTerrainHeight = _live.PlayerTerrainHeight(localPlayer);
+        var playerTerrainHeight = _live.PlayerTerrainHeight(localPlayer) ?? Poe2Live.GroundHeight(_worldTerrain, player);
 
         if (_atlasOpen && (!_atlas.IsAtlasOpen(inGameState) || !_atlas.IsCanvasLive()))
             CloseAtlasSession();
@@ -1303,7 +1314,7 @@ public sealed partial class RadarApp : IDisposable
             return live;
 
         var player = _live.PlayerGrid(live.LocalPlayer) ?? live.PlayerGrid;
-        var playerTerrainHeight = _live.PlayerTerrainHeight(live.LocalPlayer);
+        var playerTerrainHeight = _live.PlayerTerrainHeight(live.LocalPlayer) ?? Poe2Live.GroundHeight(_worldTerrain, player);
         var maps = live.Maps;
 
         if (drawActive && !atlasOpen)
@@ -1912,6 +1923,7 @@ public sealed partial class RadarApp : IDisposable
             if (!seen.Add(id)) continue;
             var autoPath = _displayRules.ResolveTile(lm.Path, requireMatch: false)?.Navigable ?? false;
             var radius = LandmarkGoalSearchRadius(lm.TileCount);
+            _pathContents[id] = PathContent.Of(LandmarkLabel(lm));
             targets.Add(new NavTarget(
                 id,
                 LandmarkLabel(lm),
@@ -1927,6 +1939,11 @@ public sealed partial class RadarApp : IDisposable
         // (b) Entity targets — id "e:<entityId>", nearest-first. An entity qualifies only when its
         // resolved display rule says so (visible + navigable); this is what lets the Entities-tab
         // Nav/Hide toggles (and the web dashboard) actually include/exclude a type from auto-path.
+        // An encounter can be several objects on one spot. Only the one with the map icon says it is finished, and
+        // that one is out of memory when the player is far away, so remember the spot.
+        if (_finishedSpotsArea != _areaHash) { _finishedSpots.Clear(); _finishedSpotsArea = _areaHash; }
+        foreach (var e in _entities)
+            if (e.IconComplete && !IsFinishedSpot(e.Grid)) _finishedSpots.Add(e.Grid);
         var pois = _entities
             .Where(e => e.IsAlive)
             .Select(e => (e, rule: _ruleEngine.Resolve(e, _areaCode, _settings.ImportantOnly, _entities)))
@@ -1936,6 +1953,7 @@ public sealed partial class RadarApp : IDisposable
         {
             var id = "e:" + e.Id;
             if (!seen.Add(id)) continue;
+            _pathContents[id] = PathContent.Of(rule!);
             targets.Add(new NavTarget(
                 id,
                 EntityLabel(e, rule),
@@ -1945,7 +1963,8 @@ public sealed partial class RadarApp : IDisposable
                 AutoPath: true,
                 TileCount: 1,
                 GoalSearchRadius: 24,
-                RouteAnchors: Array.Empty<PathCell>()));
+                RouteAnchors: Array.Empty<PathCell>(),
+                Done: IsFinishedSpot(e.Grid)));
         }
 
         // (c) Server-authoritative minimap icons — id "s:<gridKey>". Qualify when their rule is
@@ -1958,6 +1977,7 @@ public sealed partial class RadarApp : IDisposable
             var e = ToEntityDot(icon);
             var rule = _ruleEngine.Resolve(e, _areaCode, _settings.ImportantOnly, _entities);
             if (rule is not { Hide: false, Navigable: true }) continue;
+            _pathContents[id] = PathContent.Of(rule);
             targets.Add(new NavTarget(
                 id,
                 icon.Name,
@@ -1980,6 +2000,22 @@ public sealed partial class RadarApp : IDisposable
                     return true;
             return false;
         }
+    }
+
+    // Target id → content, for its color. Kept while a target is out of sight; cleared per area.
+    private readonly ConcurrentDictionary<string, string> _pathContents = new();
+
+    private string PathColorFor(string id, string label)
+        => PathContent.Color(_settings.PathColors, _pathContents.TryGetValue(id, out var content) ? content : PathContent.Of(label));
+
+    private readonly List<NumVec2> _finishedSpots = new();
+    private uint _finishedSpotsArea;
+
+    private bool IsFinishedSpot(NumVec2 grid)
+    {
+        foreach (var spot in _finishedSpots)
+            if (NumVec2.DistanceSquared(spot, grid) <= 8f * 8f) return true;
+        return false;
     }
 
     private static int LandmarkGoalSearchRadius(int tileCount)
@@ -2058,13 +2094,16 @@ public sealed partial class RadarApp : IDisposable
     /// RESTORE the selection we previously had for the zone we're entering (so a town round-trip keeps
     /// your pathing) or — on a first visit — seed it from the persistent auto-nav patterns. Trackers are
     /// NOT touched here — the per-tick reconciliation (ReconcileTrackers) syncs them to _selectedIds.</summary>
-    private void OnAreaChanged(NumVec2 player)
+    private void OnAreaChanged()
     {
         int count; bool restored;
+        _pathContents.Clear();
         lock (_navLock)
         {
             // Save what was selected in the zone we're leaving, keyed by ITS instance hash.
-            if (_selectionAreaHash != 0) RememberZoneSelection(_selectionAreaHash, _selectedIds);
+            // Automatic paths are picked again on return; kept here they would turn into manual ones.
+            if (_selectionAreaHash != 0)
+                RememberZoneSelection(_selectionAreaHash, _selectedIds.Where(id => !_autoSelectedIds.Contains(id)).ToList());
 
             _selectedIds.Clear();
             _autoSelectedIds.Clear();
@@ -2083,22 +2122,7 @@ public sealed partial class RadarApp : IDisposable
                     if (!_selectedIds.Contains(id)) _selectedIds.Add(id);
                 }
             }
-            else if (_settings.AutoPathNavigable)
-            {
-                // First visit to this instance with auto-path on: seed the nearest navigation targets so
-                // routes appear immediately (the per-tick AutoSelectNavigable keeps them reconciled after).
-                foreach (var id in _navTargets
-                             .OrderBy(t => NumVec2.DistanceSquared(t.Grid, player))
-                             .Select(t => t.Id))
-                {
-                    if (_selectedIds.Count >= MaxSelectedTargets) break;
-                    if (!_selectedIds.Contains(id))
-                    {
-                        _selectedIds.Add(id);
-                        _autoSelectedIds.Add(id);
-                    }
-                }
-            }
+            // First visit: AutoSelectNavigable runs right after this and fills in the automatic paths.
             count = _selectedIds.Count;
         }
         _renderPaths.Clear();
@@ -2107,12 +2131,9 @@ public sealed partial class RadarApp : IDisposable
             Console.WriteLine($"\nNav: {(restored ? "restored" : "auto-selected")} {count} target(s) on zone change.");
     }
 
-    /// <summary>When <see cref="RadarSettings.AutoPathNavigable"/> is on, keep the selection filled with
-    /// the NEAREST navigation targets (up to the cap). The candidate set is every nav target — which by
-    /// construction is already the "navigation-worthy" set: game POIs, tile landmarks/transitions, unique
-    /// monsters, and any entity type a display rule flags Auto-path (which is what lets those extra types
-    /// enter <see cref="BuildNavTargets"/> at all). Manual selections (F6/legend/API) are preserved; ids
-    /// the user removed stay out until they leave and re-enter the navigable set.</summary>
+    /// <summary>When <see cref="RadarSettings.AutoPathNavigable"/> is on, keep paths to the nearest navigation
+    /// targets (<see cref="RadarSettings.AutoPathCount"/> of them). Targets picked by hand are kept and come on
+    /// top. A target the player reached or removed gets no automatic path again in this area.</summary>
     private void AutoSelectNavigable(NumVec2 player)
     {
         if (!_settings.AutoPathNavigable)
@@ -2123,44 +2144,55 @@ public sealed partial class RadarApp : IDisposable
             return;
         }
 
-        var candidates = _navTargets
-            .OrderBy(t => NumVec2.DistanceSquared(t.Grid, player))
+        lock (_navLock)
+        {
+            var skip = AutoSkipForArea();
+            foreach (var t in _navTargets)
+                if (_autoSelectedIds.Contains(t.Id) && HasReached(t, player)) skip.Add(t.Id);
+
+            var manual = _selectedIds.Where(id => !_autoSelectedIds.Contains(id)).ToHashSet();
+            var count = Math.Min(Math.Clamp(_settings.AutoPathCount, 1, MaxSelectedTargets), MaxSelectedTargets - manual.Count);
+            var desired = ChooseAutomaticTargets(_navTargets, player, id => skip.Contains(id) || manual.Contains(id), count);
+
+            foreach (var id in _autoSelectedIds.Where(id => !desired.Contains(id)).ToList())
+            {
+                _selectedIds.Remove(id);
+                _autoSelectedIds.Remove(id);
+            }
+            foreach (var id in desired)
+                if (_autoSelectedIds.Add(id)) _selectedIds.Add(id);
+        }
+    }
+
+    /// <summary>Supplies go first, then what a display rule marks for paths, then other landmarks; nearest first in each.</summary>
+    internal static List<string> ChooseAutomaticTargets(
+        IEnumerable<NavTarget> targets, NumVec2 player, Func<string, bool> skip, int count)
+        => targets
+            .Where(t => !t.Done && !skip(t.Id) && !HasReached(t, player))
+            .OrderByDescending(t => t.AutoPath && SuppliesFinder.IsChest(t.MatchKey))
+            .ThenByDescending(t => t.AutoPath)
+            .ThenBy(t => NumVec2.DistanceSquared(t.Grid, player))
+            .Take(Math.Max(0, count))
             .Select(t => t.Id)
             .ToList();
 
-        lock (_navLock)
-        {
-            var manual = new HashSet<string>(_selectedIds.Where(id => !_autoSelectedIds.Contains(id)));
-            var desiredAuto = new List<string>();
-            foreach (var id in candidates)
-            {
-                if (manual.Contains(id)) continue;
-                if (manual.Count + desiredAuto.Count >= MaxSelectedTargets) break;
-                desiredAuto.Add(id);
-            }
+    /// <summary>A landmark is an area whose center is often not walkable, so being near it is enough. Supplies
+    /// keep their path until they are opened: guards or a detour can take the player away from a closed chest.</summary>
+    internal static bool HasReached(NavTarget t, NumVec2 player)
+    {
+        if (SuppliesFinder.IsChest(t.MatchKey)) return false;
+        var radius = t.Id.StartsWith("t:", StringComparison.Ordinal) ? Math.Min(t.GoalSearchRadius, 40) : 12;
+        return NumVec2.DistanceSquared(t.Grid, player) <= radius * radius;
+    }
 
-            var desiredAutoSet = new HashSet<string>(desiredAuto);
-            foreach (var id in _autoSelectedIds.ToList())
-            {
-                if (!desiredAutoSet.Contains(id))
-                {
-                    _selectedIds.Remove(id);
-                    _autoSelectedIds.Remove(id);
-                }
-            }
+    // Area hash → targets that must not get an automatic path. Guarded by _navLock.
+    private readonly Dictionary<uint, HashSet<string>> _autoSkip = new();
 
-            foreach (var id in desiredAuto)
-            {
-                if (_selectedIds.Contains(id))
-                {
-                    if (!manual.Contains(id)) _autoSelectedIds.Add(id);
-                    continue;
-                }
-                if (_selectedIds.Count >= MaxSelectedTargets) break;
-                _selectedIds.Add(id);
-                _autoSelectedIds.Add(id);
-            }
-        }
+    private HashSet<string> AutoSkipForArea()
+    {
+        if (_autoSkip.TryGetValue(_selectionAreaHash, out var skip)) return skip;
+        if (_autoSkip.Count >= MaxRememberedZones) _autoSkip.Remove(_autoSkip.Keys.First());
+        return _autoSkip[_selectionAreaHash] = new HashSet<string>();
     }
 
     internal static void StopAutomaticTargetDiscovery(ISet<string> automaticallySelectedIds)
@@ -2229,6 +2261,8 @@ public sealed partial class RadarApp : IDisposable
         lock (_navLock)
         {
             wasEmpty = _selectedIds.Count == 0;
+            // Otherwise auto-path would fill the map again right away. Targets found later still get a path.
+            AutoSkipForArea().UnionWith(_navTargets.Select(t => t.Id));
             _selectedIds.Clear();
             _autoSelectedIds.Clear();
             _selectionCapWarned = false;
@@ -2289,6 +2323,7 @@ public sealed partial class RadarApp : IDisposable
             if (_selectedIds.Remove(id))
             {
                 _autoSelectedIds.Remove(id);
+                AutoSkipForArea().Add(id);
                 _selectionCapWarned = false;
                 changed = true;
             }
@@ -2547,7 +2582,8 @@ public sealed partial class RadarApp : IDisposable
             var pathDist = TryGetPathDistance(t.Id, out var pd) ? pd : -1f;
             var routeStatus = slot >= 0 ? GetRouteStatus(t.Id) : RoutePlanStatus.Unplanned;
             var status = slot >= 0 && !HasSelectedPath(t.Id) ? NavTargetStatus.NoPath : NavTargetStatus.Live;
-            legend.Add(new LegendEntry(t, slot, slot >= 0, status, dist, pathDist, routeStatus, GetRouteFailure(t.Id)));
+            legend.Add(new LegendEntry(t, slot, slot >= 0, status, dist, pathDist, routeStatus, GetRouteFailure(t.Id),
+                slot >= 0 ? PathColorFor(t.Id, t.Name) : ""));
             seen.Add(t.Id);
         }
 
@@ -2578,7 +2614,8 @@ public sealed partial class RadarApp : IDisposable
                     NumVec2.Distance(info.Grid, player),
                     pathDist,
                     GetRouteStatus(id),
-                    GetRouteFailure(id)));
+                    GetRouteFailure(id),
+                    PathColorFor(id, info.Label)));
             }
             else
             {
@@ -2590,7 +2627,8 @@ public sealed partial class RadarApp : IDisposable
                     NavTargetStatus.NoPath,
                     -1f,
                     RouteStatus: RoutePlanStatus.TargetUnavailable,
-                    RouteFailureReason: "target unavailable"));
+                    RouteFailureReason: "target unavailable",
+                    Color: PathColorFor(id, id)));
             }
         }
         return legend;
@@ -2723,7 +2761,6 @@ public sealed partial class RadarApp : IDisposable
             biomes = AtlasCatalog.Shared.Biomes.Select(b => new { id = b.Id, name = b.Name, color = b.Color, show = b.Show }),
             contentCatalog = AtlasCatalog.Shared.Content.Select(c => new { key = c.Key, label = c.Label, abbrev = c.Abbrev, isFlag = c.IsFlag, description = c.Description }),
             mapContentCatalog = AtlasCatalog.Shared.MapContents.Select(c => new { name = c.Name, icon = c.IconBasename, description = c.Description }),
-            mapGroups = _settings.AtlasMapGroups,
             routeGroups = _settings.AtlasRouteGroups,
             islandRumours = _atlasIslandManifestsPublish.Select(manifest => new
             {

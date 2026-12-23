@@ -77,7 +77,7 @@ public sealed partial class RadarApp
         if (!_atlasOpen)
         {
             _worldTerrain ??= _worldLive.Terrain(areaInstance);
-            var (entityDots, awakeCount, sleepingCount) = _worldLive.Entities(areaInstance);
+            var (entityDots, awakeCount, sleepingCount) = _worldLive.Entities(areaInstance, _worldTerrain);
             rawEntities = localPlayer == 0
                 ? entityDots.ToArray()
                 : entityDots.Where(e => e.Address != localPlayer).ToArray();
@@ -156,7 +156,7 @@ public sealed partial class RadarApp
             if (areaInstance != _navTargetsArea)
             {
                 _navTargetsArea = areaInstance;
-                OnAreaChanged(player);
+                OnAreaChanged();
             }
 
             AutoSelectNavigable(player);
@@ -280,10 +280,16 @@ public sealed partial class RadarApp
         {
             if (string.Equals(r.TargetId, _campaignRouteTargetId, StringComparison.Ordinal))
             {
-                _campaignRouteTracker.ApplyResult(r, player);
+                if (ReferenceEquals(r.Terrain, _worldTerrain)) _campaignRouteTracker.ApplyResult(r, player);
+                else _campaignRouteTracker.DiscardReplan();
                 continue;
             }
             if (!_trackers.TryGetValue(r.TargetId, out var tracker)) continue;
+            if (!ReferenceEquals(r.Terrain, _worldTerrain))
+            {
+                tracker.DiscardReplan(); // planned on the map the player just left
+                continue;
+            }
             tracker.ApplyResult(r, player);
             if (_settings.ShowPerfStats)
             {
@@ -313,13 +319,9 @@ public sealed partial class RadarApp
 
             _campaignRouteTracker.Maintain(player);
             var current = _campaignRouteTracker.CurrentPoints;
-            var full = _campaignRouteTracker.Status == RoutePlanStatus.Planned
-                ? _campaignRouteTracker.AllWaypoints.ToArray()
-                : Array.Empty<(int, int)>();
             _campaignPath = new CampaignPathView(
                 _campaignRouteTargetId["campaign:".Length..],
                 current.ToArray(),
-                full,
                 _campaignRouteTracker.ResolvedGoal,
                 _campaignRouteTracker.Status,
                 _campaignRouteTracker.FailureReason);
@@ -359,9 +361,6 @@ public sealed partial class RadarApp
                 if (!_trackers.TryGetValue(id, out var tracker)) continue;
                 tracker.Maintain(player);
                 var pts = tracker.CurrentPoints;
-                var fullPts = tracker.Status == RoutePlanStatus.Planned
-                    ? tracker.AllWaypoints.ToArray()
-                    : Array.Empty<(int, int)>();
                 (int x, int y)? liveGoal = null;
                 if (tracker.Status == RoutePlanStatus.Planned && tracker.ResolvedGoal is { } resolved)
                 {
@@ -379,24 +378,24 @@ public sealed partial class RadarApp
                     var dist = NumVec2.Distance(info.Grid, player);
                     _renderPaths.Add(new SelectedPath(slot, id, info.Label, info.IsEntity, info.Status, dist, pathDist,
                         drawable ? pts.ToArray() : Array.Empty<(int, int)>(),
-                        drawable ? fullPts : Array.Empty<(int, int)>(),
                         drawable ? liveGoal : null,
                         tracker.Status,
                         tracker.ResolvedGoal,
                         tracker.FailureReason,
-                        tracker.LastPlanMilliseconds));
+                        tracker.LastPlanMilliseconds,
+                        PathColorFor(id, info.Label)));
                 }
                 else
                 {
                     _renderPaths.Add(new SelectedPath(slot, id, id, id.StartsWith("e:", StringComparison.Ordinal),
                         NavTargetStatus.NoPath, -1f, pathDist,
                         Array.Empty<(int, int)>(),
-                        Array.Empty<(int, int)>(),
                         null,
                         RoutePlanStatus.TargetUnavailable,
                         null,
                         "target unavailable",
-                        tracker.LastPlanMilliseconds));
+                        tracker.LastPlanMilliseconds,
+                        PathColorFor(id, id)));
                 }
             }
         }
@@ -438,6 +437,7 @@ public sealed partial class RadarApp
                 (sprite, shape, size, color, opacity) = EntityDrawStyleFor(e, _settings.Styles);
                 label = EntityDisplayHelper.FormatEntityLabel(e, rule, entities, areaCode);
             }
+            if (_settings.UseGameIcons && RadarLook.GameIconFor(e.GameIcon, rule) is { } own) (sprite, color) = own;
             items.Add(new MapEntityRenderItem(
                 "e:" + e.Id,
                 e.Grid,
@@ -472,6 +472,7 @@ public sealed partial class RadarApp
             if (IsNearExistingTarget(icon.Grid, entities, landmarks)) continue;
 
             var (sprite, shape, size, color, opacity) = (rule.Sprite, rule.Shape, rule.Size, rule.Color, rule.Opacity);
+            if (_settings.UseGameIcons && RadarLook.GameIconFor(icon.Name, rule) is { } own) (sprite, color) = own;
 
             var label = rule is { Name: var rn } && ChestDisplayPolicy.IsPlainChestRule(rn)
                 ? ""
@@ -479,7 +480,7 @@ public sealed partial class RadarApp
             items.Add(new MapEntityRenderItem(
                 "s:" + icon.Key,
                 icon.Grid,
-                0f,
+                Poe2Live.GroundHeight(_worldTerrain, icon.Grid),
                 size,
                 PackColor(color, opacity),
                 sprite?.Clone(),
@@ -536,6 +537,7 @@ public sealed partial class RadarApp
             items.Add(new MapLandmarkRenderItem(
                 "t:" + lm.Key,
                 lm.Center,
+                Poe2Live.GroundHeight(_worldTerrain, lm.Center),
                 tr?.Size ?? _settings.Styles.Landmark.Size,
                 PackColor(color, opacity),
                 (tr?.Sprite ?? _settings.Styles.Landmark.Sprite)?.Clone(),

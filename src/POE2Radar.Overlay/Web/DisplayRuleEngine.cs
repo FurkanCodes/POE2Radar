@@ -129,6 +129,8 @@ public sealed class DisplayRuleEngine
         if (state is { Hide: true, Chest: "Opened" }
             && StrongboxHidePolicy.ShouldKeepOpenedVisible(e.Metadata, e.Category))
             return null;
+        // Supplies are plain normal chests to the game. "Hide normal chests" is about loot chests.
+        if (state is { Hide: true, Chest: not "Opened" } && SuppliesFinder.IsChest(e.Metadata)) return null;
         return state;
     }
 

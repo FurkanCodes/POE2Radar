@@ -263,7 +263,7 @@ public sealed class ApiServer : IDisposable
                     {
                         id = e.Id, addr = $"0x{e.Address:X}", category = e.Category.ToString(), metadata = e.Metadata,
                         name = EntityNameResolver.Shared.ResolveOrShorten(e.Metadata),
-                        poi = e.Poi, iconComplete = e.IconComplete, opened = e.Opened, reaction = e.Reaction, friendly = e.IsFriendly, rarity = e.Rarity.ToString(),
+                        poi = e.Poi, gameIcon = e.GameIcon, iconComplete = e.IconComplete, opened = e.Opened, reaction = e.Reaction, friendly = e.IsFriendly, rarity = e.Rarity.ToString(),
                         itemArt = e.ItemArt, itemName = e.ItemName, itemIdentified = e.ItemIdentified,
                         x = e.Grid.X, y = e.Grid.Y, hpCur = e.HpCur, hpMax = e.HpMax,
                         alive = e.HpMax <= 0 || e.HpCur > 0,
@@ -612,13 +612,15 @@ public sealed class ApiServer : IDisposable
     /// </summary>
     private object ReadSettings() => new
     {
-        hideJunk = _settings.HideJunk,
         showPath = _settings.ShowPath,
         showPathWorld = _settings.ShowPathWorld,
         showGroundWaypoints = _settings.ShowGroundWaypoints,
         showPathMap = _settings.ShowPathMap,
         showPathMinimap = _settings.ShowPathMinimap,
         autoPathNavigable = _settings.AutoPathNavigable,
+        autoPathCount = _settings.AutoPathCount,
+        pathContents = PathContent.List(_displayRules.All, _settings.PathColors),
+        useGameIcons = _settings.UseGameIcons,
         importantOnly = _settings.ImportantOnly,
         entityDrawRadiusGrid = _settings.EntityDrawRadiusGrid,
         globalIconScale = _settings.GlobalIconScale,
@@ -649,7 +651,6 @@ public sealed class ApiServer : IDisposable
         atlasShowNames = _settings.AtlasShowNames,
         atlasRevealFog = _settings.AtlasRevealFog,
         atlasOffScreenArrows = _settings.AtlasOffScreenArrows,
-        atlasShowRoute = _settings.AtlasShowRoute,
         atlasUseCurrentStart = _settings.AtlasUseCurrentStart,
         atlasIconScale = _settings.AtlasIconScale,
         atlasLabelScale = _settings.AtlasLabelScale,
@@ -677,7 +678,6 @@ public sealed class ApiServer : IDisposable
         atlasManualRouteColor = _settings.AtlasManualRouteColor,
         atlasSearchRouteColor = _settings.AtlasSearchRouteColor,
         atlasRouteOpacity = _settings.AtlasRouteOpacity,
-        atlasSearchRange = _settings.AtlasSearchRange,
         atlasLabelOffsetX = _settings.AtlasLabelOffsetX,
         atlasLabelOffsetY = _settings.AtlasLabelOffsetY,
         atlasAnchorNudgeY = _settings.AtlasAnchorNudgeY,
@@ -687,14 +687,9 @@ public sealed class ApiServer : IDisposable
         atlasBiomeBorderThickness = _settings.AtlasBiomeBorderThickness,
         atlasShowNodeSprites = _settings.AtlasShowNodeSprites,
         atlasDrawLinesSearchQuery = _settings.AtlasDrawLinesSearchQuery,
-        atlasDrawLinesToUniqueMaps = _settings.AtlasDrawLinesToUniqueMaps,
-        atlasPathToLineageMaps = _settings.AtlasPathToLineageMaps,
-        atlasPathToArbiterMaps = _settings.AtlasPathToArbiterMaps,
         atlasShowContentIcons = _settings.AtlasShowContentIcons,
         atlasContentIconSize = _settings.AtlasContentIconSize,
         atlasUseUniversalFont = _settings.AtlasUseUniversalFont,
-        atlasContentGroups = _settings.AtlasContentGroups,
-        atlasMapGroups = _settings.AtlasMapGroups,
         atlasRouteGroups = _settings.AtlasRouteGroups,
         hideEntityHotkey = _settings.HideEntityHotkey,
         trackEntityHotkey = _settings.TrackEntityHotkey,
@@ -745,7 +740,6 @@ public sealed class ApiServer : IDisposable
         {
             switch (p.Name)
             {
-                case "hideJunk" when TryBool(p.Value, out var b): _settings.HideJunk = b; applied.Add(p.Name); break;
                 case "showPath" when TryBool(p.Value, out var b):
                     _settings.SetAllPathLayers(b);
                     applied.Add(p.Name);
@@ -758,6 +752,8 @@ public sealed class ApiServer : IDisposable
                 case "showGroundWaypoints" when TryBool(p.Value, out var b): _settings.ShowGroundWaypoints = b; applied.Add(p.Name); break;
                 case "showPathMap" when TryBool(p.Value, out var b): _settings.ShowPathMap = b; applied.Add(p.Name); break;
             case "showPathMinimap" when TryBool(p.Value, out var b): _settings.ShowPathMinimap = b; applied.Add(p.Name); break;
+            case "autoPathCount" when TryInt(p.Value, out var pc): _settings.AutoPathCount = Math.Clamp(pc, 1, 8); applied.Add(p.Name); break;
+            case "useGameIcons" when TryBool(p.Value, out var b): _settings.UseGameIcons = b; applied.Add(p.Name); break;
             case "autoPathNavigable" when TryBool(p.Value, out var b):
                     _settings.AutoPathNavigable = b;
                     applied.Add(p.Name);
@@ -806,7 +802,6 @@ public sealed class ApiServer : IDisposable
                 case "atlasShowNames" when TryBool(p.Value, out var b): _settings.AtlasShowNames = b; applied.Add(p.Name); break;
                 case "atlasRevealFog" when TryBool(p.Value, out var b): _settings.AtlasRevealFog = b; applied.Add(p.Name); break;
                 case "atlasOffScreenArrows" when TryBool(p.Value, out var b): _settings.AtlasOffScreenArrows = b; applied.Add(p.Name); break;
-                case "atlasShowRoute" when TryBool(p.Value, out var b): _settings.AtlasShowRoute = b; applied.Add(p.Name); break;
                 case "atlasUseCurrentStart" when TryBool(p.Value, out var b): _settings.AtlasUseCurrentStart = b; applied.Add(p.Name); break;
                 case "atlasLanguage" when p.Value.ValueKind == JsonValueKind.String:
                     _settings.AtlasLanguage = p.Value.GetString() ?? "english"; applied.Add(p.Name); break;
@@ -851,8 +846,6 @@ public sealed class ApiServer : IDisposable
                         applied.Add(p.Name);
                     }
                     break;
-                case "atlasSearchRange" when TryFloat(p.Value, out var asr):
-                    _settings.AtlasSearchRange = Math.Clamp(asr, 1f, 10f); applied.Add(p.Name); break;
                 case "atlasLabelOffsetX" when TryFloat(p.Value, out var alox):
                     _settings.AtlasLabelOffsetX = Math.Clamp(alox, -80f, 80f); applied.Add(p.Name); break;
                 case "atlasLabelOffsetY" when TryFloat(p.Value, out var aloy):
@@ -865,9 +858,6 @@ public sealed class ApiServer : IDisposable
                     _settings.AtlasBiomeBorderThickness = Math.Clamp(abt, 1f, 6f); applied.Add(p.Name); break;
                 case "atlasShowNodeSprites" when TryBool(p.Value, out var ans): _settings.AtlasShowNodeSprites = ans; applied.Add(p.Name); break;
                 case "atlasDrawLinesSearchQuery" when TryBool(p.Value, out var adls): _settings.AtlasDrawLinesSearchQuery = adls; applied.Add(p.Name); break;
-                case "atlasDrawLinesToUniqueMaps" when TryBool(p.Value, out var adlu): _settings.AtlasDrawLinesToUniqueMaps = adlu; applied.Add(p.Name); break;
-                case "atlasPathToLineageMaps" when TryBool(p.Value, out var aptl): _settings.AtlasPathToLineageMaps = aptl; applied.Add(p.Name); break;
-                case "atlasPathToArbiterMaps" when TryBool(p.Value, out var apta): _settings.AtlasPathToArbiterMaps = apta; applied.Add(p.Name); break;
                 case "atlasShowContentIcons" when TryBool(p.Value, out var asci): _settings.AtlasShowContentIcons = asci; applied.Add(p.Name); break;
                 case "atlasContentIconSize" when TryFloat(p.Value, out var acis):
                     _settings.AtlasContentIconSize = Math.Clamp(acis, 16f, 64f); applied.Add(p.Name); break;
@@ -947,6 +937,18 @@ public sealed class ApiServer : IDisposable
                 case "manaKey" when TryInt(p.Value, out var n): _settings.ManaKey = Math.Clamp(n, 1, 255); applied.Add(p.Name); break;
                 // Whole-object writes (the dashboard re-POSTs the full sub-object on edit). Parsed,
                 // sanitized/clamped, then swapped in. A malformed sub-object is skipped, not fatal.
+                // {"name":"Ritual","color":"#FF4D4D"|null} and/or {"name":"Ritual","showPath":true}
+                case "pathContent" when p.Value.ValueKind == JsonValueKind.Object:
+                    if (!p.Value.TryGetProperty("name", out var pcName) || pcName.ValueKind != JsonValueKind.String) break;
+                    var known = PathContent.List(_displayRules.All, _settings.PathColors);
+                    if (known.FirstOrDefault(c => c.Name == pcName.GetString()).Name is not { } content) break;
+                    if (p.Value.TryGetProperty("color", out var pcColor))
+                        _settings.PathColors = PathContent.WithColor(_settings.PathColors, content,
+                            pcColor.ValueKind == JsonValueKind.String ? pcColor.GetString() : null);
+                    if (p.Value.TryGetProperty("showPath", out var pcShow) && TryBool(pcShow, out var show))
+                        PathContent.SetPath(_displayRules, content, show);
+                    applied.Add(p.Name);
+                    break;
                 case "styles" when p.Value.ValueKind == JsonValueKind.Object:
                     if (TryParseStyles(p.Value, out var styles)) { _settings.Styles = styles; applied.Add(p.Name); }
                     break;
@@ -1115,12 +1117,11 @@ public sealed class ApiServer : IDisposable
         {
             var parsed = JsonSerializer.Deserialize<TerrainSettings>(el.GetRawText(), Json);
             if (parsed == null) return false;
-            parsed.InteriorColor = parsed.InteriorColor != null && HexColor.IsMatch(parsed.InteriorColor) ? parsed.InteriorColor.ToUpperInvariant() : "#506482";
-            parsed.EdgeColor = parsed.EdgeColor != null && HexColor.IsMatch(parsed.EdgeColor) ? parsed.EdgeColor.ToUpperInvariant() : "#3CDCFF";
+            parsed.InteriorColor = parsed.InteriorColor != null && HexColor.IsMatch(parsed.InteriorColor) ? parsed.InteriorColor.ToUpperInvariant() : TerrainSettings.DefaultInteriorColor;
+            parsed.EdgeColor = parsed.EdgeColor != null && HexColor.IsMatch(parsed.EdgeColor) ? parsed.EdgeColor.ToUpperInvariant() : TerrainSettings.DefaultEdgeColor;
             parsed.InteriorOpacity = Math.Clamp(parsed.InteriorOpacity, 0f, 1f);
             parsed.EdgeOpacity = Math.Clamp(parsed.EdgeOpacity, 0f, 1f);
-            parsed.ImGuiEdgeDetail = Math.Clamp(parsed.ImGuiEdgeDetail, 1, 8);
-            parsed.ImGuiEdgeThickness = Math.Clamp(parsed.ImGuiEdgeThickness, 0.5f, 4f);
+            parsed.EdgeThickness = Math.Clamp(parsed.EdgeThickness, TerrainSettings.MinEdgeThickness, TerrainSettings.MaxEdgeThickness);
             t = parsed;
             return true;
         }

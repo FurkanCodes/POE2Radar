@@ -1,17 +1,15 @@
 {
-  "hideJunk": true,
   "showPath": true,
   "pathTogglesMigrated": true,
   "showPathWorld": false,
   "showPathMap": true,
-  "showPathMinimap": false,
+  "showPathMinimap": true,
   "showGroundWaypoints": false,
   "useCuratedLandmarks": true,
-  "drawAllLandmarkPaths": false,
-  "anyPathLayerEnabled": true,
   "landmarkClusterGap": 2,
   "entityDrawRadiusGrid": 0,
-  "autoPathNavigable": false,
+  "autoPathNavigable": true,
+  "autoPathCount": 3,
   "autoPathToggleHotkey": 113,
   "navRuleModelMigrated": true,
   "importantOnly": true,
@@ -78,7 +76,6 @@
     "colorMode": 0,
     "overlayXOffset": 0,
     "showMapLabels": true,
-    "mapLabelMinExalted": 0,
     "hideMapValueWhenPanelOpen": true,
     "showMonolithWindow": true,
     "showMonolithDebugWindow": false,
@@ -88,7 +85,6 @@
     "mapValueScaleMultiplier": 0.67,
     "mapValueXOffset": 0,
     "mapValueYOffset": 0,
-    "highlightBestRecipe": true,
     "highlightLockedRecipe": true,
     "diagnosePricing": false,
     "showExpeditionPlanner": true,
@@ -131,7 +127,7 @@
           "Boss": 0
         },
         "afflictionWeights": {
-          "Orbala\u0027s Leathers": 0,
+          "Orbala's Leathers": 0,
           "Glass Shard": -4000,
           "Ghastly Scythe": -4000,
           "Veiled Sight": -4000,
@@ -161,7 +157,7 @@
           "Shattered Shield": 0,
           "Unquenched Thirst": -200,
           "Unassuming Brick": -1000,
-          "Tradition\u0027s Demand": -800,
+          "Tradition's Demand": -800,
           "Fiendish Wings": -400,
           "Hungry Fangs": -600,
           "Worn Sandals": -400,
@@ -212,7 +208,7 @@
           "Boss": 0
         },
         "afflictionWeights": {
-          "Orbala\u0027s Leathers": 0,
+          "Orbala's Leathers": 0,
           "Glass Shard": -50000,
           "Ghastly Scythe": 0,
           "Veiled Sight": -4000,
@@ -242,7 +238,7 @@
           "Shattered Shield": 0,
           "Unquenched Thirst": -200,
           "Unassuming Brick": -1000,
-          "Tradition\u0027s Demand": -800,
+          "Tradition's Demand": -800,
           "Fiendish Wings": -400,
           "Hungry Fangs": 0,
           "Worn Sandals": -400,
@@ -448,8 +444,7 @@
     "desiredExplicitMods": 6,
     "desiredTabletExplicitMods": 4,
     "actionDelayMs": 245,
-    "autoModeAcknowledged": true,
-    "tabletAlchemyUnlocked": true
+    "autoModeAcknowledged": true
   },
   "pickupHelper": {
     "enabled": true,
@@ -488,8 +483,6 @@
     "barOnRight": true,
     "barOpacity": 0.55,
     "showKills": true,
-    "compactHeight": 115,
-    "compactWidth": 730,
     "uiScale": 1.2,
     "showPickupToasts": true,
     "notifyMinEx": 0,
@@ -500,7 +493,7 @@
   },
   "globalIconScale": 0.98,
   "showMonsters": true,
-  "showTerrain": false,
+  "showTerrain": true,
   "showPlayerBlip": true,
   "lowImpactMode": true,
   "fpsCap": 56,
@@ -543,7 +536,6 @@
   "atlasOffScreenArrows": true,
   "atlasIconScale": 0.5,
   "atlasLabelScale": 1,
-  "atlasShowRoute": true,
   "atlasUseCurrentStart": true,
   "atlasLanguage": "english",
   "atlasSearchQuery": "",
@@ -574,7 +566,6 @@
   "atlasManualRouteColor": "#3BDBFF",
   "atlasSearchRouteColor": "#FFFFFF",
   "atlasRouteOpacity": 0.95,
-  "atlasSearchRange": 1,
   "atlasLabelOffsetX": 0,
   "atlasLabelOffsetY": 0,
   "atlasAnchorNudgeY": 28,
@@ -584,102 +575,16 @@
   "atlasBiomeBorderThickness": 2,
   "atlasShowNodeSprites": true,
   "atlasDrawLinesSearchQuery": true,
-  "atlasDrawLinesToUniqueMaps": true,
-  "atlasPathToLineageMaps": true,
-  "atlasPathToArbiterMaps": true,
   "atlasShowContentIcons": true,
   "atlasContentIconSize": 32,
   "atlasUseUniversalFont": true,
   "atlasDefaultBackgroundColor": "#000000",
   "atlasDefaultFontColor": "#FFFFFF",
-  "atlasContentGroups": [],
-  "atlasMapGroups": [
-    {
-      "name": "Expedition unique",
-      "color": "#8b2f2f",
-      "fontColor": "#ffffff",
-      "enabled": true,
-      "maps": [
-        "Moor of Fallen Skies"
-      ]
-    },
-    {
-      "name": "Expedition bosses",
-      "color": "#a15d2a",
-      "fontColor": "#ffffff",
-      "enabled": true,
-      "maps": [
-        "Sprawling Jungle",
-        "Secluded Temple",
-        "Obscure Island",
-        "Mournful Cliffside"
-      ]
-    },
-    {
-      "name": "Unique maps low tier",
-      "color": "#5943a8",
-      "fontColor": "#ffffff",
-      "enabled": true,
-      "maps": [
-        "Fractured Lake",
-        "Ezomyte Megaliths",
-        "Moment of Zen",
-        "Silent Cave",
-        "Vaults of Kamasa",
-        "Viridian Wildwood"
-      ]
-    },
-    {
-      "name": "Unique maps top tier",
-      "color": "#d98a2b",
-      "fontColor": "#ffffff",
-      "enabled": true,
-      "maps": [
-        "Castaway",
-        "Untainted Paradise"
-      ]
-    },
-    {
-      "name": "Citadels",
-      "color": "#e0b341",
-      "fontColor": "#1b1400",
-      "enabled": true,
-      "maps": [
-        "Copper Citadel",
-        "Iron Citadel",
-        "Stone Citadel",
-        "Jade Citadel"
-      ]
-    },
-    {
-      "name": "Halls",
-      "color": "#d946ef",
-      "fontColor": "#ffffff",
-      "enabled": true,
-      "maps": [
-        "Matriarch Halls",
-        "Patriarch Halls"
-      ]
-    },
-    {
-      "name": "Anomaly maps",
-      "color": "#2fb6a8",
-      "fontColor": "#031615",
-      "enabled": true,
-      "maps": [
-        "Jade Isles",
-        "Sealed Vault",
-        "Sacred Reservoir",
-        "Derelict Mansion"
-      ]
-    }
-  ],
   "atlasRouteGroups": [
     {
       "name": "Search",
       "builtInKey": "search",
       "color": "#FFFFFF",
-      "backgroundColor": "#000000D9",
       "contentRule": "",
       "maxHops": 100,
       "drawPaths": false,
@@ -699,7 +604,6 @@
       "name": "Lineage Maps",
       "builtInKey": "lineage",
       "color": "#FF0000",
-      "backgroundColor": "#00B521",
       "contentRule": "",
       "maxHops": 100,
       "drawPaths": true,
@@ -740,7 +644,6 @@
       "name": "Corrupted Nexus",
       "builtInKey": "corrupted_nexus",
       "color": "#730000",
-      "backgroundColor": "#000000D9",
       "contentRule": "corrupted_nexus",
       "maxHops": 100,
       "drawPaths": false,
@@ -760,7 +663,6 @@
       "name": "Grand Mirror",
       "builtInKey": "grand_mirror",
       "color": "#00AAFF",
-      "backgroundColor": "#000000D9",
       "contentRule": "grand_mirror",
       "maxHops": 100,
       "drawPaths": false,
@@ -780,7 +682,6 @@
       "name": "Atlas Progression",
       "builtInKey": "atlas_progression",
       "color": "#8C4512",
-      "backgroundColor": "#000000D9",
       "contentRule": "",
       "maxHops": 100,
       "drawPaths": false,
@@ -849,7 +750,6 @@
       "name": "Quests",
       "builtInKey": "quests",
       "color": "#00FFFF",
-      "backgroundColor": "#000000D9",
       "contentRule": "",
       "maxHops": 100,
       "drawPaths": false,
@@ -869,7 +769,6 @@
       "name": "Ritual",
       "builtInKey": "ritual",
       "color": "#4000F4",
-      "backgroundColor": "#FFFFFFD9",
       "contentRule": "",
       "maxHops": 100,
       "drawPaths": false,
@@ -896,7 +795,6 @@
       "name": "Breach",
       "builtInKey": "breach",
       "color": "#FF33BD",
-      "backgroundColor": "#000000D9",
       "contentRule": "",
       "maxHops": 100,
       "drawPaths": false,
@@ -923,7 +821,6 @@
       "name": "Expedition",
       "builtInKey": "expedition",
       "color": "#5BC1ED",
-      "backgroundColor": "#000000D9",
       "contentRule": "",
       "maxHops": 100,
       "drawPaths": false,
@@ -1069,7 +966,6 @@
       "name": "Abyss",
       "builtInKey": "abyss",
       "color": "#26FF00",
-      "backgroundColor": "#000000D9",
       "contentRule": "",
       "maxHops": 100,
       "drawPaths": false,
@@ -1089,7 +985,6 @@
       "name": "Temple",
       "builtInKey": "temple",
       "color": "#DEA700",
-      "backgroundColor": "#000000D9",
       "contentRule": "",
       "maxHops": 100,
       "drawPaths": false,
@@ -1109,7 +1004,6 @@
       "name": "Citadels",
       "builtInKey": "arbiter",
       "color": "#FF0000",
-      "backgroundColor": "#FFFFFFD9",
       "contentRule": "",
       "maxHops": 100,
       "drawPaths": false,
@@ -1157,7 +1051,6 @@
       "name": "Towers",
       "builtInKey": "towers",
       "color": "#000000D9",
-      "backgroundColor": "#DB00E0",
       "contentRule": "",
       "maxHops": 100,
       "drawPaths": false,
@@ -1205,7 +1098,6 @@
       "name": "Good",
       "builtInKey": "good",
       "color": "#FFFF00",
-      "backgroundColor": "#000000D9",
       "contentRule": "",
       "maxHops": 100,
       "drawPaths": false,
@@ -1281,7 +1173,6 @@
       "name": "Unique Maps",
       "builtInKey": "unique",
       "color": "#000000D9",
-      "backgroundColor": "#FF8F00",
       "contentRule": "",
       "maxHops": 100,
       "drawPaths": true,
@@ -1317,15 +1208,15 @@
           "maxHops": 100
         },
         {
-          "name": "Jado\u0027s Campsite",
-          "match": "name:Jado\u0027s Campsite",
+          "name": "Jado's Campsite",
+          "match": "name:Jado's Campsite",
           "color": "#000000D9",
           "drawPath": true,
           "maxHops": 100
         },
         {
-          "name": "Merchant\u0027s Campsite",
-          "match": "name:Merchant\u0027s Campsite",
+          "name": "Merchant's Campsite",
+          "match": "name:Merchant's Campsite",
           "color": "#000000D9",
           "drawPath": true,
           "maxHops": 100
@@ -1420,7 +1311,6 @@
       "name": "Special",
       "builtInKey": "special",
       "color": "#FFFFFF",
-      "backgroundColor": "#000000D9",
       "contentRule": "",
       "maxHops": 100,
       "drawPaths": false,
@@ -1478,7 +1368,7 @@
     "monsterNormal": {
       "enabled": true,
       "shape": "Circle",
-      "color": "#FF3333",
+      "color": "#FFFFFF",
       "opacity": 0.95,
       "size": 9,
       "sprite": {
@@ -1492,13 +1382,13 @@
     "monsterMagic": {
       "enabled": true,
       "shape": "Diamond",
-      "color": "#73A6FF",
+      "color": "#FFFFFF",
       "opacity": 0.97,
       "size": 9,
       "sprite": {
         "sheet": "icons.png",
-        "col": 4,
-        "row": 57,
+        "col": 6,
+        "row": 3,
         "cellSize": 64,
         "scale": 1.25
       }
@@ -1506,7 +1396,7 @@
     "monsterRare": {
       "enabled": true,
       "shape": "Triangle",
-      "color": "#FFD926",
+      "color": "#FFFFFF",
       "opacity": 1,
       "size": 10,
       "sprite": {
@@ -1520,7 +1410,7 @@
     "monsterUnique": {
       "enabled": true,
       "shape": "Star",
-      "color": "#FF7300",
+      "color": "#FFFFFF",
       "opacity": 1,
       "size": 12,
       "sprite": {
@@ -1534,12 +1424,12 @@
     "player": {
       "enabled": true,
       "shape": "Circle",
-      "color": "#4DF2FF",
+      "color": "#FFFFFF",
       "opacity": 1,
       "size": 9,
       "sprite": {
         "sheet": "icons.png",
-        "col": 2,
+        "col": 0,
         "row": 0,
         "cellSize": 64,
         "scale": 1.25
@@ -1548,7 +1438,7 @@
     "npc": {
       "enabled": true,
       "shape": "Plus",
-      "color": "#FFD933",
+      "color": "#FFFFFF",
       "opacity": 0.95,
       "size": 9,
       "sprite": {
@@ -1562,13 +1452,13 @@
     "chestRare": {
       "enabled": true,
       "shape": "Square",
-      "color": "#FFD926",
+      "color": "#FFFFFF",
       "opacity": 0.95,
       "size": 10,
       "sprite": {
         "sheet": "icons.png",
-        "col": 4,
-        "row": 48,
+        "col": 1,
+        "row": 13,
         "cellSize": 64,
         "scale": 1.25
       }
@@ -1576,13 +1466,13 @@
     "chestUnique": {
       "enabled": true,
       "shape": "Square",
-      "color": "#FF7300",
+      "color": "#FFFFFF",
       "opacity": 0.95,
       "size": 10,
       "sprite": {
         "sheet": "icons.png",
-        "col": 8,
-        "row": 38,
+        "col": 7,
+        "row": 40,
         "cellSize": 64,
         "scale": 1.25
       }
@@ -1590,13 +1480,13 @@
     "transition": {
       "enabled": true,
       "shape": "Diamond",
-      "color": "#66FF99",
+      "color": "#FFFFFF",
       "opacity": 0.95,
       "size": 10,
       "sprite": {
         "sheet": "icons.png",
-        "col": 1,
-        "row": 37,
+        "col": 4,
+        "row": 1,
         "cellSize": 64,
         "scale": 1.25
       }
@@ -1609,8 +1499,8 @@
       "size": 10,
       "sprite": {
         "sheet": "icons.png",
-        "col": 12,
-        "row": 44,
+        "col": 7,
+        "row": 22,
         "cellSize": 64,
         "scale": 1.25
       }
@@ -1623,8 +1513,8 @@
       "size": 10,
       "sprite": {
         "sheet": "icons.png",
-        "col": 1,
-        "row": 37,
+        "col": 8,
+        "row": 29,
         "cellSize": 64,
         "scale": 1.25
       }
@@ -1637,8 +1527,8 @@
       "size": 10,
       "sprite": {
         "sheet": "icons.png",
-        "col": 6,
-        "row": 57,
+        "col": 7,
+        "row": 22,
         "cellSize": 64,
         "scale": 1.25
       }
@@ -1816,7 +1706,7 @@
       },
       {
         "enabled": true,
-        "name": "Strongbox \u00B7 Unique",
+        "name": "Strongbox · Unique",
         "match": [
           "uniquevaalstrongbox",
           "uniqueezomytegrave",
@@ -1842,7 +1732,7 @@
       },
       {
         "enabled": true,
-        "name": "Strongbox \u00B7 Landmark",
+        "name": "Strongbox · Landmark",
         "match": [
           "landmarkstrongbox"
         ],
@@ -1863,7 +1753,7 @@
       },
       {
         "enabled": true,
-        "name": "Strongbox \u00B7 Cartographer",
+        "name": "Strongbox · Cartographer",
         "match": [
           "cartographer"
         ],
@@ -1884,7 +1774,7 @@
       },
       {
         "enabled": true,
-        "name": "Strongbox \u00B7 Arcane",
+        "name": "Strongbox · Arcane",
         "match": [
           "arcanist"
         ],
@@ -1905,7 +1795,7 @@
       },
       {
         "enabled": true,
-        "name": "Strongbox \u00B7 Armourer",
+        "name": "Strongbox · Armourer",
         "match": [
           "armory"
         ],
@@ -1926,7 +1816,7 @@
       },
       {
         "enabled": true,
-        "name": "Strongbox \u00B7 Jeweller",
+        "name": "Strongbox · Jeweller",
         "match": [
           "gemcutter",
           "gemstrongbox"
@@ -1948,7 +1838,7 @@
       },
       {
         "enabled": true,
-        "name": "Strongbox \u00B7 Divination",
+        "name": "Strongbox · Divination",
         "match": [
           "strongboxdivination",
           "strongboxdivinationshaper"
@@ -1970,7 +1860,7 @@
       },
       {
         "enabled": true,
-        "name": "Strongbox \u00B7 Expedition",
+        "name": "Strongbox · Expedition",
         "match": [
           "strongboxexpedition"
         ],
@@ -1991,7 +1881,7 @@
       },
       {
         "enabled": true,
-        "name": "Strongbox \u00B7 Researcher",
+        "name": "Strongbox · Researcher",
         "match": [
           "strongboxes/strongbox"
         ],
@@ -2012,7 +1902,7 @@
       },
       {
         "enabled": true,
-        "name": "Strongbox \u00B7 Abyss",
+        "name": "Strongbox · Abyss",
         "match": [
           "abyssstrongbox"
         ],
@@ -2190,11 +2080,10 @@
     "energyShieldColor": "#73E6FF"
   },
   "terrain": {
-    "interiorColor": "#FF0000",
+    "interiorColor": "#506482",
     "interiorOpacity": 0,
-    "edgeColor": "#FF0000",
-    "edgeOpacity": 0.5882353,
-    "imGuiEdgeDetail": 8,
-    "imGuiEdgeThickness": 4
+    "edgeColor": "#969696",
+    "edgeOpacity": 0.6,
+    "edgeThickness": 2
   }
 }

@@ -85,39 +85,5 @@ public static class NavigationPathBuilder
         return poly;
     }
 
-    /// <summary>Ensure the resolved walkable goal cell is the terminal vertex (for world goal ring).</summary>
-    public static List<(int x, int y)> AppendResolvedGoal(
-        IReadOnlyList<(int x, int y)> points,
-        (int x, int y)? resolvedGoal)
-    {
-        if (points.Count == 0) return new List<(int x, int y)>();
-        var result = new List<(int x, int y)>(points.Count + 1);
-        foreach (var p in points)
-        {
-            if (result.Count > 0 && result[^1] == p) continue;
-            result.Add(p);
-        }
-        if (resolvedGoal is { } g && (result.Count == 0 || result[^1] != g))
-            result.Add(g);
-        return result;
-    }
-
-    /// <summary>
-    /// v1.3.0-style display decimation: stride <c>max(1, count / maxDots)</c>, always includes the last point.
-    /// </summary>
-    public static List<(int x, int y)> DecimateForWorldDisplay(
-        IReadOnlyList<(int x, int y)> points,
-        int maxDots = 40)
-    {
-        if (points.Count <= 2) return points is List<(int x, int y)> list ? list : points.ToList();
-        var stride = Math.Max(1, points.Count / Math.Max(1, maxDots));
-        var result = new List<(int x, int y)>(Math.Min(points.Count, maxDots + 2));
-        for (var i = 0; i < points.Count; i += stride)
-            result.Add(points[i]);
-        if (result[^1] != points[^1])
-            result.Add(points[^1]);
-        return result;
-    }
-
     private static NumVec2 ToVec((int x, int y) c) => new(c.x, c.y);
 }

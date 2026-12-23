@@ -22,7 +22,8 @@ public readonly record struct NavTarget(
     bool AutoPath = false,
     int TileCount = 1,
     int GoalSearchRadius = 24,
-    PathCell[]? RouteAnchors = null);
+    PathCell[]? RouteAnchors = null,
+    bool Done = false);
 
 /// <summary>How fresh a selected navigation target is for display purposes.</summary>
 public enum NavTargetStatus { Live, Cached, NoPath }
@@ -38,20 +39,20 @@ public readonly record struct LegendEntry(
     float Distance,
     float PathDistance = -1f,
     RoutePlanStatus RouteStatus = RoutePlanStatus.Unplanned,
-    string RouteFailureReason = "");
+    string RouteFailureReason = "",
+    string Color = "");
 
-/// <summary>One selected target's smoothed A* route: the selection-order color slot (0..7) used to pick
-/// its draw/legend color, target identity/status metadata, and the smoothed grid-cell waypoints.
+/// <summary>One selected target's smoothed A* route: its number in the list (0..7), its color, target identity/status metadata, and the smoothed grid-cell waypoints.
 /// Empty <see cref="Points"/> = no path.</summary>
 public readonly record struct SelectedPath(
     int ColorSlot, string TargetId, string Label, bool IsEntity, NavTargetStatus Status, float Distance,
     float PathDistance, (int x, int y)[] Points,
-    (int x, int y)[] FullPoints,
     (int x, int y)? LiveGoal = null,
     RoutePlanStatus RouteStatus = RoutePlanStatus.Unplanned,
     (int x, int y)? ResolvedGoal = null,
     string RouteFailureReason = "",
-    double LastPlanMilliseconds = 0);
+    double LastPlanMilliseconds = 0,
+    string Color = "");
 
 public readonly record struct NavSelectionInfo(
     string Id,
@@ -509,7 +510,6 @@ public sealed record RenderContext(
     float[]? CameraMatrix,
     // ── Phase 1 features (all gated by their settings flag below). ──
     // Feature flags mirrored from RadarSettings.
-    bool HideJunk,
     bool ImportantOnly,
     float GlobalIconScale,
     bool ShowPathWorld,

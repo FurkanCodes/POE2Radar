@@ -116,18 +116,6 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
 
     private static float UiW(float factor = 12f) => ImGuiTheme.ControlWidth(factor);
 
-    private static readonly Vector4[] PathPalette =
-    [
-        new(0.20f, 0.90f, 0.40f, 1f),
-        new(1.00f, 0.55f, 0.10f, 1f),
-        new(0.30f, 0.70f, 1.00f, 1f),
-        new(1.00f, 0.30f, 0.70f, 1f),
-        new(0.95f, 0.90f, 0.20f, 1f),
-        new(0.60f, 0.40f, 1.00f, 1f),
-        new(0.20f, 1.00f, 0.85f, 1f),
-        new(1.00f, 0.40f, 0.40f, 1f),
-    ];
-
     private static readonly string[] ShapeNames = ["Circle", "Diamond", "Triangle", "Square", "Star", "Hexagon", "Pentagon", "Cross", "Plus", "Ring", "Heart", "Shield", "Gem"];
 
     private static readonly (string Id, string Label)[] CampaignChapters =
@@ -379,9 +367,10 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             io.ConfigFlags |= ImGuiConfigFlags.NoMouseCursorChange;
             VSync = _settings.OverlayVSync;
 
-            var ctx = _ctx;
+            var ctx = WithFreshCamera(_ctx);
             var inGame = ctx is not null && ctx.InGame;
             var drawOverlay = inGame && ctx!.Active;
+            var groundPaths = false;
 
             var dl = ImGui.GetBackgroundDrawList();
 
@@ -409,16 +398,19 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                             DrawMap(dl, ctx, ctx.MiniMapFrame);
                         mapMs = Stopwatch.GetElapsedTime(t).TotalMilliseconds;
                     }
-                    if (!largeMapOpen
-                        && ((ctx.ShowPathWorld && ctx.ShowGroundWaypoints)
-                            || ctx.CampaignPath.FullPoints.Length > 0
-                            || ctx.Campaign.Target.HasPosition))
+                    groundPaths = !largeMapOpen
+                        && ((ctx.ShowPathWorld && ctx.ShowGroundWaypoints && ctx.SelectedPaths.Length > 0)
+                            || ctx.CampaignPath.Points.Length > 0
+                            || ctx.Campaign.Target.HasPosition);
+                    if (groundPaths)
                     {
                         var t = Stopwatch.GetTimestamp();
                         DrawPathsWorld(dl, ctx);
                         pathsMs = Stopwatch.GetElapsedTime(t).TotalMilliseconds;
                     }
                 }
+
+                FPSLimit = groundPaths ? GroundPathFps : NormalFps;
 
                 if (!ctx.AtlasOpen)
                 {
@@ -590,7 +582,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         {
             if (ctx.ShowTerrain && ctx.Terrain is { } terrain)
             {
-                if (!DrawTerrainTexture(dl, ctx, terrain, frame, center, scale))
+                if (DrawTerrainTexture(dl, ctx, terrain, frame, center, scale) == TerrainTextureCache.State.Failed)
                     DrawTerrainEdges(dl, ctx, terrain, frame, center, scale);
             }
 
@@ -630,7 +622,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
 
             foreach (var lm in ctx.MapLandmarks)
             {
-                var p = Project(lm.Center, player, center, scale, -frame.PlayerTerrainHeight);
+                var p = Project(lm.Center, player, center, scale, lm.TerrainHeight - frame.PlayerTerrainHeight);
                 if (p.X < clipL - 40 || p.Y < clipT - 40 || p.X > clipR + 40 || p.Y > clipB + 40) continue;
                 DrawIconOrShapePacked(dl, p, lm.Size, lm.Color, lm.Sprite, lm.Shape, ctx.GlobalIconScale);
                 if (lm.Label.Length > 0 && !MapLabelAlreadyPresent(mapLabels, lm.Label))
@@ -685,10 +677,10 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         }
     }
 
-    private bool DrawTerrainTexture(ImDrawListPtr dl, RenderContext ctx, Poe2Live.TerrainData terrain, MapFrame frame, NumVec2 center, float scale)
+    private TerrainTextureCache.State DrawTerrainTexture(ImDrawListPtr dl, RenderContext ctx, Poe2Live.TerrainData terrain, MapFrame frame, NumVec2 center, float scale)
     {
-        if (!_terrainTextures.TryGet(this, _textures, terrain, ctx.AreaHash, ctx.TerrainStyle, out var tex))
-            return false;
+        var state = _terrainTextures.TryGet(this, _textures, terrain, ctx.AreaHash, ctx.TerrainStyle, out var tex);
+        if (state != TerrainTextureCache.State.Ready) return state;
 
         var player = MapProjectionMotion.PlayerReference(
             frame, ctx.SmoothOverlayMotion, ctx.PlayerGrid, ctx.RawPlayerGrid);
@@ -706,7 +698,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             new NumVec2(1, 1),
             new NumVec2(0, 1),
             0xFFFFFFFF);
-        return true;
+        return state;
     }
 
     private static void DrawIconOrShape(
@@ -718,25 +710,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         SpriteIconRef? sprite,
         string? shape,
         float globalIconScale = 1f)
-    {
-        if (IconAtlas.TryResolve(sprite, shape, out var icon))
-        {
-            var scaleMul = Math.Clamp(sprite?.Scale ?? 1f, 0.2f, 4f) * Math.Clamp(globalIconScale, 0.25f, 4f);
-            var half = MathF.Max(1f, size * scaleMul);
-            var tint = ColorU32(color, opacity);
-            dl.AddImage(
-                icon.TextureId,
-                new NumVec2(center.X - half, center.Y - half),
-                new NumVec2(center.X + half, center.Y + half),
-                icon.UV0,
-                icon.UV1,
-                tint);
-            return;
-        }
-
-        dl.AddCircleFilled(center, MathF.Max(1f, size), ColorU32(color, opacity), 16);
-    }
-
+        => DrawIconOrShapePacked(dl, center, size, ColorU32(color, opacity), sprite, shape, globalIconScale);
 
     private static void DrawIconOrShapePacked(
         ImDrawListPtr dl,
@@ -752,7 +726,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             var scaleMul = Math.Clamp(sprite?.Scale ?? 1f, 0.2f, 4f) * Math.Clamp(globalIconScale, 0.25f, 4f);
             var half = MathF.Max(1f, size * scaleMul);
             dl.AddImage(
-                icon.TextureId,
+                IconAtlas.TextureFor(icon, color),
                 new NumVec2(center.X - half, center.Y - half),
                 new NumVec2(center.X + half, center.Y + half),
                 icon.UV0,
@@ -777,13 +751,13 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         var H = ctx.WindowHeight;
         var player = MapProjectionMotion.PlayerReference(
             frame, ctx.SmoothOverlayMotion, ctx.PlayerGrid, ctx.RawPlayerGrid);
-        var deltaZ = -frame.PlayerTerrainHeight;
+        float Above(int gx, int gy) => (terrain.Heights?.At(gx, gy) ?? 0f) - frame.PlayerTerrainHeight;
 
         var edgeStride = Math.Max(1, (int)MathF.Ceiling(0.8f / MathF.Max(scale, 0.15f)));
         const int maxFallbackSamples = 350_000;
         var budgetStride = (int)Math.Ceiling(Math.Sqrt(data.Length / (double)maxFallbackSamples));
         edgeStride = Math.Max(edgeStride, budgetStride);
-        var thickness = Math.Clamp(1.2f * scale, 0.8f, 4f);
+        var thickness = Math.Clamp(ctx.TerrainStyle.EdgeThickness * scale, 0.8f, 6f);
 
         var interiorStride = Math.Max(2, edgeStride * 3);
 
@@ -798,7 +772,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                 var isEdge = data[idx - 1] == 0 || data[idx + 1] == 0
                           || data[idx - bytesPerRow] == 0 || data[idx + bytesPerRow] == 0;
 
-                var p = Project(new NumVec2(x, y), player, center, scale, deltaZ);
+                var p = Project(new NumVec2(x, y), player, center, scale, Above(x, y));
                 if (p.X < -8 || p.Y < -8 || p.X > W + 8 || p.Y > H + 8) continue;
 
                 if (isEdge)
@@ -808,7 +782,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                         var rightIdx = row + x + edgeStride;
                         if (rightIdx < data.Length && data[rightIdx] != 0)
                         {
-                            var pr = Project(new NumVec2(x + edgeStride, y), player, center, scale, deltaZ);
+                            var pr = Project(new NumVec2(x + edgeStride, y), player, center, scale, Above(x + edgeStride, y));
                             if (MathF.Abs(pr.X - p.X) < 80f && MathF.Abs(pr.Y - p.Y) < 80f)
                                 dl.AddLine(p, pr, edgeCol, thickness);
                         }
@@ -819,7 +793,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                         var bottomIdx = (y + edgeStride) * bytesPerRow + x;
                         if (bottomIdx < data.Length && data[bottomIdx] != 0)
                         {
-                            var pb = Project(new NumVec2(x, y + edgeStride), player, center, scale, deltaZ);
+                            var pb = Project(new NumVec2(x, y + edgeStride), player, center, scale, Above(x, y + edgeStride));
                             if (MathF.Abs(pb.X - p.X) < 80f && MathF.Abs(pb.Y - p.Y) < 80f)
                                 dl.AddLine(p, pb, edgeCol, thickness);
                         }
@@ -834,6 +808,13 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         }
     }
 
+    private static float GroundAbovePlayer(RenderContext ctx, MapFrame frame, NumVec2 grid)
+        => Poe2Live.GroundHeight(ctx.Terrain, grid) - frame.PlayerTerrainHeight;
+
+    /// <summary>World height to draw a ground path at: the terrain there, or the player's height if unknown.</summary>
+    private static float PathWorldZ(RenderContext ctx, int gx, int gy)
+        => ctx.Terrain?.Heights?.At(gx, gy) ?? ctx.PlayerWorld.Z;
+
     private void DrawPathsMap(ImDrawListPtr dl, RenderContext ctx, MapFrame frame, NumVec2 center, float scale)
     {
         var projectionOrigin = MapProjectionMotion.PlayerReference(
@@ -843,15 +824,15 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         {
             var poly = NavigationPathBuilder.BuildDrawPolyline(projectionOrigin, path.Points, path.LiveGoal);
             if (poly.Count < 2) continue;
-            var col = PathColor(path.ColorSlot);
+            var col = ColorU32(path.Color, 1f);
             NumVec2? prev = null;
             for (var i = 0; i < poly.Count; i++)
             {
                 var (x, y) = poly[i];
-                var p = Project(new NumVec2(x, y), projectionOrigin, center, scale);
+                var p = Project(new NumVec2(x, y), projectionOrigin, center, scale, GroundAbovePlayer(ctx, frame, new NumVec2(x, y)));
                 if (smoothPaths)
                     p = SmoothScreenPoint($"path:map:{path.TargetId}:{i}", p, ctx.OverlaySmoothingMs, true);
-                if (prev is { } a) dl.AddLine(a, p, col, 2.2f);
+                if (prev is { } a) dl.AddLine(a, p, col, 2.5f);
                 prev = p;
             }
         }
@@ -880,7 +861,8 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         for (var index = 0; index < poly.Count; index++)
         {
             var cell = poly[index];
-            var point = Project(new NumVec2(cell.x, cell.y), projectionOrigin, center, scale);
+            var point = Project(new NumVec2(cell.x, cell.y), projectionOrigin, center, scale,
+                GroundAbovePlayer(ctx, frame, new NumVec2(cell.x, cell.y)));
             if (smoothPaths)
                 point = SmoothScreenPoint(
                     $"campaign:path:map:{ctx.Campaign.Current.Id}:{index}",
@@ -892,7 +874,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         }
 
         if (ctx.Campaign.Target.Grid is not { } grid) return;
-        var marker = Project(grid, projectionOrigin, center, scale);
+        var marker = Project(grid, projectionOrigin, center, scale, GroundAbovePlayer(ctx, frame, grid));
         var radius = Math.Clamp(10f * _settings.Campaign.WidgetScale, 8f, 16f);
         dl.AddCircle(marker, radius + 4f, ColorU32(28, 24, 17, 0.90f), 24, 5f);
         dl.AddCircle(marker, radius + 2f, gold, 24, 2.5f);
@@ -906,54 +888,13 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
 
     // ── World-space paths (map closed) ──
 
-    private void DrawPathsWorld(ImDrawListPtr dl, RenderContext ctx)
-    {
-        if (ctx.CameraMatrix is not { Length: >= 16 } m) return;
-        float W = ctx.WindowWidth, H = ctx.WindowHeight;
-        var wz = ctx.PlayerWorld.Z;
-        const float margin = 50f;
-
-        foreach (var path in ctx.SelectedPaths)
-        {
-            if (path.FullPoints.Length < 2) continue;
-            var goal = path.ResolvedGoal ?? path.LiveGoal;
-            var gridLine = NavigationPathBuilder.DecimateForWorldDisplay(
-                NavigationPathBuilder.AppendResolvedGoal(path.FullPoints, goal));
-            if (gridLine.Count < 2) continue;
-
-            var col = PathColor(path.ColorSlot);
-            NumVec2? prev = null;
-            for (var i = 0; i < gridLine.Count; i++)
-            {
-                var (gx, gy) = gridLine[i];
-                if (!TryProjectGridToScreen(gx, gy, wz, m, W, H, out var sx, out var sy)) { prev = null; continue; }
-                if (sx < -margin || sx > W + margin || sy < -margin || sy > H + margin) { prev = null; continue; }
-
-                var p = SmoothScreenPoint($"path:world:{path.TargetId}:{i}", new NumVec2(sx, sy),
-                    ctx.OverlaySmoothingMs, ctx.SmoothOverlayMotion);
-                if (prev is { } pr) dl.AddLine(pr, p, col, 2f);
-                var dotR = i >= gridLine.Count - 1 ? 6f : 3f;
-                dl.AddCircleFilled(p, dotR, col, 12);
-                prev = p;
-            }
-
-            if (goal is not { } g) continue;
-            if (!TryProjectGridToScreen(g.x, g.y, wz, m, W, H, out var gsx, out var gsy)) continue;
-            if (gsx < 0 || gsx > W || gsy < 0 || gsy > H) continue;
-            var gp = new NumVec2(gsx, gsy);
-            dl.AddCircle(gp, 10f, col, 24, 2f);
-            dl.AddCircleFilled(gp, 5f, col, 16);
-        }
-        DrawCampaignPathWorld(dl, ctx, m, W, H, wz);
-    }
-
     private void DrawCampaignPathWorld(
         ImDrawListPtr dl,
         RenderContext ctx,
         float[] matrix,
         float width,
         float height,
-        float worldZ)
+        float seconds)
     {
         if (!ctx.Campaign.Visible || ctx.Campaign.Current is null) return;
         var gold = ColorU32(216, 180, 90, 0.96f);
@@ -961,37 +902,14 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         if (goal is null && ctx.Campaign.Target.Grid is { } target)
             goal = ((int)MathF.Round(target.X), (int)MathF.Round(target.Y));
 
-        var gridLine = NavigationPathBuilder.DecimateForWorldDisplay(
-            NavigationPathBuilder.AppendResolvedGoal(ctx.CampaignPath.FullPoints, goal));
-        NumVec2? previous = null;
-        for (var index = 0; index < gridLine.Count; index++)
-        {
-            var cell = gridLine[index];
-            if (!TryProjectGridToScreen(cell.x, cell.y, worldZ, matrix, width, height, out var sx, out var sy))
-            {
-                previous = null;
-                continue;
-            }
-            if (sx < -50f || sx > width + 50f || sy < -50f || sy > height + 50f)
-            {
-                previous = null;
-                continue;
-            }
-            var point = SmoothScreenPoint(
-                $"campaign:path:world:{ctx.Campaign.Current.Id}:{index}",
-                new NumVec2(sx, sy),
-                ctx.OverlaySmoothingMs,
-                ctx.SmoothOverlayMotion);
-            if (previous is { } prior) dl.AddLine(prior, point, gold, 3f);
-            dl.AddCircleFilled(point, index == gridLine.Count - 1 ? 5f : 2.5f, gold, 12);
-            previous = point;
-        }
+        DrawGroundPath(dl, ctx, "campaign", ctx.CampaignPath.Points, goal, new System.Numerics.Vector3(216, 180, 90) / 255f,
+            matrix, width, height, seconds);
 
         if (ctx.Campaign.Target.Grid is not { } targetGrid) return;
         if (!TryProjectGridToScreen(
                 (int)MathF.Round(targetGrid.X),
                 (int)MathF.Round(targetGrid.Y),
-                worldZ,
+                PathWorldZ(ctx, (int)MathF.Round(targetGrid.X), (int)MathF.Round(targetGrid.Y)),
                 matrix,
                 width,
                 height,
@@ -1036,7 +954,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         dl.AddCircle(tip - direction * 23f, 5f, gold, 16, 2f);
     }
 
-    private static bool TryProjectGridToScreen(int gx, int gy, float wz, float[] m, float w, float h,
+    private static bool TryProjectGridToScreen(float gx, float gy, float wz, float[] m, float w, float h,
         out float sx, out float sy)
     {
         var wx = gx * GridConstants.GridToWorld;
@@ -2640,8 +2558,8 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         var playerScreen = ProjectWorldToScreen(ctx.PlayerWorld, m, W, H);
         playerScreen = SmoothScreenPoint("path-label:player", playerScreen, ctx.OverlaySmoothingMs, ctx.SmoothOverlayMotion);
 
-        // Build label rows sorted by color slot so the stack order is stable and matches the legend.
-        var labels = new List<(int slot, string text)>();
+        // Build label rows sorted by number so the stack order is stable and matches the legend.
+        var labels = new List<(int slot, string text, string color)>();
         foreach (var path in ctx.SelectedPaths)
         {
             var label = string.IsNullOrWhiteSpace(path.Label) ? path.TargetId : path.Label;
@@ -2652,7 +2570,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                 _ => RouteStatusSuffix(path.RouteStatus),
             };
             var distSuffix = path.PathDistance >= 0 ? $" ~{path.PathDistance:F0}t" : "";
-            labels.Add((path.ColorSlot, $"{path.ColorSlot + 1}. {label}{distSuffix}{status}"));
+            labels.Add((path.ColorSlot, $"{path.ColorSlot + 1}. {label}{distSuffix}{status}", path.Color));
         }
         if (labels.Count == 0) return;
         labels.Sort((a, b) => a.slot.CompareTo(b.slot));
@@ -2663,7 +2581,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         var startTop = Math.Clamp(playerScreen.Y - stackH * 0.5f, 4f, Math.Max(4f, H - stackH - 4f));
 
         var maxW = 0f;
-        foreach (var (_, text) in labels)
+        foreach (var (_, text, _) in labels)
             maxW = Math.Max(maxW, LabelChipWidth(text));
         var left = Math.Clamp(playerScreen.X + 14f, 4f, W - maxW - 4f);
         var labelPos = SmoothScreenPoint("path-label:stack", new NumVec2(left, startTop), ctx.ChipSmoothingMs, ctx.SmoothOverlayMotion);
@@ -2672,8 +2590,8 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
 
         for (var i = 0; i < labels.Count; i++)
         {
-            var (slot, text) = labels[i];
-            DrawLabelChip(dl, left, startTop + i * textH, text, PathColor(slot), PathColor(slot));
+            var (_, text, color) = labels[i];
+            DrawLabelChip(dl, left, startTop + i * textH, text, ColorU32(color, 1f), ColorU32(color, 1f));
         }
     }
 
@@ -2839,7 +2757,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new System.Numerics.Vector2(8f, 6f));
             foreach (var row in ctx.Legend)
             {
-                var color = row.IsSelected ? PathColorVec(row.ColorSlot) : new Vector4(0.7f, 0.7f, 0.7f, 0.65f);
+                var color = row.IsSelected ? new Vector4(ParseHexColor(row.Color), 1f) : new Vector4(0.7f, 0.7f, 0.7f, 0.65f);
                 ImGui.PushStyleColor(ImGuiCol.Text, color);
                 if (ImGui.Selectable(LegendRowText(row), row.IsSelected))
                 {
@@ -3632,6 +3550,19 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                 s.AutoPathNavigable = ap;
             ImGuiTheme.Tooltip(SettingHints.Entities.AutoPathNearest);
 
+            if (s.AutoPathNavigable)
+            {
+                int paths = s.AutoPathCount;
+                ImGui.SliderInt("Paths at once", ref paths, 1, 8);
+                s.AutoPathCount = Math.Clamp(paths, 1, 8);
+                ImGuiTheme.Tooltip(SettingHints.Entities.AutoPathCount);
+            }
+
+            bool gameIcons = s.UseGameIcons;
+            if (ImGui.Checkbox("Use the game's own icons", ref gameIcons))
+                s.UseGameIcons = gameIcons;
+            ImGuiTheme.Tooltip(SettingHints.Entities.UseGameIcons);
+
             bool showAll = !s.ImportantOnly;
             if (ImGui.Checkbox("Show all monsters (including clutter)", ref showAll))
                 s.ImportantOnly = !showAll;
@@ -3928,29 +3859,56 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             "What appears on the in-game minimap and Tab map.");
         if (mapOpen)
         {
-            bool sm = s.ShowMonsters; ImGui.Checkbox("Show Monsters", ref sm); s.ShowMonsters = sm;
+            bool sm = s.ShowMonsters; ImGui.Checkbox("Show icons", ref sm); s.ShowMonsters = sm;
             ImGuiTheme.Tooltip(SettingHints.Radar.ShowMonsters);
 
-            bool st = s.ShowTerrain; ImGui.Checkbox("Show Terrain", ref st); s.ShowTerrain = st;
-            ImGuiTheme.Tooltip(SettingHints.Radar.ShowTerrain);
-
-            bool sb = s.ShowPlayerBlip; ImGui.Checkbox("Player Blip", ref sb); s.ShowPlayerBlip = sb;
+            bool sb = s.ShowPlayerBlip; ImGui.Checkbox("Show my marker", ref sb); s.ShowPlayerBlip = sb;
             ImGuiTheme.Tooltip(SettingHints.Radar.ShowPlayerBlip);
+            if (sb)
+            {
+                var markerColor = ParseHexColor(s.Styles.Player.Color);
+                if (ImGui.ColorEdit3("My marker color", ref markerColor, ImGuiColorEditFlags.NoInputs))
+                    s.Styles.Player.Color = FormatHexColor3(markerColor);
+                ImGuiTheme.Tooltip(SettingHints.DisplayRules.ColumnColor);
+                ImGui.SetNextItemWidth(UiW());
+                float markerSize = s.Styles.Player.Size;
+                if (ImGui.SliderFloat("My marker size", ref markerSize, 3f, 24f, "%.0f")) s.Styles.Player.Size = markerSize;
+            }
 
-            bool hj = s.HideJunk; ImGui.Checkbox("Hide map clutter", ref hj); s.HideJunk = hj;
-            ImGuiTheme.Tooltip(SettingHints.Radar.HideJunk);
-
-            bool cl = s.UseCuratedLandmarks; ImGui.Checkbox("Curated Landmarks", ref cl); s.UseCuratedLandmarks = cl;
+            bool cl = s.UseCuratedLandmarks; ImGui.Checkbox("Use known landmark names", ref cl); s.UseCuratedLandmarks = cl;
             ImGuiTheme.Tooltip(SettingHints.Radar.CuratedLandmarks);
 
             int lcg = s.LandmarkClusterGap;
             ImGui.SetNextItemWidth(UiW());
-            if (ImGui.SliderInt("Cluster Gap", ref lcg, 0, 64)) s.LandmarkClusterGap = lcg;
+            if (ImGui.SliderInt("Landmark grouping", ref lcg, 0, 64)) s.LandmarkClusterGap = lcg;
             ImGuiTheme.Tooltip(SettingHints.Radar.LandmarkClusterGap);
 
             DrawNavMenuCornerSetting(s);
         }
         ImGuiTheme.EndAccordionSection(mapOpen);
+
+        bool terrainOpen = ImGuiTheme.BeginAccordionSection("Terrain", "Terrain",
+            "Outline and floor of the walkable area.");
+        if (terrainOpen)
+        {
+            bool st = s.ShowTerrain; ImGui.Checkbox("Show terrain", ref st); s.ShowTerrain = st;
+            ImGuiTheme.Tooltip(SettingHints.Radar.ShowTerrain);
+
+            var (edgeColor, edgeOpacity) = TerrainColorEdit("Outline", s.Terrain.EdgeColor, s.Terrain.EdgeOpacity);
+            (s.Terrain.EdgeColor, s.Terrain.EdgeOpacity) = (edgeColor, edgeOpacity);
+            ImGuiTheme.Tooltip(SettingHints.Radar.TerrainEdge);
+
+            ImGui.SetNextItemWidth(UiW());
+            float thickness = s.Terrain.EdgeThickness;
+            if (ImGui.SliderFloat("Outline thickness", ref thickness, TerrainSettings.MinEdgeThickness, TerrainSettings.MaxEdgeThickness, "%.1f"))
+                s.Terrain.EdgeThickness = thickness;
+            ImGuiTheme.Tooltip(SettingHints.Radar.TerrainEdgeThickness);
+
+            var (fillColor, fillOpacity) = TerrainColorEdit("Floor fill", s.Terrain.InteriorColor, s.Terrain.InteriorOpacity);
+            (s.Terrain.InteriorColor, s.Terrain.InteriorOpacity) = (fillColor, fillOpacity);
+            ImGuiTheme.Tooltip(SettingHints.Radar.TerrainInterior);
+        }
+        ImGuiTheme.EndAccordionSection(terrainOpen);
 
         bool pathsOpen = ImGuiTheme.BeginAccordionSection("NavigationPaths", "Navigation paths",
             "Walking routes to selected nav targets (F6 / nav menu).");
@@ -3969,13 +3927,15 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             ImGui.PushStyleColor(ImGuiCol.Text, ImGuiTheme.TextMuted);
             ImGui.TextWrapped("Auto-path only adds nearby targets. These three controls independently decide where selected routes are drawn.");
             ImGui.PopStyleColor();
+
+            DrawPathContents(s);
         }
         ImGuiTheme.EndAccordionSection(pathsOpen);
 
         DrawRadarEntitySections(s, ctx);
 
         bool calOpen = ImGuiTheme.BeginAccordionSection("MapAlignment", "Map alignment",
-            "Fine-tune overlay lock to the game minimap and Tab map.");
+            "Only needed if the overlay does not line up with the game map.");
         if (calOpen)
         {
             ImGui.SetNextItemWidth(UiW());
@@ -3992,60 +3952,58 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             ImGui.SetNextItemWidth(UiW());
             float oy = s.OffY; if (ImGui.SliderFloat("Offset Y", ref oy, -200f, 200f, "%.0f")) s.OffY = oy;
             ImGuiTheme.Tooltip(SettingHints.Radar.OffsetY);
-
-            ImGui.PushStyleColor(ImGuiCol.Text, ImGuiTheme.TextMuted);
-            ImGui.TextWrapped("Map shift/zoom refresh at overlay FPS when the map is visible. Vitals/entity reads stay on Live refresh Hz → Performance tab.");
-            ImGui.PopStyleColor();
         }
         ImGuiTheme.EndAccordionSection(calOpen);
 
-        bool terrainOpen = ImGuiTheme.BeginAccordionSection("Terrain", "Terrain",
-            "Walkable grid colors on the map.");
-        if (terrainOpen)
-        {
-            var ti = s.Terrain.InteriorColor;
-            var te = s.Terrain.EdgeColor;
-            float tia = s.Terrain.InteriorOpacity;
-            float tea = s.Terrain.EdgeOpacity;
-            var iv = new Vector4(
-                int.TryParse(ti.AsSpan(1, 2), System.Globalization.NumberStyles.HexNumber, null, out var ir) ? ir / 255f : 1f,
-                int.TryParse(ti.AsSpan(3, 2), System.Globalization.NumberStyles.HexNumber, null, out var ig) ? ig / 255f : 1f,
-                int.TryParse(ti.AsSpan(5, 2), System.Globalization.NumberStyles.HexNumber, null, out var ib) ? ib / 255f : 1f,
-                tia);
-            if (ImGui.ColorEdit4("Interior", ref iv, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.AlphaBar))
-            {
-                s.Terrain.InteriorColor = $"#{(int)(iv.X * 255):X2}{(int)(iv.Y * 255):X2}{(int)(iv.Z * 255):X2}";
-                s.Terrain.InteriorOpacity = iv.W;
-            }
-            ImGuiTheme.Tooltip(SettingHints.Radar.TerrainInterior);
-
-            var ev = new Vector4(
-                int.TryParse(te.AsSpan(1, 2), System.Globalization.NumberStyles.HexNumber, null, out var er) ? er / 255f : 1f,
-                int.TryParse(te.AsSpan(3, 2), System.Globalization.NumberStyles.HexNumber, null, out var eg) ? eg / 255f : 1f,
-                int.TryParse(te.AsSpan(5, 2), System.Globalization.NumberStyles.HexNumber, null, out var eb) ? eb / 255f : 1f,
-                tea);
-            if (ImGui.ColorEdit4("Edge", ref ev, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.AlphaBar))
-            {
-                s.Terrain.EdgeColor = $"#{(int)(ev.X * 255):X2}{(int)(ev.Y * 255):X2}{(int)(ev.Z * 255):X2}";
-                s.Terrain.EdgeOpacity = ev.W;
-            }
-            ImGuiTheme.Tooltip(SettingHints.Radar.TerrainEdge);
-
-            ImGui.SetNextItemWidth(UiW());
-            int edgeDetail = s.Terrain.ImGuiEdgeDetail;
-            if (ImGui.SliderInt("Edge detail", ref edgeDetail, 1, 8)) s.Terrain.ImGuiEdgeDetail = edgeDetail;
-            ImGuiTheme.Tooltip(SettingHints.Radar.TerrainEdgeDetail);
-
-            ImGui.SetNextItemWidth(UiW());
-            float edgeThick = s.Terrain.ImGuiEdgeThickness;
-            if (ImGui.SliderFloat("Edge thickness", ref edgeThick, 0.5f, 4f, "%.1f")) s.Terrain.ImGuiEdgeThickness = edgeThick;
-            ImGuiTheme.Tooltip(SettingHints.Radar.TerrainEdgeThickness);
-        }
-        ImGuiTheme.EndAccordionSection(terrainOpen);
-
         ImGui.PushStyleColor(ImGuiCol.Text, ImGuiTheme.TextMuted);
-        ImGui.TextWrapped("FPS, refresh rates, smoothing, and metrics HUD → Performance tab.");
+        ImGui.TextWrapped("FPS, smoothing and the FPS display → Performance tab.");
         ImGui.PopStyleColor();
+    }
+
+    /// <summary>One line per content: automatic path on/off and its color.</summary>
+    private void DrawPathContents(RadarSettings s)
+    {
+        if (_displayRules is null) return;
+        EnsureRulesUiCache();
+
+        ImGui.Spacing();
+        ImGui.TextUnformatted("What gets a path, and its color");
+        ImGuiTheme.Tooltip(SettingHints.Radar.PathContents);
+        var entries = PathContent.List(_rulesUiCache, s.PathColors);
+        if (ImGui.BeginTable("PathContents", 2, ImGuiTableFlags.SizingStretchSame))
+        {
+            foreach (var entry in entries)
+            {
+                ImGui.TableNextColumn();
+                ImGui.PushID(entry.Name);
+                var color = ParseHexColor(entry.Color);
+                if (ImGui.ColorEdit3("##color", ref color, ImGuiColorEditFlags.NoInputs))
+                    s.PathColors = PathContent.WithColor(s.PathColors, entry.Name, FormatHexColor3(color));
+                ImGui.SameLine();
+                bool on = entry.ShowPath;
+                if (ImGui.Checkbox(entry.Name, ref on))
+                {
+                    PathContent.SetPath(_displayRules, entry.Name, on);
+                    InvalidateRulesUiCache();
+                }
+                ImGui.PopID();
+            }
+            ImGui.EndTable();
+        }
+        if (entries.Any(e => e.CustomColor) && ImGui.Button("Reset path colors"))
+            s.PathColors = new Dictionary<string, string>();
+    }
+
+    /// <summary>Color and opacity picker. Choosing a color for something invisible also makes it visible.</summary>
+    private static (string Color, float Opacity) TerrainColorEdit(string label, string color, float opacity)
+    {
+        var rgb = ParseHexColor(color);
+        var value = new Vector4(rgb.X, rgb.Y, rgb.Z, opacity);
+        if (!ImGui.ColorEdit4(label, ref value, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.AlphaBar))
+            return (color, opacity);
+        var picked = FormatHexColor3(new System.Numerics.Vector3(value.X, value.Y, value.Z));
+        var colorChanged = !string.Equals(picked, color, StringComparison.OrdinalIgnoreCase);
+        return (picked, colorChanged ? TerrainSettings.VisibleOpacity(value.W) : value.W);
     }
 
     private void DrawPerformanceTab(RadarSettings s)
@@ -4055,8 +4013,8 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
 
     private void DrawPerformanceSettings(RadarSettings s)
     {
-        bool refreshOpen = ImGuiTheme.BeginAccordionSection("RefreshCadence", "Refresh cadence",
-            "How often memory is read and the overlay redraws.");
+        bool refreshOpen = ImGuiTheme.BeginAccordionSection("FrameRate", "Frame rate and load",
+            "How much work the overlay does.");
         if (refreshOpen)
         {
             bool lowImpact = s.LowImpactMode; ImGui.Checkbox("Low impact mode", ref lowImpact); s.LowImpactMode = lowImpact;
@@ -4065,22 +4023,6 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             ImGui.SetNextItemWidth(UiW());
             int fps = s.FpsCap; if (ImGui.SliderInt("FPS cap", ref fps, 15, 360)) s.FpsCap = fps;
             ImGuiTheme.Tooltip(SettingHints.Performance.FpsCap);
-
-            ImGui.SetNextItemWidth(UiW());
-            int liveHz = s.LiveRefreshHz; if (ImGui.SliderInt("Live refresh Hz", ref liveHz, 5, 120)) s.LiveRefreshHz = liveHz;
-            ImGuiTheme.Tooltip(SettingHints.Performance.LiveRefreshHz);
-
-            ImGui.SetNextItemWidth(UiW());
-            int worldHz = s.WorldRefreshHz; if (ImGui.SliderInt("World refresh Hz", ref worldHz, 1, 60)) s.WorldRefreshHz = worldHz;
-            ImGuiTheme.Tooltip(SettingHints.Performance.WorldRefreshHz);
-
-            ImGui.SetNextItemWidth(UiW());
-            int inactiveHz = s.InactiveRefreshHz; if (ImGui.SliderInt("Inactive refresh Hz", ref inactiveHz, 1, 10)) s.InactiveRefreshHz = inactiveHz;
-            ImGuiTheme.Tooltip(SettingHints.Performance.InactiveRefreshHz);
-
-            ImGui.SetNextItemWidth(UiW());
-            int hpHz = s.HpBarRefreshHz; if (ImGui.SliderInt("HP bar refresh Hz", ref hpHz, 1, 30)) s.HpBarRefreshHz = hpHz;
-            ImGuiTheme.Tooltip(SettingHints.Performance.HpBarRefreshHz);
 
             ImGui.SetNextItemWidth(UiW());
             int maxHp = s.MaxLiveHpBars; if (ImGui.SliderInt("Max live HP bars", ref maxHp, 0, 256)) s.MaxLiveHpBars = maxHp;
@@ -4095,16 +4037,6 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             bool smooth = s.SmoothOverlayMotion; ImGui.Checkbox("Smooth overlay motion", ref smooth); s.SmoothOverlayMotion = smooth;
             ImGuiTheme.Tooltip(SettingHints.Performance.SmoothOverlayMotion);
 
-            ImGui.SetNextItemWidth(UiW());
-            int smoothMs = s.OverlaySmoothingMs; if (ImGui.SliderInt("Overlay smoothing ms", ref smoothMs, 0, 150)) s.OverlaySmoothingMs = smoothMs;
-            ImGuiTheme.Tooltip(SettingHints.Performance.OverlaySmoothingMs);
-
-            ImGui.SetNextItemWidth(UiW());
-            int chipMs = s.ChipSmoothingMs; if (ImGui.SliderInt("Chip smoothing ms", ref chipMs, 0, 250)) s.ChipSmoothingMs = chipMs;
-            ImGuiTheme.Tooltip(SettingHints.Performance.ChipSmoothingMs);
-
-            bool snapLabels = s.PixelSnapLabels; ImGui.Checkbox("Pixel snap labels", ref snapLabels); s.PixelSnapLabels = snapLabels;
-            ImGuiTheme.Tooltip(SettingHints.Performance.PixelSnapLabels);
             bool vsync = s.OverlayVSync; ImGui.Checkbox("Overlay VSync", ref vsync); s.OverlayVSync = vsync;
             ImGuiTheme.Tooltip(SettingHints.Performance.OverlayVSync);
         }
@@ -4120,13 +4052,6 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             bool pf = s.ShowPerfStats; ImGui.Checkbox("Extended perf stats", ref pf); s.ShowPerfStats = pf;
             ImGuiTheme.Tooltip(SettingHints.Performance.ExtendedPerfStats);
 
-            ImGui.SetNextItemWidth(UiW());
-            int metricsHz = s.MetricsRefreshHz; if (ImGui.SliderInt("Metrics refresh Hz", ref metricsHz, 1, 10)) s.MetricsRefreshHz = metricsHz;
-            ImGuiTheme.Tooltip(SettingHints.Performance.MetricsRefreshHz);
-
-            ImGui.SetNextItemWidth(UiW());
-            int gpuSeconds = s.GpuMetricsRefreshSeconds; if (ImGui.SliderInt("GPU metrics seconds", ref gpuSeconds, 1, 30)) s.GpuMetricsRefreshSeconds = gpuSeconds;
-            ImGuiTheme.Tooltip(SettingHints.Performance.GpuMetricsSeconds);
         }
         ImGuiTheme.EndAccordionSection(metricsOpen);
 
@@ -6431,81 +6356,6 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         return new NumVec2((cx / cw / 2f + 0.5f) * w, (0.5f - cy / cw / 2f) * h);
     }
 
-    private static uint PathColor(int slot)
-    {
-        var v = PathColorVec(slot);
-        return ImGui.ColorConvertFloat4ToU32(v);
-    }
-
-    private static Vector4 PathColorVec(int slot)
-    {
-        return PathPalette[((slot % PathPalette.Length) + PathPalette.Length) % PathPalette.Length];
-    }
-
-    private static (SpriteIconRef? Sprite, string? Shape, float Size, string Color, float Opacity) ResolveEntityDrawStyle(
-        Poe2Live.EntityDot e, RadarStyles styles)
-    {
-        switch (e.Category)
-        {
-            case Poe2Live.EntityCategory.Monster:
-                switch (e.Rarity)
-                {
-                    case Poe2Live.Rarity.Unique:
-                        return (styles.MonsterUnique.Sprite, styles.MonsterUnique.Shape, styles.MonsterUnique.Size,
-                            styles.MonsterUnique.Color, styles.MonsterUnique.Opacity);
-                    case Poe2Live.Rarity.Rare:
-                        return (styles.MonsterRare.Sprite, styles.MonsterRare.Shape, styles.MonsterRare.Size,
-                            styles.MonsterRare.Color, styles.MonsterRare.Opacity);
-                    case Poe2Live.Rarity.Magic:
-                        return (styles.MonsterMagic.Sprite, styles.MonsterMagic.Shape, styles.MonsterMagic.Size,
-                            styles.MonsterMagic.Color, styles.MonsterMagic.Opacity);
-                    default:
-                        return (styles.MonsterNormal.Sprite, styles.MonsterNormal.Shape, styles.MonsterNormal.Size,
-                            styles.MonsterNormal.Color, styles.MonsterNormal.Opacity);
-                }
-            case Poe2Live.EntityCategory.Player:
-                return (styles.Player.Sprite, styles.Player.Shape, styles.Player.Size, styles.Player.Color, styles.Player.Opacity);
-            case Poe2Live.EntityCategory.Npc:
-                return (styles.Npc.Sprite, styles.Npc.Shape, styles.Npc.Size, styles.Npc.Color, styles.Npc.Opacity);
-            case Poe2Live.EntityCategory.Chest:
-                return e.Rarity == Poe2Live.Rarity.Unique
-                    ? (styles.ChestUnique.Sprite, styles.ChestUnique.Shape, styles.ChestUnique.Size, styles.ChestUnique.Color, styles.ChestUnique.Opacity)
-                    : (styles.ChestRare.Sprite, styles.ChestRare.Shape, styles.ChestRare.Size, styles.ChestRare.Color, styles.ChestRare.Opacity);
-            case Poe2Live.EntityCategory.Transition:
-                return (styles.Transition.Sprite, styles.Transition.Shape, styles.Transition.Size, styles.Transition.Color, styles.Transition.Opacity);
-            default:
-                if (e.Poi)
-                    return (styles.Poi.Sprite, styles.Poi.Shape, styles.Poi.Size, styles.Poi.Color, styles.Poi.Opacity);
-                return (styles.MonsterNormal.Sprite, styles.MonsterNormal.Shape, EntityRadius(e), EntityColor(e), 0.95f);
-        }
-    }
-
-    private static string EntityColor(Poe2Live.EntityDot e) => e.Category switch
-    {
-        Poe2Live.EntityCategory.Monster => e.Rarity switch
-        {
-            Poe2Live.Rarity.Unique => "#AF6025",
-            Poe2Live.Rarity.Rare => "#FFFF77",
-            Poe2Live.Rarity.Magic => "#8888FF",
-            _ => "#FF4040",
-        },
-        Poe2Live.EntityCategory.Player => "#4CF2FF",
-        Poe2Live.EntityCategory.Npc => "#FFFFFF",
-        Poe2Live.EntityCategory.Chest => "#FFCC55",
-        Poe2Live.EntityCategory.Transition => "#66FF99",
-        _ => "#B0B0B0",
-    };
-
-    private static float EntityRadius(Poe2Live.EntityDot e) => e.Category switch
-    {
-        Poe2Live.EntityCategory.Monster => e.Rarity is Poe2Live.Rarity.Rare or Poe2Live.Rarity.Unique ? 4.4f : 3.2f,
-        Poe2Live.EntityCategory.Player => 4.2f,
-        Poe2Live.EntityCategory.Npc => 3.8f,
-        Poe2Live.EntityCategory.Chest => 3.5f,
-        Poe2Live.EntityCategory.Transition => 4.8f,
-        _ => 3f,
-    };
-
     private static uint ColorU32(string hex, float opacity)
     {
         if (hex.Length == 7 && hex[0] == '#'
@@ -6540,8 +6390,9 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         var dl = ImGui.GetWindowDrawList();
         var min = ImGui.GetItemRectMin();
         var max = ImGui.GetItemRectMax();
+        var color = ColorU32(rule.Color, 1f);
         if (IconAtlas.TryResolve(rule.Sprite, rule.Shape, out var tex))
-            dl.AddImage(tex.TextureId, min, max, tex.UV0, tex.UV1, 0xFFFFFFFF);
+            dl.AddImage(IconAtlas.TextureFor(tex, color), min, max, tex.UV0, tex.UV1, color);
         else
             dl.AddRectFilled(min, max, ColorU32(60, 60, 70, 0.9f));
     }

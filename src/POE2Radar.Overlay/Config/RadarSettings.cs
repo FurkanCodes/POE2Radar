@@ -11,8 +11,6 @@ namespace POE2Radar.Overlay.Config;
 /// </summary>
 public sealed class RadarSettings
 {
-    // ── Feature flags (reserved for later phases; no behavior wired yet). ──
-    public bool HideJunk { get; set; } = false;
     public bool ShowPath { get; set; } = false;
     public bool PathTogglesMigrated { get; set; }
     public bool ShowPathWorld { get; set; } = true;
@@ -21,7 +19,6 @@ public sealed class RadarSettings
     /// <summary>Ground-screen breadcrumbs when the Tab map is closed (sub-toggle of <see cref="ShowPathWorld"/>).</summary>
     public bool ShowGroundWaypoints { get; set; } = true;
     public bool UseCuratedLandmarks { get; set; } = true;
-    public bool DrawAllLandmarkPaths { get; set; } = false;
 
     /// <summary>True when any path display layer is enabled (ground needs world + waypoints).</summary>
     public bool AnyPathLayerEnabled =>
@@ -57,7 +54,16 @@ public sealed class RadarSettings
 
     // ── Live auto-path: each world tick, fill remaining path slots with nearest targets whose display
     //    rule has Auto-path (Navigable) enabled. Manual F6/legend selections are never overridden. ──
-    public bool AutoPathNavigable { get; set; } = false;
+    public bool AutoPathNavigable { get; set; } = true;
+
+    /// <summary>How many paths auto-path draws at the same time (1-8). Targets picked by hand come on top.</summary>
+    public int AutoPathCount { get; set; } = 3;
+
+    /// <summary>One-time guard: paths on the map, on the minimap and to nearby targets are on by default now.</summary>
+    public bool PathsOnMigrated { get; set; }
+
+    /// <summary>Draw what the game marks on the map with the game's exact icon instead of one icon per rule.</summary>
+    public bool UseGameIcons { get; set; } = true;
 
     // ── In-game hotkey to toggle <see cref="AutoPathNavigable"/> (default F2 = 0x71). 0 = disabled. ──
     public int AutoPathToggleHotkey { get; set; } = 0x71;
@@ -199,6 +205,8 @@ public sealed class RadarSettings
     // Dir-qualified so it matches the real marker ("Expedition2/Expedition2Encounter") and not the
     // transient ".../Objects/Expedition2EncounterCrack" effects. (Plain "ExpeditionEncounter" matched
     // nothing — the live path is "Expedition2Encounter" with a digit.)
+    /// <summary>Path colors the user picked, by content name; the rest use <see cref="PathContent.DefaultColor"/>.</summary>
+    public Dictionary<string, string> PathColors { get; set; } = new();
     public List<string> AutoNavPatterns { get; set; } = new() { "Expedition2/Expedition2Encounter" };
 
     // ── Monster HP bars (world-space nameplates) by rarity.
@@ -247,7 +255,6 @@ public sealed class RadarSettings
     public float AtlasLabelScale { get; set; } = 1.0f;
     // Atlas routing: F10 over a tile sets it as the route destination; the overlay draws the shortest path
     // (through the node connection graph) from the player's current node to it. On by default.
-    public bool AtlasShowRoute { get; set; } = true;
     // When no manual F10 START is set, route from the player's current atlas tile (live marker read).
     public bool AtlasUseCurrentStart { get; set; } = true;
     public string AtlasLanguage { get; set; } = "english";
@@ -285,7 +292,6 @@ public sealed class RadarSettings
     public string AtlasManualRouteColor { get; set; } = "#3BDBFF";
     public string AtlasSearchRouteColor { get; set; } = "#FFFFFF";
     public float AtlasRouteOpacity { get; set; } = 0.95f;
-    public float AtlasSearchRange { get; set; } = 1f;
     public float AtlasLabelOffsetX { get; set; } = 0f;
     public float AtlasLabelOffsetY { get; set; } = 0f;
     public float AtlasAnchorNudgeY { get; set; } = 28f;
@@ -295,16 +301,11 @@ public sealed class RadarSettings
     public float AtlasBiomeBorderThickness { get; set; } = 2f;
     public bool AtlasShowNodeSprites { get; set; } = false;
     public bool AtlasDrawLinesSearchQuery { get; set; } = true;
-    public bool AtlasDrawLinesToUniqueMaps { get; set; } = false;
-    public bool AtlasPathToLineageMaps { get; set; } = false;
-    public bool AtlasPathToArbiterMaps { get; set; } = false;
     public bool AtlasShowContentIcons { get; set; } = false;
     public float AtlasContentIconSize { get; set; } = 32f;
     public bool AtlasUseUniversalFont { get; set; } = true;
     public string AtlasDefaultBackgroundColor { get; set; } = "#000000";
     public string AtlasDefaultFontColor { get; set; } = "#FFFFFF";
-    public List<AtlasContentGroupSettings> AtlasContentGroups { get; set; } = new();
-    public List<AtlasMapGroupSettings> AtlasMapGroups { get; set; } = BuildDefaultAtlasMapGroups();
     public List<AtlasRouteGroupSettings> AtlasRouteGroups { get; set; } = BuildDefaultAtlasRouteGroups();
 
     // ── Auto-flask thresholds + per-flask cooldowns (milliseconds). ──
@@ -365,6 +366,9 @@ public sealed class RadarSettings
 
     /// <summary>One-time: rare chests use triangle icon + yellow Rare label; hide normal/magic chests.</summary>
     public bool RareChestDisplayMigrated { get; set; }
+
+    /// <summary>One-time: icons use their own colors, one icon per kind, grey terrain outline.</summary>
+    public int RadarLookVersion { get; set; }
 
     /// <summary>One-time: enable monolith rewards window (controller-friendly recipe list).</summary>
     public bool RunecraftMonolithWindowMigrated { get; set; }
@@ -630,11 +634,6 @@ public sealed class RadarSettings
             changed = true;
         }
 
-        if (AtlasMapGroups.Count == 0)
-        {
-            AtlasMapGroups = BuildDefaultAtlasMapGroups();
-            changed = true;
-        }
         if (AtlasRouteGroups.Count == 0)
         {
             AtlasRouteGroups = BuildDefaultAtlasRouteGroups();
@@ -656,6 +655,14 @@ public sealed class RadarSettings
             AtlasRouteLineThickness = 6f;
             ReconcileAtlas2RoutePresentation();
             AtlasRoutePresentationGhParityMigrated = true;
+            changed = true;
+        }
+
+        if (!PathsOnMigrated)
+        {
+            // Not for someone who had switched every path off.
+            if (ShowPath) ShowPathMap = ShowPathMinimap = AutoPathNavigable = true;
+            PathsOnMigrated = true;
             changed = true;
         }
 
@@ -745,17 +752,6 @@ public sealed class RadarSettings
         }
     }
 
-    private static List<AtlasMapGroupSettings> BuildDefaultAtlasMapGroups()
-        => AtlasCatalog.Shared.DefaultMapGroups
-            .Select(g => new AtlasMapGroupSettings
-            {
-                Name = g.Name,
-                Color = g.Color,
-                FontColor = g.FontColor,
-                Maps = g.Maps.ToList(),
-            })
-            .ToList();
-
     private static List<AtlasRouteGroupSettings> BuildDefaultAtlasRouteGroups()
         => BuildDefaultAtlas2RouteGroups();
 
@@ -768,7 +764,6 @@ public sealed class RadarSettings
             DrawPaths = c.DrawPath,
             LineThickness = 6f,
             Color = c.Color,
-            BackgroundColor = c.BackgroundColor,
             ContentRule = c.ContentRule ?? "",
             MaxHops = c.MaxHops,
             Entries = c.Targets.Select(t => new AtlasRouteEntrySettings
@@ -888,15 +883,6 @@ public sealed class CampaignSettings
     public bool ShowDiagnosticTargetStatus { get; set; } = true;
 }
 
-public sealed class AtlasMapGroupSettings
-{
-    public string Name { get; set; } = "";
-    public string Color { get; set; } = "#1f2937";
-    public string FontColor { get; set; } = "#ffffff";
-    public bool Enabled { get; set; } = true;
-    public List<string> Maps { get; set; } = new();
-}
-
 public sealed class RitualSettings
 {
     public int PriceSource { get; set; } = 1; // 0 = poe.ninja, 1 = poe2scout
@@ -947,7 +933,6 @@ public sealed class RunecraftSettings
     public int ColorMode { get; set; } = 1; // 0 off, 1 relative, 2 absolute
     public float OverlayXOffset { get; set; } = 0f;
     public bool ShowMapLabels { get; set; } = false;
-    public float MapLabelMinExalted { get; set; } = 0f;
     public bool HideMapValueWhenPanelOpen { get; set; } = true;
     public bool ShowMonolithWindow { get; set; } = false;
     public bool ShowMonolithDebugWindow { get; set; } = false;
@@ -958,7 +943,6 @@ public sealed class RunecraftSettings
     public float MapValueScaleMultiplier { get; set; } = 1f;
     public float MapValueXOffset { get; set; } = 0f;
     public float MapValueYOffset { get; set; } = 0f;
-    public bool HighlightBestRecipe { get; set; } = true;
     public bool HighlightLockedRecipe { get; set; } = true;
     public bool DiagnosePricing { get; set; } = false;
 
@@ -1233,7 +1217,6 @@ public sealed class WaystoneAlchemySettings
     /// <summary>
     /// Confirms Partial Translation (4-mod tablet unlock) so Orb of Alchemy may be used on Normal tablets.
     /// </summary>
-    public bool TabletAlchemyUnlocked { get; set; }
 }
 
 public sealed class PickupHelperSettings
@@ -1291,8 +1274,6 @@ public sealed class LootTrackerSettings
     public bool BarOnRight { get; set; } = true;
     public float BarOpacity { get; set; } = 0.55f;
     public bool ShowKills { get; set; } = true;
-    public float CompactHeight { get; set; } = 115f;
-    public float CompactWidth { get; set; } = 730f;
     public float UiScale { get; set; } = 1.2f;
     public bool ShowPickupToasts { get; set; } = false;
     public float NotifyMinEx { get; set; } = 20f;
@@ -1307,7 +1288,6 @@ public sealed class AtlasRouteGroupSettings
     public string Name { get; set; } = "";
     public string BuiltInKey { get; set; } = "";
     public string Color { get; set; } = "#58A6FF";
-    public string BackgroundColor { get; set; } = "#000000D9";
     public string ContentRule { get; set; } = "";
     public int MaxHops { get; set; } = 100;
     public bool DrawPaths { get; set; }
@@ -1323,22 +1303,6 @@ public sealed class AtlasRouteEntrySettings
     public string Color { get; set; } = "#58A6FF";
     public bool DrawPath { get; set; }
     public int MaxHops { get; set; } = 25;
-}
-
-public sealed class AtlasContentGroupSettings
-{
-    public string Name { get; set; } = "";
-    public bool DrawPaths { get; set; } = true;
-    public float LineThickness { get; set; } = 1f;
-    public List<AtlasContentRouteEntrySettings> Contents { get; set; } = new();
-}
-
-public sealed class AtlasContentRouteEntrySettings
-{
-    public string ContentKey { get; set; } = "";
-    public string Color { get; set; } = "#FFD933";
-    public bool DrawPath { get; set; } = true;
-    public int MaxHops { get; set; } = 0;
 }
 
 /// <summary>
@@ -1445,20 +1409,24 @@ public sealed class HpBarSettings
 /// <summary>
 /// Walkable-terrain bitmap styling: the interior "wash" over walkable cells and the brighter
 /// outline drawn on walkable cells bordering a wall/edge. Color is <c>#RRGGBB</c>; opacity is 0..1
-/// (baked into the per-pixel alpha). Defaults reproduce the formerly hardcoded look exactly:
-/// interior <c>#506482</c> @ ~30/255, edge <c>#3CDCFF</c> @ ~180/255. The per-area terrain bitmap
-/// is rebuilt when any of these change.
+/// (baked into the per-pixel alpha). The per-area terrain bitmap is rebuilt when any of these change.
 /// </summary>
 public sealed class TerrainSettings
 {
-    public string InteriorColor { get; set; } = "#506482";
-    public float InteriorOpacity { get; set; } = 0.118f; // → 30/255
-    public string EdgeColor { get; set; } = "#3CDCFF";
-    public float EdgeOpacity { get; set; } = 0.706f;      // → 180/255
-    // ImGuiDx backend only: higher detail samples more terrain border cells (smoother, heavier).
-    public int ImGuiEdgeDetail { get; set; } = 8;
-    // ImGuiDx backend only: radius of each anti-aliased terrain edge point.
-    public float ImGuiEdgeThickness { get; set; } = 1.8f;
+    public const float MinEdgeThickness = 1f;
+    public const float MaxEdgeThickness = 6f;
+    public const string DefaultEdgeColor = "#969696";
+    public const string DefaultInteriorColor = "#506482";
+
+    /// <summary>Opacity to use after a new color is picked, so the pick can be seen even if it was at 0.</summary>
+    public static float VisibleOpacity(float opacity) => opacity < 0.02f ? 0.2f : opacity;
+
+    public string InteriorColor { get; set; } = DefaultInteriorColor;
+    public float InteriorOpacity { get; set; }
+    public string EdgeColor { get; set; } = DefaultEdgeColor;
+    public float EdgeOpacity { get; set; } = 0.6f;
+    /// <summary>Outline width in grid cells.</summary>
+    public float EdgeThickness { get; set; } = 2f;
 }
 
 /// <summary>
@@ -1468,24 +1436,25 @@ public sealed class TerrainSettings
 public sealed class RadarStyles
 {
     // Monster dots by rarity.
-    public IconStyle MonsterNormal { get; set; } = new("Circle",   "#FF3333", 0.95f, 9.0f, SpriteIconRef.Cell(0, 14, 1.25f));
-    public IconStyle MonsterMagic  { get; set; } = new("Diamond",  "#73A6FF", 0.97f, 9.0f, SpriteIconRef.Cell(4, 57, 1.25f));
-    public IconStyle MonsterRare   { get; set; } = new("Triangle", "#FFD926", 1.00f, 10.0f, SpriteIconRef.Cell(4, 57, 1.25f));
-    public IconStyle MonsterUnique { get; set; } = new("Star",     "#FF7300", 1.00f, 12.0f, SpriteIconRef.Cell(6, 57, 1.25f));
+    // White draws the icon in its own colors; any other color recolors it.
+    public IconStyle MonsterNormal { get; set; } = new("Circle",   "#FFFFFF", 0.95f, 9.0f, SpriteCatalog.NormalMonster());
+    public IconStyle MonsterMagic  { get; set; } = new("Diamond",  "#FFFFFF", 0.97f, 9.0f, SpriteCatalog.MagicMonster());
+    public IconStyle MonsterRare   { get; set; } = new("Triangle", "#FFFFFF", 1.00f, 10.0f, SpriteCatalog.RareMonster());
+    public IconStyle MonsterUnique { get; set; } = new("Star",     "#FFFFFF", 1.00f, 12.0f, SpriteCatalog.Boss());
 
-    // Other entity categories.
-    public IconStyle Player        { get; set; } = new("Circle",  "#4DF2FF", 1.00f, 9.0f, SpriteIconRef.Cell(2, 0, 1.25f));
-    public IconStyle Npc           { get; set; } = new("Plus",    "#FFD933", 0.95f, 9.0f, SpriteIconRef.Cell(3, 0, 1.25f));
-    public IconStyle ChestRare     { get; set; } = new("Triangle", "#FFFF77", 1.00f, 10.0f, SpriteIconRef.Cell(4, 57, 1.25f));
-    public IconStyle ChestUnique   { get; set; } = new("Square",  "#FF7300", 0.95f, 10.0f, SpriteIconRef.Cell(8, 38, 1.25f));
-    public IconStyle Transition    { get; set; } = new("Diamond", "#66FF99", 0.95f, 10.0f, SpriteIconRef.Cell(1, 37, 1.25f));
-    public IconStyle Poi           { get; set; } = new("Circle",  "#8CBFFF", 0.70f, 10.0f, SpriteIconRef.Cell(12, 44, 1.25f));
+    // Other entity categories. Player is your own marker; other players come from the "Player" rule.
+    public IconStyle Player        { get; set; } = new("Circle",  "#FFFFFF", 1.00f, 9.0f, SpriteCatalog.Self());
+    public IconStyle Npc           { get; set; } = new("Plus",    "#FFFFFF", 0.95f, 9.0f, SpriteCatalog.Npc());
+    public IconStyle ChestRare     { get; set; } = new("Triangle", "#FFFFFF", 1.00f, 10.0f, SpriteCatalog.ChestRare());
+    public IconStyle ChestUnique   { get; set; } = new("Square",  "#FFFFFF", 0.95f, 10.0f, SpriteCatalog.ChestUnique());
+    public IconStyle Transition    { get; set; } = new("Diamond", "#FFFFFF", 0.95f, 10.0f, SpriteCatalog.Transition());
+    public IconStyle Poi           { get; set; } = new("Circle",  "#8CBFFF", 0.70f, 10.0f, SpriteCatalog.MapMarker());
 
     // Tile landmarks (shape marker + text label at the group centroid).
-    public IconStyle Landmark      { get; set; } = new("Diamond", "#F259F2", 1.00f, 10.0f, SpriteIconRef.Cell(1, 37, 1.25f));
+    public IconStyle Landmark      { get; set; } = new("Diamond", "#F259F2", 1.00f, 10.0f, SpriteCatalog.Landmark());
 
     // Server-authoritative minimap icons (waypoints, entrances, party members, league mechanics).
-    public IconStyle ServerIcon    { get; set; } = new("Star",    "#FFD700", 0.95f, 10.0f, SpriteIconRef.Cell(6, 57, 1.25f));
+    public IconStyle ServerIcon    { get; set; } = new("Star",    "#FFD700", 0.95f, 10.0f, SpriteCatalog.MapMarker());
 
     // Metadata-matched overrides — seeded from <see cref="EndgameMechanicCatalog"/>.
     public List<MechanicStyle> Mechanics { get; set; } = EndgameMechanicCatalog.DefaultMechanicStyles();

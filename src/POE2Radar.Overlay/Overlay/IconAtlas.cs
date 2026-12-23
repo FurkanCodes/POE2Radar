@@ -1,12 +1,14 @@
+using POE2Radar.Overlay.Diagnostics;
 using System.Numerics;
 using POE2Radar.Overlay.Config;
 using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
 
 namespace POE2Radar.Overlay;
 
 /// <summary>
 /// GPU texture atlas for radar icons. Loads the GameHelper2 icons.png sprite sheet and uploads
-/// it to the GPU. Maps our icon names to specific (column, row) positions in the sprite sheet.
+/// it to the GPU. Icon names map to cells through <see cref="SpriteCatalog"/>.
 /// Renderer draws icons with AddImage() + UV coordinates instead of per-frame primitive shapes.
 /// <para>Thread model: <see cref="EnsureInitialized"/> must be called from the DX11/ImGui render thread.
 /// <see cref="TryGet"/> is lock-free and safe from any thread once initialized.</para>
@@ -18,46 +20,13 @@ public static class IconAtlas
 
     private static volatile bool _initialized;
     private static nint _atlasTextureId;
+    private static nint _tintTextureId;
     private static int _atlasWidth, _atlasHeight;
     private static readonly Dictionary<string, IconTexture> _map = new(StringComparer.OrdinalIgnoreCase);
 
     public readonly record struct IconTexture(nint TextureId, Vector2 UV0, Vector2 UV1);
 
     public static bool IsInitialized => _initialized;
-
-    /// <summary>
-    /// Mapping from our icon names to GameHelper2 sprite sheet positions (column, row).
-    /// Each icon in the sprite sheet is 64x64 pixels.
-    /// </summary>
-    private static readonly Dictionary<string, (int col, int row)> IconPositions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        // Basic shapes mapped to GameHelper2 icons
-        ["Circle"] = (0, 14),        // Normal Monster - round icon
-        ["Diamond"] = (4, 57),       // Rare Monster - diamond shape
-        ["Star"] = (6, 57),          // Unique Monster - star shape
-        ["Square"] = (8, 38),        // Strongbox - square shape
-        ["Plus"] = (7, 0),           // Shrine - plus/cross shape
-        ["Triangle"] = (4, 57),      // Use Rare Monster as triangle-ish
-        ["Hexagon"] = (6, 57),       // Use Unique Monster as hexagon-ish
-        ["Pentagon"] = (0, 14),      // Use Normal Monster as pentagon-ish
-        ["Cross"] = (7, 0),          // Shrine - cross shape
-        ["Ring"] = (0, 0),           // Self - ring/circle shape
-        ["Heart"] = (6, 9),          // Chest icon - heart-ish
-        ["Shield"] = (8, 38),        // Strongbox - shield-ish
-        ["Gem"] = (4, 48),           // Rare Chest - gem-ish
-        ["ArrowUp"] = (5, 0),        // Delirium Bomb - arrow-ish
-        ["TriangleDown"] = (6, 0),   // Delirium Spawner - downward triangle
-        ["Exclamation"] = (12, 44),  // POI Monster default - exclamation
-        ["Droplet"] = (1, 13),       // Magic Chest - droplet-ish
-        ["Waypoint"] = (12, 44),
-        ["Checkpoint"] = (0, 0),
-        ["MapMarker"] = (12, 44),
-        ["QuestMarker"] = (12, 44),
-        ["Portal"] = (5, 0),
-        ["TownPortal"] = (5, 0),
-        ["Stash"] = (4, 48),
-        ["Bridge"] = (1, 37),
-    };
 
     /// <summary>Upload sprite sheet to GPU. Must be called from DX11/ImGui thread. Idempotent.</summary>
     public static void EnsureInitialized(ClickableTransparentOverlay.Overlay overlay)
@@ -71,14 +40,16 @@ public static class IconAtlas
             return;
         }
 
-        using var image = SixLabors.ImageSharp.Image.Load(iconsPath);
-        _atlasWidth = image.Width;
-        _atlasHeight = image.Height;
+        var info = SixLabors.ImageSharp.Image.Identify(iconsPath);
+        _atlasWidth = info.Width;
+        _atlasHeight = info.Height;
 
         overlay.AddOrGetImagePointer(iconsPath, false, out _atlasTextureId, out var texW, out var texH);
+        _tintTextureId = LoadTintSheet(overlay, iconsPath);
 
-        foreach (var (name, (col, row)) in IconPositions)
+        foreach (var (name, cell) in SpriteCatalog.ShapeSpritesMap)
         {
+            var (col, row) = (cell.Col, cell.Row);
             var uv0 = new Vector2(
                 (float)(col * IconSize) / texW,
                 (float)(row * IconSize) / texH);
@@ -93,13 +64,62 @@ public static class IconAtlas
         Console.WriteLine($"IconAtlas: Loaded {_map.Count} icons from {IconsFileName} ({texW}x{texH})");
     }
 
+    /// <summary>
+    /// Texture to draw a color with. White shows the icon's own art; any other color uses a grey copy of the
+    /// sheet, because tinting art that already has a color only makes it darker.
+    /// </summary>
+    public static nint TextureFor(in IconTexture icon, uint packedColor)
+        => (packedColor & 0x00FFFFFFu) == 0x00FFFFFFu || _tintTextureId == 0 ? icon.TextureId : _tintTextureId;
+
+    private static nint LoadTintSheet(ClickableTransparentOverlay.Overlay overlay, string iconsPath)
+    {
+        try
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "cache", $"icons-grey-v1-{new FileInfo(iconsPath).Length:X}.png");
+            if (!File.Exists(path))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                using var sheet = SixLabors.ImageSharp.Image.Load<Rgba32>(iconsPath);
+                ToGreyscale(sheet);
+                sheet.SaveAsPng(path + ".tmp");
+                File.Move(path + ".tmp", path, overwrite: true);
+            }
+            overlay.AddOrGetImagePointer(path, false, out var id, out _, out _);
+            return id;
+        }
+        catch (Exception ex)
+        {
+            CrashLog.Write("Recolorable icons could not be prepared; icon colors will look darker", ex);
+            return 0;
+        }
+    }
+
+    /// <summary>Turn every icon grey and stretch its brightest part to white, so a tint shows at full strength.</summary>
+    internal static void ToGreyscale(Image<Rgba32> sheet)
+    {
+        for (var top = 0; top < sheet.Height; top += IconSize)
+        for (var left = 0; left < sheet.Width; left += IconSize)
+        {
+            var (right, bottom) = (Math.Min(left + IconSize, sheet.Width), Math.Min(top + IconSize, sheet.Height));
+            var brightest = 1;
+            for (var y = top; y < bottom; y++)
+            for (var x = left; x < right; x++)
+                if (sheet[x, y] is { A: > 127 } p) brightest = Math.Max(brightest, Math.Max(p.R, Math.Max(p.G, p.B)));
+            for (var y = top; y < bottom; y++)
+            for (var x = left; x < right; x++)
+            {
+                var p = sheet[x, y];
+                var grey = (byte)Math.Min(255, Math.Max(p.R, Math.Max(p.G, p.B)) * 255 / brightest);
+                sheet[x, y] = new Rgba32(grey, grey, grey, p.A);
+            }
+        }
+    }
+
     /// <summary>Resolve sprite ref or shape name to a GPU texture. Always prefers icons.png cells.</summary>
     public static bool TryResolve(SpriteIconRef? sprite, string? shape, out IconTexture tex)
     {
         if (TryGet(sprite, out tex)) return true;
         if (TryGet(shape, out tex)) return true;
-        var shapeSprite = SpriteCatalog.ForShape(shape);
-        if (shapeSprite is not null && TryGet(shapeSprite, out tex)) return true;
         return TryGet(SpriteCatalog.NormalMonster(), out tex);
     }
 

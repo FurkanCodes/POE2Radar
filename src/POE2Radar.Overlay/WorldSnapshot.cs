@@ -18,6 +18,7 @@ public readonly record struct MapEntityRenderItem(
 public readonly record struct MapLandmarkRenderItem(
     string Key,
     System.Numerics.Vector2 Center,
+    float TerrainHeight,
     float Size,
     uint Color,
     SpriteIconRef? Sprite,

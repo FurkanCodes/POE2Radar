@@ -21,41 +21,32 @@ internal static class DashboardHtml
         .Replace("{{H.ShowMonsters}}", H(SettingHints.Radar.ShowMonsters))
         .Replace("{{H.ShowTerrain}}", H(SettingHints.Radar.ShowTerrain))
         .Replace("{{H.ShowPlayerBlip}}", H(SettingHints.Radar.ShowPlayerBlip))
-        .Replace("{{H.HideJunk}}", H(SettingHints.Radar.HideJunk))
         .Replace("{{H.CuratedLandmarks}}", H(SettingHints.Radar.CuratedLandmarks))
         .Replace("{{H.LandmarkClusterGap}}", H(SettingHints.Radar.LandmarkClusterGap))
         .Replace("{{H.LowImpactMode}}", H(SettingHints.Performance.LowImpactMode))
         .Replace("{{H.FpsCap}}", H(SettingHints.Performance.FpsCap))
-        .Replace("{{H.LiveRefreshHz}}", H(SettingHints.Performance.LiveRefreshHz))
-        .Replace("{{H.WorldRefreshHz}}", H(SettingHints.Performance.WorldRefreshHz))
-        .Replace("{{H.InactiveRefreshHz}}", H(SettingHints.Performance.InactiveRefreshHz))
-        .Replace("{{H.HpBarRefreshHz}}", H(SettingHints.Performance.HpBarRefreshHz))
         .Replace("{{H.MaxLiveHpBars}}", H(SettingHints.Performance.MaxLiveHpBars))
         .Replace("{{H.SmoothOverlayMotion}}", H(SettingHints.Performance.SmoothOverlayMotion))
-        .Replace("{{H.OverlaySmoothingMs}}", H(SettingHints.Performance.OverlaySmoothingMs))
-        .Replace("{{H.ChipSmoothingMs}}", H(SettingHints.Performance.ChipSmoothingMs))
-        .Replace("{{H.PixelSnapLabels}}", H(SettingHints.Performance.PixelSnapLabels))
         .Replace("{{H.OverlayVSync}}", H(SettingHints.Performance.OverlayVSync))
         .Replace("{{H.HideFromScreenCapture}}", H(SettingHints.Performance.HideFromScreenCapture))
         .Replace("{{H.FpsResourceOverlay}}", H(SettingHints.Performance.FpsResourceOverlay))
         .Replace("{{H.ExtendedPerfStats}}", H(SettingHints.Performance.ExtendedPerfStats))
-        .Replace("{{H.MetricsRefreshHz}}", H(SettingHints.Performance.MetricsRefreshHz))
-        .Replace("{{H.GpuMetricsSeconds}}", H(SettingHints.Performance.GpuMetricsSeconds))
         .Replace("{{H.ShowPathWorld}}", H(SettingHints.Radar.ShowPathWorld))
-        .Replace("{{H.ShowGroundWaypoints}}", H(SettingHints.Radar.ShowGroundWaypoints))
         .Replace("{{H.ShowPathMap}}", H(SettingHints.Radar.ShowPathMap))
         .Replace("{{H.ShowPathMinimap}}", H(SettingHints.Radar.ShowPathMinimap))
+        .Replace("{{H.TypeShowGlobal}}", H(SettingHints.Entities.TypeShowGlobal))
+        .Replace("{{H.TypeNavGlobal}}", H(SettingHints.Entities.TypeNavGlobal))
+        .Replace("{{H.PathContents}}", H(SettingHints.Radar.PathContents))
+        .Replace("{{H.AutoPathCount}}", H(SettingHints.Entities.AutoPathCount))
+        .Replace("{{H.UseGameIcons}}", H(SettingHints.Entities.UseGameIcons))
         .Replace("{{H.AutoPathNearest}}", H(SettingHints.Entities.AutoPathNearest))
         .Replace("{{H.DetectionRadius}}", H(SettingHints.Entities.DetectionRadius))
         .Replace("{{H.ShowAllMonsters}}", H(SettingHints.Entities.ShowAllMonsters))
         .Replace("{{H.PromoteTypeToRule}}", H(SettingHints.Entities.PromoteTypeToRule))
         .Replace("{{H.InDisplayRules}}", H(SettingHints.Entities.InDisplayRules))
         .Replace("{{H.HideLabel}}", H(SettingHints.DisplayRules.HideLabel))
-        .Replace("{{H.ColumnHideLabel}}", H(SettingHints.DisplayRules.ColumnHideLabel))
         .Replace("{{H.ColumnLabel}}", H(SettingHints.DisplayRules.ColumnLabel))
         .Replace("{{H.ColumnGroup}}", H(SettingHints.DisplayRules.ColumnGroup))
-        .Replace("{{H.ColumnMatch}}", H(SettingHints.DisplayRules.ColumnMatch))
-        .Replace("{{H.MatcherOpened}}", H(SettingHints.DisplayRules.MatcherOpened))
         .Replace("{{H.NavMenuCorner}}", H(SettingHints.Performance.NavMenuCorner))
         .Replace("{{H.GlobalIconScale}}", H(SettingHints.DisplayRules.GlobalIconScale))
         .Replace("{{H.LargeMapScale}}", H(SettingHints.Radar.LargeMapScale))
@@ -64,21 +55,10 @@ internal static class DashboardHtml
         .Replace("{{H.OffsetY}}", H(SettingHints.Radar.OffsetY))
         .Replace("{{H.TerrainInterior}}", H(SettingHints.Radar.TerrainInterior))
         .Replace("{{H.TerrainEdge}}", H(SettingHints.Radar.TerrainEdge))
-        .Replace("{{H.TerrainEdgeDetail}}", H(SettingHints.Radar.TerrainEdgeDetail))
         .Replace("{{H.TerrainEdgeThickness}}", H(SettingHints.Radar.TerrainEdgeThickness))
-        .Replace("{{H.AtlasShowAllNodes}}", H(SettingHints.Atlas.ShowAllNodes))
         .Replace("{{H.AtlasShowNames}}", H(SettingHints.Atlas.ShowNames))
-        .Replace("{{H.AtlasRevealFog}}", H(SettingHints.Atlas.RevealFog))
-        .Replace("{{H.AtlasOffScreenArrows}}", H(SettingHints.Atlas.OffScreenArrows))
-        .Replace("{{H.AtlasShowRoute}}", H(SettingHints.Atlas.ShowRoute))
-        .Replace("{{H.AtlasRouteFromCurrent}}", H(SettingHints.Atlas.RouteFromCurrent))
         .Replace("{{H.AtlasSearchQuery}}", H(SettingHints.Atlas.SearchQuery))
         .Replace("{{H.AtlasHideCompleted}}", H(SettingHints.Atlas.HideCompleted))
-        .Replace("{{H.AtlasHideNotAccessible}}", H(SettingHints.Atlas.HideNotAccessible))
-        .Replace("{{H.AtlasHideAvailable}}", H(SettingHints.Atlas.HideAvailable))
-        .Replace("{{H.AtlasBiomeBorders}}", H(SettingHints.Atlas.BiomeBorders))
-        .Replace("{{H.AtlasContentBadges}}", H(SettingHints.Atlas.ContentBadges))
-        .Replace("{{H.AtlasContentCount}}", H(SettingHints.Atlas.ContentCount))
         .Replace("{{H.AtlasRouteChevrons}}", H(SettingHints.Atlas.RouteChevrons))
         .Replace("{{H.AtlasIconScale}}", H(SettingHints.Atlas.IconScale))
         .Replace("{{H.AtlasLabelScale}}", H(SettingHints.Atlas.LabelScale))
@@ -87,15 +67,7 @@ internal static class DashboardHtml
         .Replace("{{H.AtlasManualRouteColor}}", H(SettingHints.Atlas.ManualRouteColor))
         .Replace("{{H.AtlasSearchRouteColor}}", H(SettingHints.Atlas.SearchRouteColor))
         .Replace("{{H.AtlasRouteOpacity}}", H(SettingHints.Atlas.RouteOpacity))
-        .Replace("{{H.AtlasRouteGroupColor}}", H(SettingHints.Atlas.RouteGroupColor))
         .Replace("{{H.AtlasLanguage}}", H(SettingHints.Atlas.Language))
-        .Replace("{{H.AtlasShowNodeSprites}}", H(SettingHints.Atlas.ShowNodeSprites))
-        .Replace("{{H.AtlasDrawLinesSearchQuery}}", H(SettingHints.Atlas.DrawLinesSearchQuery))
-        .Replace("{{H.AtlasDrawLinesToUniqueMaps}}", H(SettingHints.Atlas.DrawLinesToUniqueMaps))
-        .Replace("{{H.AtlasPathToLineageMaps}}", H(SettingHints.Atlas.PathToLineageMaps))
-        .Replace("{{H.AtlasPathToArbiterMaps}}", H(SettingHints.Atlas.PathToArbiterMaps))
-        .Replace("{{H.AtlasAnchorNudgeY}}", H(SettingHints.Atlas.AnchorNudgeY))
-        .Replace("{{H.AtlasScaleMultiplier}}", H(SettingHints.Atlas.ScaleMultiplier))
         .Replace("{{H.AtlasShowIslandRumours}}", H(SettingHints.Atlas.ShowIslandRumours))
         .Replace("{{H.AtlasShowIslandRumourBadges}}", H(SettingHints.Atlas.ShowIslandRumourBadges))
         .Replace("{{H.AtlasIslandRumourPriorityFilter}}", H(SettingHints.Atlas.IslandRumourPriorityFilter))
@@ -816,8 +788,6 @@ internal static class DashboardHtml
               <label class="sw"><input type="checkbox" data-set="showTerrain"><span class="track"></span><span class="knob"></span></label></div>
             <div class="row"><div class="rl" title="{{H.ShowPlayerBlip}}">Show player blip<small>dot at your position on the map</small></div>
               <label class="sw"><input type="checkbox" data-set="showPlayerBlip"><span class="track"></span><span class="knob"></span></label></div>
-            <div class="row"><div class="rl" title="{{H.HideJunk}}">Hide map clutter<small>cosmetic FX, daemons, and noise dots</small></div>
-              <label class="sw"><input type="checkbox" data-set="hideJunk"><span class="track"></span><span class="knob"></span></label></div>
             <div class="row"><div class="rl" title="{{H.CuratedLandmarks}}">Curated landmark names<small>community labels (boss / reward / exits)</small></div>
               <label class="sw"><input type="checkbox" data-set="useCuratedLandmarks"><span class="track"></span><span class="knob"></span></label></div>
             <div class="row"><div class="rl" title="{{H.LandmarkClusterGap}}">Landmark cluster gap<small>max tile distance to merge nearby tile markers (0 = no clustering)</small></div>
@@ -828,34 +798,16 @@ internal static class DashboardHtml
               <label class="sw"><input type="checkbox" data-set="lowImpactMode"><span class="track"></span><span class="knob"></span></label></div>
             <div class="row"><div class="rl" title="{{H.FpsCap}}">Overlay FPS cap<small>15&ndash;360; lower = less GPU load</small></div>
               <input class="numin" type="number" step="1" min="15" max="360" data-set="fpsCap"></div>
-            <div class="row"><div class="rl" title="{{H.LiveRefreshHz}}">Live refresh Hz<small>player position, map UI, vitals, camera: 5&ndash;120</small></div>
-              <input class="numin" type="number" step="1" min="5" max="120" data-set="liveRefreshHz"></div>
-            <div class="row"><div class="rl" title="{{H.WorldRefreshHz}}">World refresh Hz<small>entities, terrain, landmarks, routes: 1&ndash;60</small></div>
-              <input class="numin" type="number" step="1" min="1" max="60" data-set="worldRefreshHz"></div>
-            <div class="row"><div class="rl" title="{{H.InactiveRefreshHz}}">Inactive refresh Hz<small>world reads while PoE2 is unfocused and overlay is hidden: 1&ndash;10</small></div>
-              <input class="numin" type="number" step="1" min="1" max="10" data-set="inactiveRefreshHz"></div>
-            <div class="row"><div class="rl" title="{{H.HpBarRefreshHz}}">HP bar refresh Hz<small>live nameplate HP/position reads: 1&ndash;30</small></div>
-              <input class="numin" type="number" step="1" min="1" max="30" data-set="hpBarRefreshHz"></div>
             <div class="row"><div class="rl" title="{{H.MaxLiveHpBars}}">Max live HP bars<small>cap read-heavy nameplates: 0&ndash;256</small></div>
               <input class="numin" type="number" step="1" min="0" max="256" data-set="maxLiveHpBars"></div>
             <div class="row"><div class="rl" title="{{H.SmoothOverlayMotion}}">Smooth overlay motion<small>interpolate visual positions between memory samples</small></div>
               <label class="sw"><input type="checkbox" data-set="smoothOverlayMotion"><span class="track"></span><span class="knob"></span></label></div>
-            <div class="row"><div class="rl" title="{{H.OverlaySmoothingMs}}">Overlay smoothing ms<small>path/player/map transform smoothing: 0&ndash;150</small></div>
-              <input class="numin" type="number" step="1" min="0" max="150" data-set="overlaySmoothingMs"></div>
-            <div class="row"><div class="rl" title="{{H.ChipSmoothingMs}}">Chip smoothing ms<small>label chip rectangle smoothing: 0&ndash;250</small></div>
-              <input class="numin" type="number" step="1" min="0" max="250" data-set="chipSmoothingMs"></div>
-            <div class="row"><div class="rl" title="{{H.PixelSnapLabels}}">Pixel snap labels<small>round final text/chip positions to whole pixels</small></div>
-              <label class="sw"><input type="checkbox" data-set="pixelSnapLabels"><span class="track"></span><span class="knob"></span></label></div>
             <div class="row"><div class="rl" title="{{H.OverlayVSync}}">Overlay VSync<small>present overlay frames on the display cadence</small></div>
               <label class="sw"><input type="checkbox" data-set="overlayVSync"><span class="track"></span><span class="knob"></span></label></div>
             <div class="row"><div class="rl" title="{{H.FpsResourceOverlay}}">FPS / resource overlay<small>tick/render FPS + App CPU/GPU/RAM under the nav</small></div>
               <label class="sw"><input type="checkbox" data-set="showFpsOverlay"><span class="track"></span><span class="knob"></span></label></div>
             <div class="row"><div class="rl" title="{{H.ExtendedPerfStats}}">Extended perf stats<small>extra timing/read lines under the nav menu</small></div>
               <label class="sw"><input type="checkbox" data-set="showPerfStats"><span class="track"></span><span class="knob"></span></label></div>
-            <div class="row"><div class="rl" title="{{H.MetricsRefreshHz}}">Metrics refresh Hz<small>CPU/RAM sampling cadence when metrics HUD is enabled: 1&ndash;10</small></div>
-              <input class="numin" type="number" step="1" min="1" max="10" data-set="metricsRefreshHz"></div>
-            <div class="row"><div class="rl" title="{{H.GpuMetricsSeconds}}">GPU metrics seconds<small>GPU/VRAM sampling interval when metrics HUD is enabled: 1&ndash;30</small></div>
-              <input class="numin" type="number" step="1" min="1" max="30" data-set="gpuMetricsRefreshSeconds"></div>
           </div>
           </div>
           <div class="settings-section panel-grid" id="setNav" hidden>
@@ -869,6 +821,8 @@ internal static class DashboardHtml
               <label class="sw"><input type="checkbox" data-set="showPathMinimap"><span class="track"></span><span class="knob"></span></label></div>
             <div class="row"><div class="rl" title="{{H.AutoPathNearest}}">Auto-path to nearest targets<small>continuously path to nearest entities whose rule has &ldquo;Show path to this&rdquo; (F6 picks manually too)</small></div>
               <label class="sw"><input type="checkbox" data-set="autoPathNavigable"><span class="track"></span><span class="knob"></span></label></div>
+            <div class="row"><div class="rl" title="{{H.AutoPathCount}}">Paths at once<small>automatic paths drawn at the same time: 1&ndash;8</small></div>
+              <input class="numin" type="number" step="1" min="1" max="8" data-set="autoPathCount"></div>
             <div class="row"><div class="rl" title="{{H.DetectionRadius}}">Detection radius<small>max grid distance for entity dots, nav, and API list (0 = unlimited)</small></div>
               <input class="numin" type="number" step="10" min="0" max="2000" data-set="entityDrawRadiusGrid"></div>
             <div class="row"><div class="rl" title="{{H.ShowAllMonsters}}">Show all monsters<small>include normal/magic grey clutter on the radar (off = curated important-only view)</small></div>
@@ -882,19 +836,22 @@ internal static class DashboardHtml
               </select></div>
             <p class="hint-oneline" style="margin-top:8px">Per-entity path targets: Rules tab (&ldquo;Show path to this&rdquo;) or Live tab (Nav). Toggle auto-path in-game with the hotkey below.</p>
           </div>
+          <div class="card">
+            <h3>What gets a path</h3>
+            <p class="hint-oneline">{{H.PathContents}}</p>
+            <div id="pathContents"></div>
+            <button class="btn" id="pathColorsReset">Reset path colors</button>
+          </div>
           </div>
           <div class="settings-section panel-grid" id="setIcons" hidden>
           <div class="card" style="grid-column:1/-1">
-            <h3>Default icon styles <span class="tag">&middot; category defaults</span></h3>
+            <h3>Other icons <span class="tag">&middot; used when no display rule matches</span></h3>
+            <p class="hint-oneline">White shows an icon in its own colors. Monsters, chests and mechanics are set in the Rules tab.</p>
+            <div class="row"><div class="rl" title="{{H.UseGameIcons}}">Use the game's own icons<small>exact in-game icon for everything the game marks on the map; icons you changed yourself stay</small></div>
+              <label class="sw"><input type="checkbox" data-set="useGameIcons"><span class="track"></span><span class="knob"></span></label></div>
             <div class="row"><div class="rl" title="{{H.GlobalIconScale}}">Global icon scale<small>multiplier on icons.png sprite size (per-rule size stacks on top)</small></div>
               <input class="numin" type="number" step="0.05" min="0.25" max="4" data-set="globalIconScale"></div>
             <div id="iconStyles"></div>
-          </div>
-          <div class="card" style="grid-column:1/-1">
-            <h3>Mechanic overrides <span class="tag">&middot; metadata matchers</span></h3>
-            <p class="hint-oneline">When metadata matches, draw this icon instead of the category default.</p>
-            <div id="mechList"></div>
-            <button class="addbtn" id="mechAdd" style="width:auto;margin-top:10px;padding:8px 16px">+ Add mechanic rule</button>
           </div>
           </div>
           <div class="settings-section panel-grid" id="setHp" hidden>
@@ -947,10 +904,8 @@ internal static class DashboardHtml
                 <input type="color" class="i-color" data-tcolor="edgeColor">
                 <input type="range" class="op" min="0" max="100" data-topacity="edgeOpacity">
                 <span class="opv" data-topv="edgeOpacity">—</span></span></div>
-            <div class="row"><div class="rl" title="{{H.TerrainEdgeDetail}}">ImGui edge detail<small>higher = smoother terrain edge, more draw work</small></div>
-              <input class="numin" type="number" step="1" min="1" max="8" data-tnum="imGuiEdgeDetail"></div>
-            <div class="row"><div class="rl" title="{{H.TerrainEdgeThickness}}">ImGui edge thickness<small>visibility of terrain edge points</small></div>
-              <input class="numin" type="number" step="0.1" min="0.5" max="4" data-tnum="imGuiEdgeThickness"></div>
+            <div class="row"><div class="rl" title="{{H.TerrainEdgeThickness}}">Outline thickness<small>width in grid cells</small></div>
+              <input class="numin" type="number" step="0.5" min="1" max="6" data-tnum="edgeThickness"></div>
             <p class="hint-oneline" style="margin-top:8px">Edits rebuild the terrain bitmap.</p>
           </div>
           </div>
@@ -1234,10 +1189,10 @@ function updateHeaderQuick(){
   const fl=$('#hqFlask'); if(fl){ fl.textContent='Flask '+(s.autoFlask?'ON':'off'); fl.className='hq '+(s.autoFlask?'on':'off'); }
 }
 async function refreshHeaderJunk(){
-  try{ const st=await getJSON('/api/settings'); const j=$('#hqJunk'); if(j){ j.textContent='Clutter '+(st.hideJunk?'hidden':'shown'); j.className='hq '+(st.hideJunk?'on':'off'); } }catch(_){}
+  try{ const st=await getJSON('/api/settings'); const j=$('#hqJunk'); if(j){ j.textContent='Clutter '+(st.importantOnly?'hidden':'shown'); j.className='hq '+(st.importantOnly?'on':'off'); } }catch(_){}
 }
 $('#hqJunk')?.addEventListener('click',async()=>{
-  try{ const st=await getJSON('/api/settings'); await saveSetting('hideJunk',!st.hideJunk); refreshHeaderJunk(); }catch(_){}
+  try{ const st=await getJSON('/api/settings'); await saveSetting('importantOnly',!st.importantOnly); refreshHeaderJunk(); }catch(_){}
 });
 $('#hqFlask')?.addEventListener('click',()=>switchTab('settings')); showSettingsSection('setFlask');
 $('#hqMap')?.addEventListener('click',()=>switchTab('settings')); showSettingsSection('setDisplay');
@@ -1419,8 +1374,26 @@ async function loadSettings(){
     hpBars = s.hpBars || null;
     terrain = s.terrain || null;
     styles = s.styles || null;
-    renderHpBars(); renderTerrain(); renderIcons(); renderMechanics(); renderAtlasRouteColors();
+    renderPathContents(s.pathContents||[]); renderHpBars(); renderTerrain(); renderIcons(); renderAtlasRouteColors();
   }catch(e){}
+}
+function renderPathContents(list){
+  const box=$('#pathContents'); if(!box) return;
+  box.innerHTML='';
+  list.forEach(c=>{
+    const row=document.createElement('div'); row.className='row';
+    row.innerHTML='<div class="rl"></div><span style="display:flex;gap:10px;align-items:center"><input type="color"><label class="sw"><input type="checkbox"><span class="track"></span><span class="knob"></span></label></span>';
+    row.firstChild.textContent=c.name;
+    const color=row.querySelector('[type=color]'), show=row.querySelector('[type=checkbox]');
+    color.value=c.color; color.title=c.name+' path color'; show.checked=c.showPath; show.title='Path to '+c.name;
+    color.onchange=()=>saveSetting('pathContent',{name:c.name,color:color.value});
+    show.onchange=()=>saveSetting('pathContent',{name:c.name,showPath:show.checked});
+    box.appendChild(row);
+  });
+  $('#pathColorsReset').onclick=async()=>{
+    for(const c of list) await saveSetting('pathContent',{name:c.name,color:null});
+    loadSettings();
+  };
 }
 async function saveSetting(key,val){
   try{
@@ -1431,7 +1404,7 @@ async function saveSetting(key,val){
     await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const m=$('#savedMsg'); m.classList.add('show'); clearTimeout(m._t); m._t=setTimeout(()=>m.classList.remove('show'),1100);
     markStamp('stampSettings'); toast('Settings saved','ok');
-    if(key==='hideJunk') updateHeaderQuick();
+    if(key==='importantOnly') refreshHeaderJunk();
     if(key==='showPathGround'&&_settingsCache){
       _settingsCache.showPathWorld=val; _settingsCache.showGroundWaypoints=val;
     }
@@ -1452,12 +1425,6 @@ function wireSettings(){
     if(el.type==='checkbox') el.onchange=()=>saveSetting(k,!el.checked);
   });
 }
-$('#mechAdd')?.addEventListener('click',()=>{
-  if(!styles) styles={mechanics:[]};
-  styles.mechanics=styles.mechanics||[];
-  styles.mechanics.push({enabled:true,name:'New mechanic',match:[],categories:[],shape:'Star',color:'#ffffff',opacity:1,size:6});
-  renderMechanics(); saveStyles();
-});
 // Flask key inputs accept a single character ('1'-'9', letters) → Win32 VK (== ASCII of uppercase).
 const charToVk = s => { const c=(s||'').trim().toUpperCase().charCodeAt(0); return isNaN(c)?0:c; };
 const vkToChar = v => v ? String.fromCharCode(v) : '';
@@ -1528,7 +1495,10 @@ function iconPreview(name,color,spriteObj,px){
   if(SPRITE_META&&sp){
     const cs=sp.cell||SPRITE_META.cellSize||64, aw=SPRITE_META.width, ah=SPRITE_META.height;
     const bw=aw/cs*px, bh=ah/cs*px;
-    return `<span class="spr-icon" style="width:${px}px;height:${px}px;background-position:${-sp.col*px}px ${-sp.row*px}px;background-size:${bw}px ${bh}px" title="${esc(name||'')}"></span>`;
+    const own=!/^#[0-9a-f]{6}$/i.test(color||'')||/^#ffffff$/i.test(color);
+    const at=`${-sp.col*px}px ${-sp.row*px}px`, sz=`${bw}px ${bh}px`;
+    const tint=own?'':`;background-color:${color};background-blend-mode:luminosity;-webkit-mask:url(/api/sprite-sheet) ${at}/${sz} no-repeat;mask:url(/api/sprite-sheet) ${at}/${sz} no-repeat`;
+    return `<span class="spr-icon" style="width:${px}px;height:${px}px;background-position:${at};background-size:${sz}${tint}" title="${esc(name||'')}"></span>`;
   }
   return iconSvg(name,color);
 }
@@ -1603,7 +1573,7 @@ function renderTerrain(){
   $$('[data-tnum]').forEach(el=>{ const k=el.dataset.tnum; if(terrain[k]!==undefined) el.value=terrain[k]; });
 }
 function wireTerrain(){
-  $$('[data-tcolor]').forEach(el=>{ el.onchange=()=>{ if(terrain){ terrain[el.dataset.tcolor]=el.value; saveTerrain(); } }; });
+  $$('[data-tcolor]').forEach(el=>{ el.onchange=()=>{ if(terrain){ terrain[el.dataset.tcolor]=el.value; const o=el.dataset.tcolor.replace('Color','Opacity'); if((terrain[o]??0)<0.02) terrain[o]=0.2; saveTerrain(); renderTerrain(); } }; });
   $$('[data-topacity]').forEach(el=>{
     const k=el.dataset.topacity, v=$(`[data-topv="${k}"]`);
     el.oninput=()=>{ if(v) v.textContent=el.value+'%'; };
@@ -1614,9 +1584,8 @@ function wireTerrain(){
 
 function iconRow(key,label,o){
   return `<div class="stylerow" data-k="${key}">
-    <label class="sw"><input type="checkbox" class="i-en"${o.enabled?' checked':''}><span class="track"></span><span class="knob"></span></label>
     <span class="nm">${label}</span>
-    ${pickerHtml(o.shape,o.color)}
+    ${pickerHtml(o.shape,o.color,o.sprite)}
     <input type="color" class="i-color" value="${o.color||'#ffffff'}">
     <input type="range" class="op i-op" min="0" max="100" value="${pct(o.opacity)}">
     <span class="opv">${pct(o.opacity)}%</span>
@@ -1630,9 +1599,8 @@ function renderIcons(){
   $$('#iconStyles .stylerow').forEach(row=>{
     const o=styles[row.dataset.k]; if(!o) return;
     const pk=row.querySelector('.iconpick');
-    row.querySelector('.i-en').onchange=e=>{ o.enabled=e.target.checked; saveStyles(); };
     pk.onclick=()=>openIconPicker(pk,o.shape,n=>{ o.shape=n; syncShapeSprite(o,n); refreshPicker(pk,n,o.color,o.sprite); saveStyles(); });
-    row.querySelector('.i-color').onchange=e=>{ o.color=e.target.value; refreshPicker(pk,o.shape,o.color,o.sprite); saveStyles(); };
+    row.querySelector('.i-color').onchange=e=>{ o.color=e.target.value; refreshPicker(pk,o.shape,o.color,o.sprite); refreshSpritePreview(row,o); saveStyles(); };
     const op=row.querySelector('.i-op'), opv=row.querySelector('.opv');
     op.oninput=()=>{ opv.textContent=op.value+'%'; };
     op.onchange=()=>{ o.opacity=(+op.value)/100; saveStyles(); };
@@ -1641,57 +1609,6 @@ function renderIcons(){
   });
 }
 
-/* Entity categories a mechanic rule can be gated to (value = Poe2Live.EntityCategory name). Empty
-   selection = applies to every category. Labels are friendlier than the raw enum names. */
-const MECH_CATS=[['Monster','Monsters'],['Chest','Chests'],['Other','Misc / POI'],
-  ['Object','Terrain'],['Npc','NPCs'],['Transition','Transitions']];
-function mechRow(m,i){
-  const cats=m.categories||[];
-  return `<div class="mechrow" data-i="${i}">
-    <div class="top">
-      <label class="sw"><input type="checkbox" class="m-en"${m.enabled?' checked':''}><span class="track"></span><span class="knob"></span></label>
-      <input class="mname" placeholder="Name (e.g. Expedition)" value="${esc(m.name)}">
-      <button class="delbtn m-del">Remove</button>
-    </div>
-    <input class="matchin m-match" placeholder="match terms, comma-separated (e.g. Strongbox, StrongBoxes)" value="${esc((m.match||[]).join(', '))}">
-    <div class="mcats"><span class="mcats-lbl">Applies to</span>${MECH_CATS.map(([v,l])=>
-      `<label class="catchip${cats.includes(v)?' on':''}"><input type="checkbox" class="m-cat" data-cat="${v}"${cats.includes(v)?' checked':''}>${l}</label>`).join('')}
-      <span class="mcats-hint">${cats.length?'':'all types'}</span></div>
-    <div class="ctl">
-      ${pickerHtml(m.shape,m.color)}
-      <input type="color" class="m-color" value="${m.color||'#ffffff'}">
-      <input type="range" class="op m-op" min="0" max="100" value="${pct(m.opacity)}">
-      <span class="opv">${pct(m.opacity)}%</span>
-      <input type="number" class="numin sz m-size" step="0.1" min="0.5" value="${m.size}">
-      ${spriteCtl(m)}
-    </div>
-  </div>`;
-}
-function renderMechanics(){
-  if(!styles){ $('#mechList').innerHTML=''; return; }
-  styles.mechanics=styles.mechanics||[];
-  $('#mechList').innerHTML=styles.mechanics.map((m,i)=>mechRow(m,i)).join('');
-  $$('#mechList .mechrow').forEach(row=>{
-    const m=styles.mechanics[+row.dataset.i]; if(!m) return;
-    const pk=row.querySelector('.iconpick');
-    row.querySelector('.m-en').onchange=e=>{ m.enabled=e.target.checked; saveStyles(); };
-    row.querySelector('.mname').onchange=e=>{ m.name=e.target.value; saveStyles(); };
-    row.querySelector('.m-match').onchange=e=>{ m.match=e.target.value.split(',').map(s=>s.trim()).filter(Boolean); saveStyles(); };
-    row.querySelectorAll('.m-cat').forEach(cb=>{ cb.onchange=()=>{
-      m.categories=[...row.querySelectorAll('.m-cat:checked')].map(c=>c.dataset.cat);
-      cb.closest('.catchip').classList.toggle('on',cb.checked);
-      const h=row.querySelector('.mcats-hint'); if(h) h.textContent=m.categories.length?'':'all types';
-      saveStyles(); }; });
-    pk.onclick=()=>openIconPicker(pk,m.shape,n=>{ m.shape=n; syncShapeSprite(m,n); refreshPicker(pk,n,m.color,m.sprite); saveStyles(); });
-    row.querySelector('.m-color').onchange=e=>{ m.color=e.target.value; refreshPicker(pk,m.shape,m.color,m.sprite); saveStyles(); };
-    const op=row.querySelector('.m-op'), opv=row.querySelector('.opv');
-    op.oninput=()=>{ opv.textContent=op.value+'%'; };
-    op.onchange=()=>{ m.opacity=(+op.value)/100; saveStyles(); };
-    row.querySelector('.m-size').onchange=e=>{ const v=parseFloat(e.target.value); if(!isNaN(v)){ m.size=v; saveStyles(); } };
-    wireSprite(row,m,saveStyles);
-    row.querySelector('.m-del').onclick=()=>{ styles.mechanics.splice(+row.dataset.i,1); renderMechanics(); saveStyles(); };
-  });
-}
 /* ── Rules tab: unified Display Rules + Hidden cull patterns ── */
 let hidden=[], drules=[], zoneTypesData=null, typeSearchQ='', drSearchQ='';
 let zoneTypesPoll=null;
@@ -1998,7 +1915,7 @@ function renderDrules(){
       r.hide=e.target.checked; save(); renderDrules();
     };
     pk.onclick=()=>openIconPicker(pk,r.shape,n=>{ r.shape=n; syncShapeSprite(r,n); refreshPicker(pk,n,r.color,r.sprite); refreshSpritePreview(row,r); save(); });
-    row.querySelector('.dr-color').onchange=e=>{ r.color=e.target.value; refreshPicker(pk,r.shape,r.color,r.sprite); save(); };
+    row.querySelector('.dr-color').onchange=e=>{ r.color=e.target.value; refreshPicker(pk,r.shape,r.color,r.sprite); refreshSpritePreview(row,r); save(); };
     const op=row.querySelector('.dr-op'),opv=row.querySelector('.opv'); op.oninput=()=>opv.textContent=op.value+'%'; op.onchange=()=>{ r.opacity=(+op.value)/100; save(); };
     row.querySelector('.dr-size').onchange=e=>{ const v=parseFloat(e.target.value); if(!isNaN(v)){ r.size=v; save(); } };
     wireSprite(row,r,save);

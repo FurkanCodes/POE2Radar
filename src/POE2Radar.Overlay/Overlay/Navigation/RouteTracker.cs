@@ -6,24 +6,19 @@ namespace POE2Radar.Overlay.Navigation;
 /// <summary>
 /// Per-target route maintenance for the draw-only navigation overlay. ONE per selected target id.
 ///
-/// <para>Splits navigation work into two halves: a CHEAP per-tick <see cref="Maintain"/> that just
-/// advances a cursor along the already-planned waypoints (no A*), and a <see cref="ShouldReplan"/>
-/// predicate that fires a full background replan only on a meaningful trigger (off-path, walking the
-/// wrong way, the goal moved, or staleness), debounced by a cooldown. The expensive A* runs on the
-/// <see cref="BackgroundReplanner"/> worker; this tracker only ever reads its own waypoints. Owned by
+/// <para>Splits navigation work into two halves: a cheap per-tick <see cref="Maintain"/> that advances a
+/// cursor along the current waypoints, and <see cref="ShouldReplan"/>, which asks for a new route as soon as
+/// the player or the target has moved. Planning runs on the <see cref="BackgroundReplanner"/> worker. Owned by
 /// the tick thread — single-threaded, no locking.</para>
 /// </summary>
 public sealed class RouteTracker
 {
     // ── Trigger thresholds (grid cells / seconds). ──
-    private const double ReplanCooldownSec   = 1.0;   // min spacing between replans for this target
-    private const double StaleSec            = 8.0;   // force a refresh even if nothing else fired
-    private const float  OffPathCells        = 18f;   // perpendicular distance that counts as "off the path"
-    private const float  GoalMovedCells      = 8f;    // goal drift (entity targets move) that forces a replan
-    private const int    ForwardWindow       = 12;    // # of waypoints ahead we scan for cursor/off-path
-    private const double HeadingWindowSec    = 0.3;   // sliding window for the player's heading estimate
-    private const float  HeadingMinCells     = 2f;    // ignore heading below this magnitude (standing still)
-    private const float  NegativeProgressDot = -0.3f; // heading·toGoal below this = walking the wrong way
+    private const double RetrySec          = 1.0; // wait before trying again when no route was found
+    private const double StaleSec          = 2.0; // refresh while standing still, e.g. after a door appears
+    private const float  PlayerMovedCells  = 2f;  // a new line costs well under a millisecond, so follow closely
+    private const float  GoalMovedCells    = 2f;  // moving targets
+    private const int    ForwardWindow     = 12;  // # of waypoints ahead we scan for the cursor
 
     /// <summary>Current smoothed waypoints (full path; <see cref="_cursor"/> marks how far we've walked).</summary>
     private List<(int x, int y)> _waypoints = new();
@@ -31,8 +26,7 @@ public sealed class RouteTracker
     private DateTime _lastReplanUtc = DateTime.MinValue;
     private NumVec2 _lastGoal = new(float.MinValue, float.MinValue);
 
-    // Short heading history (recent player positions + capture times, ~HeadingWindowSec window).
-    private readonly List<(NumVec2 pos, DateTime at)> _history = new();
+    private NumVec2 _plannedFrom = new(float.MinValue, float.MinValue);
 
     /// <summary>True while a background replan for this target is enqueued/running (set by the owner).</summary>
     public bool ReplanInFlight { get; set; }
@@ -41,9 +35,6 @@ public sealed class RouteTracker
     public string FailureReason { get; private set; } = "";
     public (int x, int y)? ResolvedGoal { get; private set; }
     public double LastPlanMilliseconds { get; private set; }
-
-    /// <summary>Full smoothed waypoint list (cursor is an index into this list).</summary>
-    public IReadOnlyList<(int x, int y)> AllWaypoints => _waypoints;
 
     /// <summary>Waypoints from the cursor onward — what the renderer draws for this target.</summary>
     public IReadOnlyList<(int x, int y)> CurrentPoints
@@ -58,13 +49,10 @@ public sealed class RouteTracker
 
     /// <summary>
     /// CHEAP per-tick maintenance: project the player onto the path and advance the cursor past
-    /// waypoints already walked, scanning only a small forward window. Also records the player
-    /// position into the heading history (dropping samples older than the heading window). No A*.
+    /// waypoints already walked, scanning only a small forward window.
     /// </summary>
     public void Maintain(NumVec2 playerGrid)
     {
-        PushHistory(playerGrid);
-
         if (_waypoints.Count == 0) return;
 
         // Find the nearest forward segment within the window and snap the cursor to its far end so
@@ -85,22 +73,15 @@ public sealed class RouteTracker
         if (bestEnd > _cursor) _cursor = bestEnd;
     }
 
-    /// <summary>
-    /// Should we kick off a full background replan? True when the cooldown has elapsed AND any
-    /// trigger fires: off-path, negative progress (walking away), the goal moved, or staleness.
-    /// </summary>
+    /// <summary>Is a new route worth asking for: none yet, the player or the target moved, or it is old.</summary>
     public bool ShouldReplan(NumVec2 playerGrid, NumVec2 currentGoalGrid)
     {
-        var now = DateTime.UtcNow;
-        if ((now - _lastReplanUtc).TotalSeconds < ReplanCooldownSec) return false;
-
-        if (_waypoints.Count == 0) return true;
-        if (Status != RoutePlanStatus.Planned) return true;
-        if (GoalMoved(currentGoalGrid)) return true;
-        if ((now - _lastReplanUtc).TotalSeconds > StaleSec) return true;
-        if (OffPath(playerGrid)) return true;
-        if (NegativeProgress(playerGrid)) return true;
-        return false;
+        var age = (DateTime.UtcNow - _lastReplanUtc).TotalSeconds;
+        if (Status is RoutePlanStatus.Unplanned or RoutePlanStatus.WaitingForTerrain) return true;
+        if (_waypoints.Count == 0 || Status != RoutePlanStatus.Planned) return age >= RetrySec;
+        return age >= StaleSec
+               || NumVec2.Distance(currentGoalGrid, _lastGoal) > GoalMovedCells
+               || NumVec2.Distance(playerGrid, _plannedFrom) > PlayerMovedCells;
     }
 
     /// <summary>Swap in a freshly-planned path: reset the cursor, stamp the replan time + goal, clear in-flight.</summary>
@@ -111,7 +92,8 @@ public sealed class RouteTracker
             goal,
             waypoints.Count > 0 ? ((int)MathF.Round(goal.X), (int)MathF.Round(goal.Y)) : null,
             waypoints.Count > 0 ? "" : "no path",
-            0);
+            0,
+            waypoints.Count > 0 ? ToVec(waypoints[0]) : goal);
 
     public void ApplyResult(BackgroundReplanner.Result result, NumVec2 playerGrid)
         => ApplyResult(
@@ -120,7 +102,8 @@ public sealed class RouteTracker
             new NumVec2(result.Goal.x, result.Goal.y),
             result.ResolvedGoal,
             result.FailureReason,
-            result.PlanMilliseconds);
+            result.PlanMilliseconds,
+            new NumVec2(result.StartCell.x, result.StartCell.y));
 
     private void ApplyResult(
         RoutePlanStatus status,
@@ -128,7 +111,8 @@ public sealed class RouteTracker
         NumVec2 goal,
         (int x, int y)? resolvedGoal,
         string failureReason,
-        double planMilliseconds)
+        double planMilliseconds,
+        NumVec2 plannedFrom)
     {
         _waypoints = status == RoutePlanStatus.Planned
             ? new List<(int x, int y)>(waypoints)
@@ -136,6 +120,7 @@ public sealed class RouteTracker
         _cursor = 0;
         _lastReplanUtc = DateTime.UtcNow;
         _lastGoal = goal;
+        _plannedFrom = plannedFrom;
         Status = status;
         FailureReason = failureReason ?? "";
         ResolvedGoal = resolvedGoal;
@@ -143,13 +128,23 @@ public sealed class RouteTracker
         ReplanInFlight = false;
     }
 
-    /// <summary>Mark this target as having a replan request in flight (stamps the cooldown clock).</summary>
+    /// <summary>
+    /// A new route is on its way. The current one stays valid and visible until it arrives.
+    /// </summary>
     public void MarkReplanRequested()
     {
         ReplanInFlight = true;
+        _lastReplanUtc = DateTime.UtcNow;
+        if (_waypoints.Count > 0 && Status == RoutePlanStatus.Planned) return;
         Status = RoutePlanStatus.Planning;
         FailureReason = "";
-        _lastReplanUtc = DateTime.UtcNow;
+    }
+
+    /// <summary>The answer belonged to another area: ask again.</summary>
+    public void DiscardReplan()
+    {
+        ReplanInFlight = false;
+        ClearRoute(RoutePlanStatus.Unplanned, "");
     }
 
     public void MarkWaitingForTerrain()
@@ -171,60 +166,6 @@ public sealed class RouteTracker
         ResolvedGoal = null;
         LastPlanMilliseconds = 0;
         ReplanInFlight = false;
-    }
-
-    // ── Triggers ──────────────────────────────────────────────────────────────────────────────
-
-    private bool GoalMoved(NumVec2 goal)
-        => _lastGoal.X > float.MinValue && NumVec2.Distance(goal, _lastGoal) > GoalMovedCells;
-
-    private bool OffPath(NumVec2 playerGrid)
-    {
-        // Minimum perpendicular distance to the nearest segment in the forward window.
-        var bestDist = float.MaxValue;
-        var last = Math.Min(_waypoints.Count - 1, _cursor + ForwardWindow);
-        for (var i = _cursor; i < last; i++)
-        {
-            var a = ToVec(_waypoints[i]);
-            var b = ToVec(_waypoints[i + 1]);
-            var d = PointSegmentDistance(playerGrid, a, b);
-            if (d < bestDist) bestDist = d;
-        }
-        // Single-waypoint path (or cursor at the end): fall back to point distance to that waypoint.
-        if (bestDist == float.MaxValue)
-        {
-            var only = ToVec(_waypoints[Math.Min(_cursor, _waypoints.Count - 1)]);
-            bestDist = NumVec2.Distance(playerGrid, only);
-        }
-        return bestDist > OffPathCells;
-    }
-
-    private bool NegativeProgress(NumVec2 playerGrid)
-    {
-        if (_history.Count == 0) return false;
-        var heading = playerGrid - _history[0].pos;     // oldest → current over the window
-        if (heading.Length() < HeadingMinCells) return false;
-
-        // Direction to the next un-walked waypoint.
-        var nextIdx = Math.Min(_cursor + 1, _waypoints.Count - 1);
-        var toGoal = ToVec(_waypoints[nextIdx]) - playerGrid;
-        if (toGoal.Length() < 1e-3f) return false;
-
-        var dot = NumVec2.Dot(NumVec2.Normalize(heading), NumVec2.Normalize(toGoal));
-        return dot < NegativeProgressDot;
-    }
-
-    // ── Heading history ──────────────────────────────────────────────────────────────────────
-
-    private void PushHistory(NumVec2 playerGrid)
-    {
-        var now = DateTime.UtcNow;
-        _history.Add((playerGrid, now));
-        var cutoff = now.AddSeconds(-HeadingWindowSec);
-        // Drop samples older than the window, but always keep at least one (the oldest in-window).
-        var drop = 0;
-        while (drop < _history.Count - 1 && _history[drop].at < cutoff) drop++;
-        if (drop > 0) _history.RemoveRange(0, drop);
     }
 
     // ── Geometry helpers ───────────────────────────────────────────────────────────────────────

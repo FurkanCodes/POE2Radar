@@ -79,11 +79,10 @@ public readonly record struct CampaignFrame(
 public sealed record CampaignPathView(
     string ObjectiveId,
     (int x, int y)[] Points,
-    (int x, int y)[] FullPoints,
     (int x, int y)? ResolvedGoal,
     RoutePlanStatus Status,
     string FailureReason)
 {
     public static readonly CampaignPathView Empty = new(
-        "", [], [], null, RoutePlanStatus.Unplanned, "");
+        "", [], null, RoutePlanStatus.Unplanned, "");
 }

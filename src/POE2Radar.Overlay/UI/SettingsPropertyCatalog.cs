@@ -194,8 +194,6 @@ internal static partial class SettingsPropertyCatalog
             nameof(LootTrackerSettings.BarBottomOffset)
                 or nameof(LootTrackerSettings.BarOnRight)
                 or nameof(LootTrackerSettings.BarOpacity)
-                or nameof(LootTrackerSettings.CompactHeight)
-                or nameof(LootTrackerSettings.CompactWidth)
                 or nameof(LootTrackerSettings.UiScale) => "04 · Layout",
             nameof(LootTrackerSettings.ShowPickupToasts)
                 or nameof(LootTrackerSettings.NotifyMinEx)
@@ -267,8 +265,7 @@ internal static partial class SettingsPropertyCatalog
                 or nameof(WaystoneAlchemySettings.UseRegalOnMagic)
                 or nameof(WaystoneAlchemySettings.ApplyExaltedToRare)
                 or nameof(WaystoneAlchemySettings.DesiredExplicitMods) => "03 · Waystones",
-            nameof(WaystoneAlchemySettings.DesiredTabletExplicitMods)
-                or nameof(WaystoneAlchemySettings.TabletAlchemyUnlocked) => "04 · Tablets",
+            nameof(WaystoneAlchemySettings.DesiredTabletExplicitMods) => "04 · Tablets",
             nameof(WaystoneAlchemySettings.ActionDelayMs)
                 or nameof(WaystoneAlchemySettings.AutoModeAcknowledged) => "05 · Safety",
             _ => General,
@@ -320,7 +317,6 @@ internal static partial class SettingsPropertyCatalog
         if (name is nameof(RunecraftSettings.ShowOverlay)
             or nameof(RunecraftSettings.ColorMode)
             or nameof(RunecraftSettings.OverlayXOffset)
-            or nameof(RunecraftSettings.HighlightBestRecipe)
             or nameof(RunecraftSettings.HighlightLockedRecipe))
             return "02 · Reward overlay";
         if (name is nameof(RunecraftSettings.ShowExpeditionPlanner)
@@ -553,8 +549,6 @@ internal static partial class SettingsPropertyCatalog
                 => SettingHints.CraftingAssistant.Recipe,
             (WaystoneAlchemySettings, nameof(WaystoneAlchemySettings.AutoModeAcknowledged))
                 => SettingHints.CraftingAssistant.AutoAck,
-            (WaystoneAlchemySettings, nameof(WaystoneAlchemySettings.TabletAlchemyUnlocked))
-                => "Confirm that Partial Translation is unlocked before Alchemy is allowed on normal tablets.",
             (RitualSettings, nameof(RitualSettings.ShowOverlay)) => SettingHints.Ritual.ShowOverlay,
             (RitualSettings, nameof(RitualSettings.ShowPricesWindow)) => SettingHints.Ritual.ShowPricesWindow,
             (RitualSettings, nameof(RitualSettings.PriceSource)) => SettingHints.Ritual.PriceSource,
