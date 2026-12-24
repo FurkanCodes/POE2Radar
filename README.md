@@ -109,7 +109,7 @@ Use `-c Release` for a local optimized build in `bin\Release\...`. Dev output is
 ```
 ./release.ps1
 # or pin an explicit version:
-./release.ps1 -Version 0.16.3
+./release.ps1 -Version 0.16.4
 ```
 
 On Windows, double-click **`release.bat`** instead of `release.ps1` — the console stays open so you can read errors. From a terminal, either command works.
@@ -134,7 +134,7 @@ when you want new installs to start with different defaults. `publish.ps1` is a 
 `release.ps1` for backward compatibility.
 
 To publish: set `<Version>` in `POE2Radar.Overlay.csproj`, commit, and push the matching tag
-(`v0.16.3` for version `0.16.3`). GitHub Actions runs the same script and creates the release only if
+(`v0.16.4` for version `0.16.4`). GitHub Actions runs the same script and creates the release only if
 the tag matches and every check passes. Pushes to `main` and pull requests get the same checks.
 
 Reading another process generally requires running the overlay **as Administrator**.
