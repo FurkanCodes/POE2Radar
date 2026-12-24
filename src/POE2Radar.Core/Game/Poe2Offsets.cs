@@ -18,7 +18,7 @@ namespace POE2Radar.Core.Game;
 public static class Poe2
 {
     /// <summary>Client build this table was validated on (<see cref="OffsetOverrides.ReadGameBuild"/>).</summary>
-    public const string ValidatedGameBuild = "6B246B56-053E7000";
+    public const string ValidatedGameBuild = "6B2C4E60-05406000";
 
     /// <summary>Tile→world = 250, tile→grid = 23 ⇒ world/grid ratio ≈ 10.8696. ✓</summary>
     public const float WorldToGridRatio = 250f / 23f;
@@ -89,7 +89,7 @@ public static class Poe2
         public static int AwakeEntities    = 0x750; // ✓ StdMap of live entities (2026-12-23: was 0x6F0; validated size=59)
         public static int SleepingEntities = 0x760; // ✓ StdMap (2026-12-23: was 0x700; validated size=38)
         public static int TerrainMetadata  = 0x940; // ✓ TerrainStruct base (2026-12-23: was 0x8D0; 39x39 tiles, 449 bytes/row)
-        public static int CurrentAreaLevel = 0x0CC; // ✓ int (2026-12-23: was 0xC4; matches WorldAreas row level 65)
+        public static int CurrentAreaLevel = 0x0D0; // ✓ int (2026-12-24: was 0xCC; matches WorldAreas row level 65; the hash after it did not move)
         public static int CurrentAreaHash  = 0x12C; // uint — per-area random hash, paired seed @ +0x130 (2026-12-23: was 0x11C; one area seen, confirm it changes on zoning)
         /// <summary>Inline StdVector&lt;StatArrayStruct&gt; containing current area modifiers.</summary>
         public static int MapStats         = 0x168; // 2026-12-23: was 0x158; derived from the hash shift, holds a valid vector — confirm in a modded map
@@ -189,6 +189,7 @@ public static class Poe2
     /// <summary>Render component.</summary>
     public static class Render
     {
+        public const int Owner                 = 0x008; // ComponentHeader.EntityPtr (back-pointer to entity)
         public static int TerrainHeight        = 0x1B0; // ✓ float; live ground Z, also while walking (0x150 is only the height where the object appeared)
         public static int CurrentWorldPosition = 0x138; // ✓ Vector3 (X,Y,Z); grid = XY / WorldToGridRatio
         public const int ModelBounds          = 0x144; // candidate (3 floats right after world pos)
@@ -604,7 +605,7 @@ public static class Poe2
 
     /// <summary>Atlas CONNECTION GRAPH (✓ live 2026-06-08, GameHelper2-sourced). The node canvas (the
     /// parent holding the most node-class children — POE2Radar's detected <c>_nodeCanvas</c>) carries a
-    /// <c>StdVector</c> of edges at <c>+0x5F8</c>. Each edge is 20 bytes: <c>{ int unknown; StdTuple2D&lt;int&gt;
+    /// <c>StdVector</c> of edges at <c>+0x648</c>. Each edge is 20 bytes: <c>{ int unknown; StdTuple2D&lt;int&gt;
     /// source; StdTuple2D&lt;int&gt; target }</c> — source @ +0x04, target @ +0x0C, both in node grid
     /// coords (<see cref="AtlasNode.GridPos"/>). Live: 291 edges, 100% endpoints on real grid positions,
     /// avg degree 2.9 / max 5 (a real sparse atlas graph). This is what enables "route from the player's
@@ -612,7 +613,7 @@ public static class Poe2
     /// Re-discover after a patch with <c>POE2Radar.Research --atlas-graph</c>.</summary>
     public static class AtlasGraph
     {
-        public static int ConnectionsVec = 0x5F8; // ✓ 2026-12-23: was 0x5A8; on the node canvas: StdVector<edge> (1244/1244 edges end on nodes); End @ +0x600
+        public static int ConnectionsVec = 0x648; // ✓ 2026-12-24: was 0x5F8; on the node canvas: StdVector<edge> (1259 edges); End @ +0x650
         public const int EdgeStride     = 20;
         public const int EdgeSourceOff  = 0x04;  // StdTuple2D<int>
         public const int EdgeTargetOff  = 0x0C;  // StdTuple2D<int>
@@ -627,16 +628,16 @@ public static class Poe2
 
         // Ritual atlas line (Atlas2 / yokkenUA) — fields on the node-list / panel container.
         // Re-validate with Research after patches; values from GameHelper Atlas2 RitualFeatures.
-        public static int RitualPanelLineMode = 0x687; // 2026-12-23: was 0x637; +0x50 canvas shift, confirm with an active ritual line. u8 — zero=normal atlas, nonzero=ritual line
-        public static int RitualPanelLineId = 0x690; // 2026-12-23: was 0x63C; GameHelper value for this client, confirm with an active ritual line. u32 TinyMT seed word 0
-        public static int RitualPanelPendingVec = 0x698; // 2026-12-23: was 0x648; +0x50 canvas shift, confirm
-        public static int RitualPanelCommittedVec = 0x6B0; // 2026-12-23: was 0x660; +0x50 canvas shift, confirm
-        public static int RitualCandTableBegin = 0x5E0; // ✓ 2026-12-23: was 0x590; 921 entries, exact 0x44 stride
-        public static int RitualCandTableEnd = 0x5E8; // ✓ 2026-12-23: was 0x598
+        public static int RitualPanelLineMode = 0x6D7; // 2026-12-24: was 0x687; +0x50 canvas shift, reads 0 without a ritual line; confirm with an active one. u8 — zero=normal atlas, nonzero=ritual line
+        public static int RitualPanelLineId = 0x6E0; // 2026-12-24: was 0x690; +0x50 canvas shift, confirm with an active ritual line. u32 TinyMT seed word 0
+        public static int RitualPanelPendingVec = 0x6E8; // 2026-12-24: was 0x698; +0x50 canvas shift, confirm
+        public static int RitualPanelCommittedVec = 0x700; // 2026-12-24: was 0x6B0; +0x50 canvas shift, confirm
+        public static int RitualCandTableBegin = 0x630; // ✓ 2026-12-24: was 0x5E0; 897 entries, exact 0x44 stride
+        public static int RitualCandTableEnd = 0x638; // ✓ 2026-12-24: was 0x5E8
         public const int RitualCandEntryStride = 0x44;
         public const int RitualStatsRoot = 0x310; // ✓ 2026-12-23: was 0x320; chain reads 207 ascending stat ids
         public const int RitualStatsRootNext = 0x1B0;
-        public const int RitualStatsHolder = 0x3CA8; // ✓ 2026-12-23: was 0x3A20
+        public static int RitualStatsHolder = 0x3D28; // ✓ 2026-12-24: was 0x3CA8; leads to 209 ascending stat ids
         public const int RitualStatsVec = 0x418; // ✓ 2026-12-23: was 0x408
         public const int RitualStatsEntryStride = 0x28;
         public const int RitualStatsId = 0x00;

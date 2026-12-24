@@ -369,8 +369,13 @@ internal sealed class OffsetFinderEngine(ProcessHandle process, MemoryReader rea
         var cells = nodes.Select(n => (Int(n + Poe2.AtlasNode.GridPos), Int(n + Poe2.AtlasNode.GridPos + 4))).ToHashSet();
         Set("AtlasGraph.ConnectionsVec", Scan(0x300, 0x900, 8, o => IsEdgeList(canvas + o, cells)), "list of links between nodes");
         if (!IsUsable("AtlasGraph.ConnectionsVec")) return;
-        foreach (var f in fields.Where(f => f.StartsWith("AtlasGraph.Ritual", StringComparison.Ordinal)))
+        foreach (var f in fields.Where(f => f.StartsWith("AtlasGraph.Ritual", StringComparison.Ordinal) && f != "AtlasGraph.RitualStatsHolder"))
             Derive(f, "AtlasGraph.ConnectionsVec");
+
+        // In another object, so it moves on its own.
+        var stats = Ptr(Ptr(canvas + Poe2.AtlasGraph.RitualStatsRoot) + Poe2.AtlasGraph.RitualStatsRootNext);
+        if (stats != 0)
+            Set("AtlasGraph.RitualStatsHolder", Scan(0x3000, 0x5000, 8, o => IsStatList(Ptr(stats + o) + Poe2.AtlasGraph.RitualStatsVec)), "list of atlas stats");
     }
 
     // ── signatures ──────────────────────────────────────────────────────────
@@ -436,6 +441,16 @@ internal sealed class OffsetFinderEngine(ProcessHandle process, MemoryReader rea
             if (cells.Contains((At<int>(block, e + 4), At<int>(block, e + 8))) && cells.Contains((At<int>(block, e + 12), At<int>(block, e + 16)))) good++;
         }
         return count > 0 && good >= count * 0.9;
+    }
+
+    /// <summary>A long list of stats with rising ids.</summary>
+    private bool IsStatList(nint at)
+    {
+        var (first, last) = (Ptr(at), Ptr(at + 8));
+        const int stride = Poe2.AtlasGraph.RitualStatsEntryStride;
+        if (first == 0 || last - first is < 20 * stride or > 8192 * stride || (last - first) % stride != 0) return false;
+        var ids = Enumerable.Range(0, 20).Select(i => Int(first + i * stride + Poe2.AtlasGraph.RitualStatsId)).ToArray();
+        return ids[0] > 0 && ids[^1] < 100000 && ids.Zip(ids.Skip(1)).All(p => p.First < p.Second);
     }
 
     private List<int> DefaultShiftOffsets(nint element)
