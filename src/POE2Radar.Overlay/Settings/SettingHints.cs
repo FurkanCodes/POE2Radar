@@ -64,6 +64,7 @@ internal static class SettingHints
         public const string ShowMonsters = "Draw entity dots (monsters, NPCs, chests, POIs) on the map overlay.";
         public const string MonsterTypes = "Which enemies appear on the map and minimap. Paths are not affected.";
         public const string RememberMonsters = "Keeps monsters you passed on the map, faded, where you last saw them. They go away when you come back and they are gone.";
+        public const string HideInTown = "No radar in towns and hideouts: nothing on the map or minimap, and no path on the ground.";
         public const string ShowMapNames = "Write names next to the icons on map and minimap. Off: icons only.";
         public const string ShowTerrain = "Draw walkable terrain boundary edges on the map overlay.";
         public const string ShowPlayerBlip = "Show a cyan dot at your position on the map overlay.";

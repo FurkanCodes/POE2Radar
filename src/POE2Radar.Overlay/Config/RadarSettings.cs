@@ -158,6 +158,9 @@ public sealed class RadarSettings
     // ── Global multiplier on map icon sprite scale (PNG from icons.png). ──
     public float GlobalIconScale { get; set; } = RadarLook.IconScale;
 
+    /// <summary>No radar (map, minimap, paths on the ground, map content) in towns and hideouts.</summary>
+    public bool HideRadarInTown { get; set; } = true;
+
     /// <summary>Names next to the icons on map and minimap.</summary>
     public bool ShowMapNames { get; set; }
 

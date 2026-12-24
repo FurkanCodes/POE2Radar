@@ -661,4 +661,5 @@ public sealed record RenderContext(
     MapContentSummary MapContent = default,
     MapContentSettings? MapContentStyle = null,
     WispTarget[]? RitualWisps = null,
-    RitualSettings? RitualStyle = null);
+    RitualSettings? RitualStyle = null,
+    bool RadarHidden = false);

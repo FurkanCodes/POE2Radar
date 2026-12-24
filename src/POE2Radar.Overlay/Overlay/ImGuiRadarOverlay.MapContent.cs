@@ -30,7 +30,7 @@ public sealed partial class ImGuiRadarOverlay
 
     private void DrawMapContentBar(ImDrawListPtr dl, RenderContext ctx)
     {
-        if (ctx.MapContentStyle is not { ShowBar: true } style || !ctx.MapContent.Any) return;
+        if (ctx.MapContentStyle is not { ShowBar: true } style || !ctx.MapContent.Any || ctx.RadarHidden) return;
         IconAtlas.EnsureInitialized(this);
         var icons = MapContentIcons(ctx.MapContent);
         var size = Math.Clamp(style.IconSize, 16f, 128f);

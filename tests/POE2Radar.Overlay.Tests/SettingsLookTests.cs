@@ -18,6 +18,21 @@ public sealed class SettingsLookTests
         Assert.Equal(after, settings.GlobalIconScale);
     }
 
+    [Theory]
+    [InlineData("HideoutLimestone", true)]
+    [InlineData("G1_town", true)]
+    [InlineData("MapHideoutFelled", false)]
+    [InlineData("MapSunTemple", false)]
+    [InlineData("G_Endgame_Town", true)]
+    [InlineData("Delirium_Act1Town", false)]   // the Simulacrum
+    [InlineData("G1_1", false)]
+    [InlineData("", false)]
+    public void Radar_IsHiddenInTownsAndHideouts(string area, bool hidden)
+    {
+        Assert.True(new RadarSettings().HideRadarInTown);
+        Assert.Equal(hidden, POE2Radar.Core.Game.ZoneGuide.IsTownOrHideout(area));
+    }
+
     [Fact]
     public void Radar_ShowsOnlyIconsByDefault() => Assert.False(new RadarSettings().ShowMapNames);
 

@@ -20,6 +20,7 @@ internal static class DashboardHtml
     private static string ApplySettingHints(string html) => html
         .Replace("{{H.ShowMonsters}}", H(SettingHints.Radar.ShowMonsters))
         .Replace("{{H.MonsterTypes}}", H(SettingHints.Radar.MonsterTypes))
+        .Replace("{{H.HideInTown}}", H(SettingHints.Radar.HideInTown))
         .Replace("{{H.ShowMapNames}}", H(SettingHints.Radar.ShowMapNames))
         .Replace("{{H.RememberMonsters}}", H(SettingHints.Radar.RememberMonsters))
         .Replace("{{H.ShowTerrain}}", H(SettingHints.Radar.ShowTerrain))
@@ -797,6 +798,8 @@ internal static class DashboardHtml
               <label class="sw"><input type="checkbox" data-set="showRareMonsters"><span class="track"></span><span class="knob"></span></label></div>
             <div class="row"><div class="rl" title="{{H.MonsterTypes}}">Unique monsters<small>bosses and other uniques</small></div>
               <label class="sw"><input type="checkbox" data-set="showUniqueMonsters"><span class="track"></span><span class="knob"></span></label></div>
+            <div class="row"><div class="rl" title="{{H.HideInTown}}">Hide in towns and hideouts<small>no radar there</small></div>
+              <label class="sw"><input type="checkbox" data-set="hideRadarInTown"><span class="track"></span><span class="knob"></span></label></div>
             <div class="row"><div class="rl" title="{{H.ShowMapNames}}">Names next to icons<small>off: icons only</small></div>
               <label class="sw"><input type="checkbox" data-set="showMapNames"><span class="track"></span><span class="knob"></span></label></div>
             <div class="row"><div class="rl" title="{{H.RememberMonsters}}">Remember monsters<small>keep monsters you passed, faded, where you last saw them</small></div>

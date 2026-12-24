@@ -1224,7 +1224,8 @@ public sealed partial class RadarApp : IDisposable
             MapContent: snap.MapContent,
             MapContentStyle: _settings.MapContent,
             RitualWisps: snap.RitualWisps,
-            RitualStyle: _settings.Ritual);
+            RitualStyle: _settings.Ritual,
+            RadarHidden: _settings.HideRadarInTown && ZoneGuide.IsTownOrHideout(snap.AreaCode ?? ""));
         // Manual content hiding keeps the compact taskbar available. Clicking our own menu can
         // briefly move foreground focus from PoE2 to the overlay; only a genuinely external
         // Alt-Tab should suppress the whole overlay window.

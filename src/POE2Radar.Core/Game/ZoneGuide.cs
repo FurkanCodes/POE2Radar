@@ -15,6 +15,11 @@ namespace POE2Radar.Core.Game;
 /// </summary>
 public sealed class ZoneGuide
 {
+    /// <summary>Same areas as GameHelper: a map that is called a hideout is still a map.</summary>
+    public static bool IsTownOrHideout(string areaCode)
+        => Shared.Area(areaCode) is { Town: true }
+           || areaCode.Contains("hideout", StringComparison.OrdinalIgnoreCase) && !areaCode.Contains("map", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>A zone's static metadata. <see cref="Act"/>/<see cref="Level"/> are 0 when unknown.</summary>
     public readonly record struct ZoneArea(string Name, int Act, int Level, bool Waypoint, bool Town);
 

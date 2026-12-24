@@ -33,7 +33,7 @@ public sealed partial class ImGuiRadarOverlay
         seconds = Math.Clamp(seconds, 0f, 0.1f);
         _groundDrawn.Clear();
 
-        if (ctx.ShowPathWorld && ctx.ShowGroundWaypoints)
+        if (ctx.ShowPathWorld && ctx.ShowGroundWaypoints && !ctx.RadarHidden)
             foreach (var path in ctx.SelectedPaths)
                 DrawGroundPath(dl, ctx, path.TargetId, path.Points, path.LiveGoal, ParseHexColor(path.Color), m, W, H, seconds);
         DrawCampaignPathWorld(dl, ctx, m, W, H, seconds);

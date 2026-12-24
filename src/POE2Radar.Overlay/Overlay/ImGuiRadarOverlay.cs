@@ -346,7 +346,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                 {
                     var largeMapOpen = ShouldDrawLargeMapOverlay(ctx.Map);
                     var miniMapOpen = ShouldDrawMinimapOverlay(ctx.Map, ctx.MiniMap);
-                    if (largeMapOpen || miniMapOpen)
+                    if ((largeMapOpen || miniMapOpen) && !ctx.RadarHidden)
                     {
                         var t = Stopwatch.GetTimestamp();
                         if (largeMapOpen)
@@ -356,7 +356,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                         mapMs = Stopwatch.GetElapsedTime(t).TotalMilliseconds;
                     }
                     groundPaths = !largeMapOpen
-                        && ((ctx.ShowPathWorld && ctx.ShowGroundWaypoints && ctx.SelectedPaths.Length > 0)
+                        && ((ctx.ShowPathWorld && ctx.ShowGroundWaypoints && !ctx.RadarHidden && ctx.SelectedPaths.Length > 0)
                             || ctx.CampaignPath.Points.Length > 0
                             || ctx.Campaign.Target.HasPosition);
                     if (groundPaths)
@@ -3680,6 +3680,8 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             "What appears on the in-game minimap and Tab map.", defaultOpen: true);
         if (mapOpen)
         {
+            bool town = s.HideRadarInTown; ImGui.Checkbox("Hide in towns and hideouts", ref town); s.HideRadarInTown = town;
+            ImGuiTheme.Tooltip(SettingHints.Radar.HideInTown);
             bool sm = s.ShowMonsters; ImGui.Checkbox("Show icons", ref sm); s.ShowMonsters = sm;
             ImGuiTheme.Tooltip(SettingHints.Radar.ShowMonsters);
             if (sm)
