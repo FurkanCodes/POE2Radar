@@ -66,23 +66,5 @@ public static class NavigationPathBuilder
         return result;
     }
 
-    /// <summary>Grid polyline for map projection: live player cell + forward path.</summary>
-    public static List<(int x, int y)> BuildDrawPolyline(
-        NumVec2 playerGrid,
-        IReadOnlyList<(int x, int y)> waypoints,
-        (int x, int y)? liveGoal)
-    {
-        var fwd = BuildForwardPath(waypoints, liveGoal);
-        if (fwd.Count == 0) return fwd;
-
-        var poly = new List<(int x, int y)>(fwd.Count + 1) { PlayerCell(playerGrid) };
-        foreach (var p in fwd)
-        {
-            if (poly[^1] == p) continue;
-            poly.Add(p);
-        }
-        return poly;
-    }
-
     private static NumVec2 ToVec((int x, int y) c) => new(c.x, c.y);
 }

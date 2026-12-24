@@ -114,7 +114,8 @@ public readonly record struct MapFrame(
 /// (width + packed 0xAARRGGBB fill/border colors) was resolved once when the entity set was built; only
 /// <see cref="World"/> + <see cref="Frac"/> are refreshed live every render frame (cheap per-entity reads)
 /// so the bar tracks the moving monster smoothly. The renderer just projects + fills.</summary>
-public readonly record struct HpBarTarget(Vector3 World, float Frac, float EsFrac, float Width, uint Fill, float BorderWidth, uint Border);
+public readonly record struct HpBarTarget(Vector3 World, float Frac, float EsFrac, float Width, uint Fill, float BorderWidth, uint Border,
+    nint Entity = 0, nint Render = 0);
 
 public readonly record struct RitualPriceLabel(
     NumVec2 Pos,

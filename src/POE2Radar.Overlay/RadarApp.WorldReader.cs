@@ -412,7 +412,7 @@ public sealed partial class RadarApp
     private readonly MonsterMemory _monsterMemory = new();
 
     // Packs would cover the map at full size; remembered monsters may have moved since.
-    private const float NormalMonsterScale = 0.6f, MagicMonsterScale = 0.8f, RememberedOpacity = 0.45f;
+    private const float NormalMonsterScale = 0.9f, MagicMonsterScale = 1f, RememberedOpacity = 0.45f;
 
     private MapEntityRenderItem[] BuildMapEntityRenderItems(
         Poe2Live.EntityDot[] entities, List<Poe2Live.EntityDot> remembered, string areaCode)
@@ -467,6 +467,8 @@ public sealed partial class RadarApp
                 opacity *= RememberedOpacity;
                 if (tier != EntityImportance.UniqueBoss) label = "";
             }
+            var walks = !fromMemory && !e.IsSleeping && e.IsAlive
+                && e.Category is Poe2Live.EntityCategory.Monster or Poe2Live.EntityCategory.Player;
             items.Add(new MapEntityRenderItem(
                 "e:" + e.Id,
                 e.Grid,
@@ -475,7 +477,9 @@ public sealed partial class RadarApp
                 PackColor(color, opacity),
                 sprite?.Clone(),
                 shape,
-                label));
+                label,
+                walks ? e.Address : 0,
+                walks ? _worldLive.RenderOf(e.Address) : 0));
         }
 
         return items.Count > 0 ? items.ToArray() : Array.Empty<MapEntityRenderItem>();

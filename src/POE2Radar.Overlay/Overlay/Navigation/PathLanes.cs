@@ -149,11 +149,11 @@ public static class PathLanes
         return points.ToArray();
     }
 
-    /// <summary>Leaves out points that do not change how the line looks.</summary>
-    public static NumVec2[] Simplify(NumVec2[] line, float tolerance)
+    /// <summary>Which points are needed to draw the line; the others do not change how it looks.</summary>
+    public static int[] Corners(NumVec2[] line, float tolerance)
     {
-        if (line.Length < 3) return line;
-        var kept = new List<NumVec2> { line[0] };
+        if (line.Length < 3) return Enumerable.Range(0, line.Length).ToArray();
+        var kept = new List<int> { 0 };
         var first = 0;
         for (var i = 2; i < line.Length; i++)
         {
@@ -167,9 +167,9 @@ public static class PathLanes
             }
             if (straight) continue;
             first = i - 1;
-            kept.Add(line[first]);
+            kept.Add(first);
         }
-        kept.Add(line[^1]);
+        kept.Add(line.Length - 1);
         return kept.ToArray();
     }
 }

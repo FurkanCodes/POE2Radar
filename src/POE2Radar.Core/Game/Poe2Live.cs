@@ -1722,6 +1722,12 @@ public sealed partial class Poe2Live
         public System.Numerics.Vector2 Grid => new(World.X / Poe2.WorldToGridRatio, World.Y / Poe2.WorldToGridRatio);
     }
 
+    /// <summary>One entity as it is at one moment.</summary>
+    public readonly record struct LivePosition(Vector3 World, float TerrainHeight)
+    {
+        public System.Numerics.Vector2 Grid => new(World.X / Poe2.WorldToGridRatio, World.Y / Poe2.WorldToGridRatio);
+    }
+
     /// <summary>Render component of an entity, for <see cref="ReadView"/>. 0 when there is none.</summary>
     public nint RenderOf(nint entity)
     {
@@ -1738,6 +1744,26 @@ public sealed partial class Poe2Live
             || !reader.TryReadStruct<float>(playerRender + Poe2.Render.TerrainHeight, out var height)) return null;
         return float.IsFinite(world.X + world.Y + world.Z) && MathF.Abs(height) < 100000f
             ? new LiveView(camera, world, height) : null;
+    }
+
+    /// <summary>
+    /// Where an entity is right now, with a single read. Like <see cref="ReadView"/> it has no shared state. Null when the
+    /// component is not this entity's any more (it died or left and the game reused the memory).
+    /// </summary>
+    public static LivePosition? ReadPosition(MemoryReader reader, nint entity, nint render)
+    {
+        if (entity == 0 || render == 0) return null;
+        var length = Math.Max(Poe2.Render.TerrainHeight + 4, Poe2.Render.CurrentWorldPosition + 12);
+        if (length > 4096) return null;
+        Span<byte> bytes = stackalloc byte[length];
+        if (reader.TryReadBytes(render, bytes) != length
+            || (nint)BitConverter.ToInt64(bytes[Poe2.Render.Owner..]) != entity) return null;
+        var x = BitConverter.ToSingle(bytes[Poe2.Render.CurrentWorldPosition..]);
+        var y = BitConverter.ToSingle(bytes[(Poe2.Render.CurrentWorldPosition + 4)..]);
+        var z = BitConverter.ToSingle(bytes[(Poe2.Render.CurrentWorldPosition + 8)..]);
+        var height = BitConverter.ToSingle(bytes[Poe2.Render.TerrainHeight..]);
+        return float.IsFinite(x + y + z) && MathF.Abs(height) < 100000f
+            ? new LivePosition(new Vector3 { X = x, Y = y, Z = z }, height) : null;
     }
 
     private float? EntityTerrainHeight(nint entity)

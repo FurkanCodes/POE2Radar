@@ -26,22 +26,13 @@ public sealed partial class ImGuiRadarOverlay
             var color = ColorU32(
                 alert.InsideCloud ? view.InsideCloudColor : view.OutsideCloudColor,
                 0.98f);
-            var projected = TryProjectAmanamu(alert.World, matrix, width, height, out var screen, out var direction);
+            var projected = TryProjectAmanamu(WorldNow(alert.Entity, alert.Render, alert.World), matrix, width, height, out var screen, out var direction);
             var onScreen = projected
                            && screen.X >= 0f && screen.X <= width
                            && screen.Y >= 0f && screen.Y <= height;
 
             if (onScreen)
             {
-                // Smoothed on the ground: the monster is read less often than the camera.
-                var ground = SmoothScreenPoint(
-                    $"amanamu:{alert.Id}",
-                    new NumVec2(alert.World.X, alert.World.Y),
-                    ctx.OverlaySmoothingMs,
-                    ctx.SmoothOverlayMotion);
-                if (TryProjectAmanamu(new System.Numerics.Vector3(ground, alert.World.Z), matrix, width, height, out var smoothed, out _))
-                    screen = smoothed;
-
                 if (view.DrawCircle)
                 {
                     dl.AddCircle(screen, view.CircleRadius + 2f, ColorU32(0, 0, 0, 0.9f), 48, 5f);
@@ -147,7 +138,7 @@ public sealed partial class ImGuiRadarOverlay
             ColorU32(0, 0, 0, 0.9f), 2f);
     }
 
-    private static void DrawAmanamuMapMarkers(
+    private void DrawAmanamuMapMarkers(
         ImDrawListPtr dl,
         RenderContext ctx,
         NumVec2 player,
@@ -167,7 +158,7 @@ public sealed partial class ImGuiRadarOverlay
 
         foreach (var alert in view.Alerts)
         {
-            var at = Project(alert.Grid, player, center, scale);
+            var at = Project(LiveNow(alert.Entity, alert.Render, alert.Grid)?.Grid ?? alert.Grid, player, center, scale);
             if (at.X < clipL - 40f || at.Y < clipT - 40f || at.X > clipR + 40f || at.Y > clipB + 40f)
                 continue;
 

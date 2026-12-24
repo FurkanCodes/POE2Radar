@@ -13,7 +13,9 @@ public readonly record struct MapEntityRenderItem(
     uint Color,
     SpriteIconRef? Sprite,
     string? Shape,
-    string Label);
+    string Label,
+    nint Entity = 0,    // set with Render for things that walk: their position is read again for every frame
+    nint Render = 0);
 
 public readonly record struct MapLandmarkRenderItem(
     string Key,

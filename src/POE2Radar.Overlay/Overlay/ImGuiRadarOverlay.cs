@@ -89,10 +89,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
     private string _atlasAddMapFilter = "";
     private readonly Dictionary<string, string> _atlasGroupMapBuffers = new(StringComparer.Ordinal);
     private readonly List<MapLabelCandidate> _atlasLabelScratch = new(256);
-    private readonly Dictionary<string, ScreenPointState> _screenPoints = new(StringComparer.Ordinal);
-    private readonly HashSet<string> _screenKeysThisFrame = new(StringComparer.Ordinal);
     private long _renderStamp;
-    private long _lastRenderStamp;
     private int _runecraftMonolithDebugSelection;
     private int _spritePickerRuleIndex = -1;
     private int _selectedRuleIndex = -1;
@@ -138,7 +135,6 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         ("Poi", "POI icon", ["Yes", "No"]),
     ];
 
-    private readonly record struct ScreenPointState(NumVec2 Value, long SeenStamp);
     private readonly record struct OverlayTextMeasureKey(string Text, float FontSize, float CurrentFontSize);
 
     public ImGuiRadarOverlay(
@@ -311,42 +307,10 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         Interlocked.Exchange(ref _lootDetailsPage, next);
     }
 
-    private NumVec2 SmoothScreenPoint(string key, NumVec2 target, int smoothingMs, bool enabled)
-    {
-        if (string.IsNullOrEmpty(key) || !enabled || smoothingMs <= 0)
-            return target;
-
-        _screenKeysThisFrame.Add(key);
-        if (!_screenPoints.TryGetValue(key, out var state))
-        {
-            _screenPoints[key] = new ScreenPointState(target, _renderStamp);
-            return target;
-        }
-
-        var elapsedMs = _lastRenderStamp == 0
-            ? 0f
-            : Math.Max(0.001f, (float)((_renderStamp - _lastRenderStamp) * 1000.0 / Stopwatch.Frequency));
-        var alpha = 1f - MathF.Exp(-elapsedMs / Math.Max(1f, smoothingMs));
-        var value = state.Value + (target - state.Value) * alpha;
-        _screenPoints[key] = new ScreenPointState(value, _renderStamp);
-        return value;
-    }
-
-    private void PruneScreenSmoothing()
-    {
-        if (_screenPoints.Count == 0) return;
-        foreach (var key in _screenPoints.Keys.ToArray())
-        {
-            if (!_screenKeysThisFrame.Contains(key))
-                _screenPoints.Remove(key);
-        }
-    }
-
     protected override void Render()
     {
         var frameStart = Stopwatch.GetTimestamp();
         _renderStamp = frameStart;
-        _screenKeysThisFrame.Clear();
         double mapMs = 0, pathsMs = 0, nameplatesMs = 0, navMenuMs = 0, atlasMs = 0;
         try
         {
@@ -476,8 +440,6 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         }
         finally
         {
-            PruneScreenSmoothing();
-            _lastRenderStamp = frameStart;
             _renderMetrics.Record(
                 Stopwatch.GetElapsedTime(frameStart).TotalMilliseconds,
                 mapMs, pathsMs, nameplatesMs, navMenuMs, atlasMs);
@@ -554,6 +516,8 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
     private static bool ShouldDrawMinimapOverlay(Poe2Live.MapUi largeMap, Poe2Live.MapUi miniMap)
         => MapOverlayDrawPolicy.ShouldDrawMinimap(largeMap, miniMap);
 
+    private const float MinimapIconScale = 0.75f;   // the minimap shows less room per icon
+
     private void DrawMap(ImDrawListPtr dl, RenderContext ctx, MapFrame frame)
     {
         var W = ctx.WindowWidth;
@@ -590,6 +554,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                 DrawSekhemaMapSafe(dl, ctx, frame, center, scale);
 
             var mapLabels = new List<MapLabelCandidate>();
+            var iconScale = ctx.GlobalIconScale * (frame.IsMinimap ? MinimapIconScale : 1f);
             var clipL = frame.Position.X;
             var clipT = frame.Position.Y;
             var clipR = frame.Position.X + frame.Width;
@@ -599,14 +564,10 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             {
                 foreach (var e in ctx.MapEntities)
                 {
-                    var p = Project(
-                        e.Grid,
-                        player,
-                        center,
-                        scale,
-                        e.TerrainHeight - frame.PlayerTerrainHeight);
+                    var (grid, height) = PositionNow(e);
+                    var p = Project(grid, player, center, scale, height - frame.PlayerTerrainHeight);
                     if (p.X < clipL - 40 || p.Y < clipT - 40 || p.X > clipR + 40 || p.Y > clipB + 40) continue;
-                    DrawIconOrShapePacked(dl, p, e.Size, e.Color, e.Sprite, e.Shape, ctx.GlobalIconScale);
+                    DrawIconOrShapePacked(dl, p, e.Size, e.Color, e.Sprite, e.Shape, iconScale);
                     if (e.Label.Length > 0 && !MapLabelAlreadyPresent(mapLabels, e.Label))
                         mapLabels.Add(new MapLabelCandidate("map:" + e.Key, p, e.Label, e.Color, e.Color));
                 }
@@ -616,7 +577,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             {
                 var p = Project(lm.Center, player, center, scale, lm.TerrainHeight - frame.PlayerTerrainHeight);
                 if (p.X < clipL - 40 || p.Y < clipT - 40 || p.X > clipR + 40 || p.Y > clipB + 40) continue;
-                DrawIconOrShapePacked(dl, p, lm.Size, lm.Color, lm.Sprite, lm.Shape, ctx.GlobalIconScale);
+                DrawIconOrShapePacked(dl, p, lm.Size, lm.Color, lm.Sprite, lm.Shape, iconScale);
                 if (lm.Label.Length > 0 && !MapLabelAlreadyPresent(mapLabels, lm.Label))
                     mapLabels.Add(new MapLabelCandidate("map:" + lm.Key, p, lm.Label, lm.Color, lm.Color));
             }
@@ -630,14 +591,14 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                     scale,
                     s.TerrainHeight - frame.PlayerTerrainHeight);
                 if (p.X < clipL - 40 || p.Y < clipT - 40 || p.X > clipR + 40 || p.Y > clipB + 40) continue;
-                DrawIconOrShapePacked(dl, p, s.Size, s.Color, s.Sprite, s.Shape, ctx.GlobalIconScale);
+                DrawIconOrShapePacked(dl, p, s.Size, s.Color, s.Sprite, s.Shape, iconScale);
                 if (s.Label.Length > 0 && !MapLabelAlreadyPresent(mapLabels, s.Label))
                     mapLabels.Add(new MapLabelCandidate("map:" + s.Key, p, s.Label, s.Color, s.Color));
             }
 
             DrawAmanamuMapMarkers(dl, ctx, player, center, scale, mapLabels, clipL, clipT, clipR, clipB);
 
-            if (mapLabels.Count > 0)
+            if (_settings.ShowMapNames && mapLabels.Count > 0)
                 DrawMapLabelChips(
                     dl,
                     mapLabels,
@@ -658,7 +619,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                     ctx.Styles.Player.Opacity,
                     ctx.Styles.Player.Sprite,
                     ctx.Styles.Player.Shape,
-                    ctx.GlobalIconScale);
+                    iconScale);
             }
         }
         finally
@@ -807,49 +768,35 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         => ctx.Terrain?.Heights?.At(gx, gy) ?? ctx.PlayerWorld.Z;
 
     private const float MapPathWidth = 2.5f;
-    private readonly MapLanes _mapLanes = new(), _miniMapLanes = new();
-
-    /// <summary>The routes side by side for one of the maps. Only worked out again when a route changed.</summary>
-    private sealed class MapLanes
-    {
-        private const float Spacing = 2f;
-        private (int x, int y)[][] _routes = [];
-        private NumVec2[][] _lines = [];
-        private float _scale;
-
-        public NumVec2[][] For(SelectedPath[] paths, float scale)
-        {
-            var same = paths.Length == _routes.Length && MathF.Abs(scale - _scale) < _scale * 0.02f;
-            for (var i = 0; i < paths.Length && same; i++) same = ReferenceEquals(paths[i].Points, _routes[i]);
-            if (same) return _lines;
-
-            (_routes, _scale) = (paths.Select(p => p.Points).ToArray(), scale);
-            var pixelsPerCell = Project(new NumVec2(1f, 0f), NumVec2.Zero, NumVec2.Zero, scale).Length();
-            var gap = Math.Clamp(MapPathWidth * 1.8f / Math.Max(pixelsPerCell, 0.01f), 1f, 40f);
-            var lines = paths.Select(p => PathLanes.FromGoal(NavigationPathBuilder.BuildForwardPath(p.Points, p.LiveGoal), Spacing)).ToArray();
-            return _lines = Array.ConvertAll(PathLanes.Separate(lines, Spacing, gap, 5), l => PathLanes.Simplify(l.Points, 0.4f));
-        }
-    }
+    private readonly MapLanes _mapLanes = new(), _miniMapLanes = new(), _campaignLane = new();
+    private readonly List<NumVec2> _mapLine = new();
 
     private void DrawPathsMap(ImDrawListPtr dl, RenderContext ctx, MapFrame frame, NumVec2 center, float scale)
     {
-        var projectionOrigin = MapProjectionMotion.PlayerReference(
+        var player = MapProjectionMotion.PlayerReference(
             frame, ctx.SmoothOverlayMotion, ctx.PlayerGrid, ctx.RawPlayerGrid);
-        var smoothPaths = !frame.IsMinimap && ctx.SmoothOverlayMotion;
-        var lines = (frame.IsMinimap ? _miniMapLanes : _mapLanes).For(ctx.SelectedPaths, scale);
-        for (var n = 0; n < lines.Length; n++)
+        var pixelsPerCell = Project(new NumVec2(1f, 0f), NumVec2.Zero, NumVec2.Zero, scale).Length();
+        var gap = Math.Clamp(MapPathWidth * 1.8f / Math.Max(pixelsPerCell, 0.01f), 1f, 40f);
+        var lanes = frame.IsMinimap ? _miniMapLanes : _mapLanes;
+        lanes.Update(ctx.SelectedPaths, player, gap);
+        for (var n = 0; n < ctx.SelectedPaths.Length; n++)
         {
-            var col = ColorU32(ctx.SelectedPaths[n].Color, 1f);
-            NumVec2? prev = null;
-            for (var i = 0; i < lines[n].Length; i++)
-            {
-                var cell = i == 0 ? projectionOrigin : lines[n][i];
-                var p = Project(cell, projectionOrigin, center, scale, GroundAbovePlayer(ctx, frame, cell));
-                if (prev is { } a) dl.AddLine(a, p, col, MapPathWidth);
-                prev = p;
-            }
+            lanes.Line(n, player, _mapLine);
+            DrawMapLine(dl, ctx, frame, center, scale, player, ColorU32(ctx.SelectedPaths[n].Color, 1f), MapPathWidth);
         }
-        DrawCampaignPathMap(dl, ctx, frame, center, scale, projectionOrigin, smoothPaths);
+        DrawCampaignPathMap(dl, ctx, frame, center, scale, player);
+    }
+
+    private void DrawMapLine(
+        ImDrawListPtr dl, RenderContext ctx, MapFrame frame, NumVec2 center, float scale, NumVec2 player, uint color, float width)
+    {
+        NumVec2? previous = null;
+        foreach (var cell in _mapLine)
+        {
+            var p = Project(cell, player, center, scale, GroundAbovePlayer(ctx, frame, cell));
+            if (previous is { } a) dl.AddLine(a, p, color, width);
+            previous = p;
+        }
     }
 
     private void DrawCampaignPathMap(
@@ -858,30 +805,17 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         MapFrame frame,
         NumVec2 center,
         float scale,
-        NumVec2 projectionOrigin,
-        bool smoothPaths)
+        NumVec2 projectionOrigin)
     {
         if (!ctx.Campaign.Visible || ctx.Campaign.Current is null) return;
         var gold = ColorU32(216, 180, 90, 0.96f);
         var goal = ctx.CampaignPath.ResolvedGoal;
         if (goal is null && ctx.Campaign.Target.Grid is { } target)
             goal = ((int)MathF.Round(target.X), (int)MathF.Round(target.Y));
-        var poly = NavigationPathBuilder.BuildDrawPolyline(
-            projectionOrigin,
-            ctx.CampaignPath.Points,
-            goal);
-        NumVec2? previous = null;
-        for (var index = 0; index < poly.Count; index++)
-        {
-            var cell = index == 0 ? projectionOrigin : SmoothScreenPoint(
-                $"campaign:path:map:{ctx.Campaign.Current.Id}:{index}",
-                new NumVec2(poly[index].x, poly[index].y),
-                ctx.OverlaySmoothingMs,
-                smoothPaths);
-            var point = Project(cell, projectionOrigin, center, scale, GroundAbovePlayer(ctx, frame, cell));
-            if (previous is { } prior) dl.AddLine(prior, point, gold, 3.1f);
-            previous = point;
-        }
+        _campaignLane.Update(
+            [new SelectedPath(0, ctx.Campaign.Current.Id, "", false, default, 0f, 0f, ctx.CampaignPath.Points, goal)], projectionOrigin, 1f);
+        _campaignLane.Line(0, projectionOrigin, _mapLine);
+        DrawMapLine(dl, ctx, frame, center, scale, projectionOrigin, gold, 3.1f);
 
         if (ctx.Campaign.Target.Grid is not { } grid) return;
         var marker = Project(grid, projectionOrigin, center, scale, GroundAbovePlayer(ctx, frame, grid));
@@ -993,7 +927,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
 
         foreach (var t in bars)
         {
-            var w = t.World;
+            var w = WorldNow(t.Entity, t.Render, new(t.World.X, t.World.Y, t.World.Z));
             var cw = w.X * m[3] + w.Y * m[7] + w.Z * m[11] + m[15];
             if (cw <= 0.0001f) continue;
             var cx = w.X * m[0] + w.Y * m[4] + w.Z * m[8] + m[12];
@@ -2828,19 +2762,21 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
 
         float wW = ctx?.WindowWidth ?? _width;
         float wH = ctx?.WindowHeight ?? _height;
-        var settingsW = Math.Clamp(wW - 60f, 760f, 1040f);
-        var settingsH = Math.Clamp(wH - 80f, 580f, 760f);
+        var size = SettingsWindowSize(wW, wH);
 
-        ImGui.SetNextWindowSizeConstraints(new System.Numerics.Vector2(settingsW, settingsH), new System.Numerics.Vector2(float.MaxValue, float.MaxValue));
-        ImGui.SetNextWindowSize(new System.Numerics.Vector2(settingsW, settingsH), ImGuiCond.FirstUseEver);
-        ImGui.SetNextWindowPos(new System.Numerics.Vector2(
-            (wW - settingsW) * 0.5f,
-            (wH - settingsH) * 0.5f), ImGuiCond.FirstUseEver);
+        ImGui.SetNextWindowSizeConstraints(NumVec2.Min(size, new NumVec2(760f, 520f)), new NumVec2(float.MaxValue, float.MaxValue));
+        ImGui.SetNextWindowSize(size, ImGuiCond.FirstUseEver);
+        ImGui.SetNextWindowPos((new NumVec2(wW, wH) - size) * 0.5f, ImGuiCond.FirstUseEver);
 
-        const ImGuiWindowFlags sflags =
-            ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.MenuBar;
+        PushSettingsSpacing();
+        var visible = ImGui.Begin("Settings", ref _settingsOpen, ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.MenuBar);
+        if (visible) DrawSettingsWindowContent(ctx);
+        ImGui.End();
+        PopSettingsSpacing();
+    }
 
-        if (!ImGui.Begin("Settings", ref _settingsOpen, sflags)) { ImGui.End(); return; }
+    private void DrawSettingsWindowContent(RenderContext? ctx)
+    {
 
         RadarSettings s;
         lock (_settingsLock) s = _settings;
@@ -2877,18 +2813,24 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
 
         MarkSettingsDirty(s);
         FlushSettingsAutoSave();
-
-        ImGui.End();
     }
 
     private void DrawSettingsNavigation(RadarSettings s, RenderContext? ctx)
     {
-        const float railWidth = 184f;
+        var railWidth = Math.Clamp(ImGui.GetContentRegionAvail().X * 0.21f, 220f, 290f);
         ImGui.BeginChild(
             "SettingsNavigationRail",
             new NumVec2(railWidth, 0f),
-            ImGuiChildFlags.None,
+            ImGuiChildFlags.Borders,
             ImGuiWindowFlags.None);
+
+        ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new NumVec2(8f, 3f));
+        foreach (var (group, pages) in SettingsPages)
+        {
+            DrawSettingsNavGroup(group);
+            foreach (var page in pages) DrawSettingsNavItem(page);
+        }
+        ImGui.PopStyleVar();
 
         DrawSettingsNavGroup("INTERFACE STYLE");
         var modern = string.Equals(s.InterfaceStyle, "Modern", StringComparison.OrdinalIgnoreCase);
@@ -2908,44 +2850,16 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         }
         ImGui.Spacing();
 
-        DrawSettingsNavGroup("OVERLAY");
-        DrawSettingsNavItem("Radar");
-        DrawSettingsNavItem("Performance");
-        DrawSettingsNavItem("HP Bars");
-        DrawSettingsNavItem("Flask");
-
-        DrawSettingsNavGroup("PLUGINS");
-        DrawSettingsNavItem("Campaign Helper");
-        DrawSettingsNavItem("Stash Value");
-        DrawSettingsNavItem("Stash Utility");
-        DrawSettingsNavItem("Crafting Assistant");
-        DrawSettingsNavItem("Pickup Helper");
-        DrawSettingsNavItem("Loot Tracker");
-        DrawSettingsNavItem("Amanamu Alert");
-        DrawSettingsNavItem("Ritual");
-        DrawSettingsNavItem("Runecraft");
-        DrawSettingsNavItem("Sekhema");
-
-        DrawSettingsNavGroup("WORLD");
-        DrawSettingsNavItem("Atlas");
-
-        DrawSettingsNavGroup("SYSTEM");
-        DrawSettingsNavItem("Hotkeys");
-
         ImGui.EndChild();
-        ImGui.SameLine(0f, 10f);
+        ImGui.SameLine(0f, 14f);
 
         ImGui.BeginChild(
             "SettingsPage",
             NumVec2.Zero,
-            ImGuiChildFlags.None,
+            ImGuiChildFlags.Borders,
             ImGuiWindowFlags.AlwaysVerticalScrollbar);
 
-        ImGui.PushStyleColor(ImGuiCol.Text, ImGui.ColorConvertFloat4ToU32(ImGuiTheme.Accent));
-        ImGui.TextUnformatted(_activeSettingsTab);
-        ImGui.PopStyleColor();
-        ImGui.Separator();
-        ImGui.Spacing();
+        DrawSettingsPageTitle();
 
         switch (_activeSettingsTab)
         {
@@ -3063,26 +2977,6 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         ImGui.PopStyleColor();
     }
 
-    private void DrawSettingsNavItem(string page)
-    {
-        var selected = string.Equals(_activeSettingsTab, page, StringComparison.Ordinal);
-        if (selected)
-        {
-            ImGui.PushStyleColor(ImGuiCol.Header, new Vector4(
-                ImGuiTheme.Accent.X, ImGuiTheme.Accent.Y, ImGuiTheme.Accent.Z, 0.28f));
-            ImGui.PushStyleColor(ImGuiCol.HeaderHovered, new Vector4(
-                ImGuiTheme.Accent.X, ImGuiTheme.Accent.Y, ImGuiTheme.Accent.Z, 0.38f));
-        }
-        if (ImGui.Selectable(page, selected, ImGuiSelectableFlags.None, new NumVec2(0f, 30f))
-            && !selected)
-        {
-            _activeSettingsTab = page;
-            lock (_settingsLock) _settings.LastSettingsTab = page;
-            ImGuiTheme.CollapseSectionsOnNextDraw = true;
-        }
-        if (selected) ImGui.PopStyleColor(2);
-    }
-
     private void EnsureRulesUiCache()
     {
         if (_displayRules is null) return;
@@ -3111,12 +3005,6 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         EnsureRulesUiCache();
 
         ImGui.TextWrapped("First active matching rule wins — reorder to change priority. Paused rules are skipped.");
-
-        float iconScale = s.GlobalIconScale;
-        ImGui.SetNextItemWidth(UiW());
-        if (ImGui.SliderFloat("Global icon scale", ref iconScale, 0.5f, 3f, "%.2f"))
-            s.GlobalIconScale = Math.Clamp(iconScale, 0.25f, 4f);
-        ImGuiTheme.Tooltip(SettingHints.DisplayRules.GlobalIconScale);
 
         if (ImGui.Button("Add rule"))
         {
@@ -3777,13 +3665,21 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
     private void DrawRadarTab(RadarSettings s, RenderContext? ctx)
     {
         bool mapOpen = ImGuiTheme.BeginAccordionSection("MapOverlay", "Map overlay",
-            "What appears on the in-game minimap and Tab map.");
+            "What appears on the in-game minimap and Tab map.", defaultOpen: true);
         if (mapOpen)
         {
             bool sm = s.ShowMonsters; ImGui.Checkbox("Show icons", ref sm); s.ShowMonsters = sm;
             ImGuiTheme.Tooltip(SettingHints.Radar.ShowMonsters);
             if (sm)
             {
+                float iconScale = s.GlobalIconScale;
+                ImGui.SetNextItemWidth(UiW());
+                if (ImGui.SliderFloat("Icon size", ref iconScale, 0.5f, 4f, "%.2fx"))
+                    s.GlobalIconScale = Math.Clamp(iconScale, 0.25f, 4f);
+                ImGuiTheme.Tooltip(SettingHints.DisplayRules.GlobalIconScale);
+                bool names = s.ShowMapNames; ImGui.Checkbox("Show names next to icons", ref names); s.ShowMapNames = names;
+                ImGuiTheme.Tooltip(SettingHints.Radar.ShowMapNames);
+
                 ImGui.TextUnformatted("Monsters");
                 ImGuiTheme.Tooltip(SettingHints.Radar.MonsterTypes);
                 bool normal = s.ShowNormalMonsters; ImGui.Checkbox("Normal##mon", ref normal); s.ShowNormalMonsters = normal;
@@ -5466,9 +5362,6 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
 
     private void DrawAtlasTab(RadarSettings s)
     {
-        ImGui.TextWrapped("Atlas2 QoL: every memory node, search, path categories, badges, Uncharted + ritual line.");
-        ImGui.Spacing();
-
         var q = s.AtlasSearchQuery ?? "";
         ImGui.SetNextItemWidth(-1f);
         if (ImGui.InputTextWithHint("##atlasSearch", "Search maps (e.g. Moor skies). Comma = OR…", ref q, 256))
@@ -5489,7 +5382,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         ImGuiTheme.Tooltip(SettingHints.Atlas.HideNotAccessible);
 
         bool displayOpen = ImGuiTheme.BeginAccordionSection("AtlasDisplay", "Display",
-            "Badges, biome borders, content icons.");
+            "Badges, biome borders, content icons.", defaultOpen: true);
         if (displayOpen)
         {
             bool bb = s.AtlasShowBiomeBorders;
@@ -5501,6 +5394,14 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             bool sci = s.AtlasShowContentIcons;
             if (ImGui.Checkbox("Content icons", ref sci)) s.AtlasShowContentIcons = sci;
             ImGuiTheme.Tooltip(SettingHints.Atlas.ShowContentIcons);
+            if (sci)
+            {
+                float contentIcon = s.AtlasContentIconSize;
+                ImGui.SetNextItemWidth(UiW());
+                if (ImGui.SliderFloat("Content icon size", ref contentIcon, 16f, 64f, "%.0f"))
+                    s.AtlasContentIconSize = Math.Clamp(contentIcon, 16f, 64f);
+                ImGuiTheme.Tooltip(SettingHints.Atlas.ContentIconSize);
+            }
             bool cc = s.AtlasShowContentCount;
             if (ImGui.Checkbox("Content count pips", ref cc)) s.AtlasShowContentCount = cc;
             ImGuiTheme.Tooltip(SettingHints.Atlas.ContentCount);
@@ -5513,7 +5414,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         ImGuiTheme.EndAccordionSection(displayOpen);
 
         bool pathOpen = ImGuiTheme.BeginAccordionSection("AtlasPathCategories", "Path categories",
-            "Atlas2 MapGroups — toggle Draw path per category.", defaultOpen: true);
+            "Draws the way to every map of a category you tick.", defaultOpen: true);
         if (pathOpen)
         {
             var manualColor = ParseHexColor(s.AtlasManualRouteColor);
@@ -5561,7 +5462,8 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                 if (ImGui.Checkbox($"##draw{gi}", ref draw)) g.DrawPaths = draw;
                 ImGuiTheme.Tooltip(SettingHints.Atlas.RouteGroupDraw);
                 ImGui.SameLine();
-                var open = ImGui.TreeNode($"{g.Name}##tree{gi}");
+                AtlasPictureInline(AtlasGroupIcons.GetValueOrDefault(g.Name, "Mapnode"));
+                var open = ImGui.TreeNodeEx($"{g.Name}##tree{gi}", ImGuiTreeNodeFlags.FramePadding);
                 if (open)
                 {
                     var groupColor = ParseHexColor(g.Color);
@@ -5598,6 +5500,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                             e.Color = FormatHexColor3(entryColor);
                         ImGuiTheme.Tooltip(SettingHints.Atlas.RouteEntryColor);
                         ImGui.SameLine();
+                        AtlasPictureInline(AtlasCatalog.Shared.ContentIconBasename(AtlasRouteEntryContentName(e)));
                         ImGui.TextUnformatted(e.Name.Length > 0 ? e.Name : e.Match);
                         ImGui.PopID();
                     }

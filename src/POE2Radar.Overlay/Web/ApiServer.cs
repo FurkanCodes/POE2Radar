@@ -633,6 +633,7 @@ public sealed class ApiServer : IDisposable
         showRareMonsters = _settings.ShowRareMonsters,
         showUniqueMonsters = _settings.ShowUniqueMonsters,
         rememberMonsters = _settings.RememberMonsters,
+        showMapNames = _settings.ShowMapNames,
         showTerrain = _settings.ShowTerrain,
         showPlayerBlip = _settings.ShowPlayerBlip,
         lowImpactMode = _settings.LowImpactMode,
@@ -787,6 +788,7 @@ public sealed class ApiServer : IDisposable
                 case "showMagicMonsters" when TryBool(p.Value, out var b): _settings.ShowMagicMonsters = b; applied.Add(p.Name); break;
                 case "showRareMonsters" when TryBool(p.Value, out var b): _settings.ShowRareMonsters = b; applied.Add(p.Name); break;
                 case "showUniqueMonsters" when TryBool(p.Value, out var b): _settings.ShowUniqueMonsters = b; applied.Add(p.Name); break;
+                case "showMapNames" when TryBool(p.Value, out var b): _settings.ShowMapNames = b; applied.Add(p.Name); break;
                 case "rememberMonsters" when TryBool(p.Value, out var b): _settings.RememberMonsters = b; applied.Add(p.Name); break;
                 case "showTerrain" when TryBool(p.Value, out var b): _settings.ShowTerrain = b; applied.Add(p.Name); break;
                 case "showPlayerBlip" when TryBool(p.Value, out var b): _settings.ShowPlayerBlip = b; applied.Add(p.Name); break;

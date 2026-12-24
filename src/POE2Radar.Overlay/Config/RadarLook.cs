@@ -10,7 +10,10 @@ namespace POE2Radar.Overlay.Config;
 internal static class RadarLook
 {
     /// <summary>Raise this when a default icon or color changes, so existing configs follow.</summary>
-    public const int Version = 2;
+    public const int Version = 3;
+
+    /// <summary>Icons were too small to recognize up to version 2; larger sizes picked by the user stay.</summary>
+    public const float IconScale = 1.5f;
 
     /// <summary>White draws an icon in its own colors.</summary>
     private const string OwnColors = "#FFFFFF";
@@ -145,6 +148,7 @@ internal static class RadarLook
     {
         var defaults = new RadarStyles();
         var s = settings.Styles;
+        if (settings.RadarLookVersion < 3) settings.GlobalIconScale = Math.Max(settings.GlobalIconScale, IconScale);
         Update(s.MonsterNormal, defaults.MonsterNormal, "#FF3333");
         Update(s.MonsterMagic, defaults.MonsterMagic, "#73A6FF");
         Update(s.MonsterRare, defaults.MonsterRare, "#FFD926");

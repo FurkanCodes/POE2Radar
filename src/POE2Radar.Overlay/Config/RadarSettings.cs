@@ -155,7 +155,10 @@ public sealed class RadarSettings
     public CampaignSettings Campaign { get; set; } = new();
 
     // ── Global multiplier on map icon sprite scale (PNG from icons.png). ──
-    public float GlobalIconScale { get; set; } = 1.25f;
+    public float GlobalIconScale { get; set; } = RadarLook.IconScale;
+
+    /// <summary>Names next to the icons on map and minimap.</summary>
+    public bool ShowMapNames { get; set; }
 
     // ── Radar display toggles. ──
     public bool ShowMonsters { get; set; } = true;
@@ -312,7 +315,7 @@ public sealed class RadarSettings
     public float AtlasBiomeBorderThickness { get; set; } = 2f;
     public bool AtlasShowNodeSprites { get; set; } = false;
     public bool AtlasDrawLinesSearchQuery { get; set; } = true;
-    public bool AtlasShowContentIcons { get; set; } = false;
+    public bool AtlasShowContentIcons { get; set; } = true;
     public float AtlasContentIconSize { get; set; } = 32f;
     public bool AtlasUseUniversalFont { get; set; } = true;
     public string AtlasDefaultBackgroundColor { get; set; } = "#000000";

@@ -52,10 +52,10 @@ public sealed class PathLanesTests
     }
 
     [Fact]
-    public void Simplify_KeepsTheShape()
+    public void Corners_KeepTheShape()
     {
         var line = Line((0, 0), (100, 0), (100, 80));
-        var simple = PathLanes.Simplify(line, 0.4f);
+        var simple = PathLanes.Corners(line, 0.4f).Select(i => line[i]).ToArray();
         Assert.InRange(simple.Length, 3, 8);
         Assert.All(line, p => Assert.InRange(PathLanes.Nearest(simple, p, 1000f, float.MaxValue).Distance, 0f, 0.41f));
     }

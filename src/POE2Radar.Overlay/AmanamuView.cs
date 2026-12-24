@@ -7,7 +7,9 @@ public readonly record struct AmanamuAlert(
     NumVec2 Grid,
     System.Numerics.Vector3 World,
     bool InsideCloud,
-    float DistanceGrid);
+    float DistanceGrid,
+    nint Entity = 0,
+    nint Render = 0);
 
 public readonly record struct AmanamuView(
     bool Enabled,

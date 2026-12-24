@@ -704,6 +704,7 @@ public sealed partial class RadarApp : IDisposable
         overlay.SetExternalSettingsAction(OpenClassicSettings);
         var viewReader = new MemoryReader(_process);   // drawn on its own thread
         overlay.ReadView = () => Poe2Live.ReadView(viewReader, _inGameStateForApi, _playerRender);
+        overlay.ReadPosition = (entity, render) => Poe2Live.ReadPosition(viewReader, entity, render);
         return overlay;
     }
 
@@ -946,7 +947,7 @@ public sealed partial class RadarApp : IDisposable
         {
             BuildRenderPaths(live.PlayerGrid, snap);
             BuildCampaignRenderPath(live.PlayerGrid);
-            if (!_atlasOpen && _hpBarCadence.IsDue(PerformanceCadence.ClampHz(_settings.HpBarRefreshHz, 1, 30)))
+            if (!_atlasOpen && _hpBarCadence.IsDue(PerformanceCadence.ClampHz(_settings.HpBarRefreshHz, HpBarMinHz, 30)))
             {
                 var hpBarsStart = Stopwatch.GetTimestamp();
                 RefreshHpBars(snap);
@@ -1351,6 +1352,9 @@ public sealed partial class RadarApp : IDisposable
         return note;
     }
 
+    // Below this the health itself visibly drops in steps. Where the bar is comes from the overlay thread, every frame.
+    private const int HpBarMinHz = 15;
+
     private void RefreshHpBars(WorldSnapshot snap)
     {
         if (snap.HpSpecs.Length == 0)
@@ -1372,7 +1376,8 @@ public sealed partial class RadarApp : IDisposable
             if (!_live.TryLiveBar(spec.Entity, out var w, out var cur, out var max, out var esCur, out var esMax) || max <= 0 || cur <= 0)
                 continue;
             var esFrac = esMax > 0 && esCur > 0 ? Math.Clamp((float)esCur / esMax, 0f, 1f) : 0f;
-            hpFrame.Add(new HpBarTarget(w, Math.Clamp((float)cur / max, 0f, 1f), esFrac, spec.Width, spec.Fill, spec.BorderWidth, spec.Border));
+            hpFrame.Add(new HpBarTarget(w, Math.Clamp((float)cur / max, 0f, 1f), esFrac, spec.Width, spec.Fill, spec.BorderWidth, spec.Border,
+                spec.Entity, _live.RenderOf(spec.Entity)));
         }
         _hpFrame = hpFrame.Count > 0 ? hpFrame.ToArray() : Array.Empty<HpBarTarget>();
     }
@@ -3082,7 +3087,11 @@ public sealed partial class RadarApp : IDisposable
             string[]? contentNames = null;
             if (needContentChips && n.Tags is { Count: > 0 })
             {
-                AtlasCatalog.Shared.CategorizeContentTags(n.Tags, out var flagInfos, out var contentInfos);
+                // What has an icon needs no text badge as well.
+                var badgeTags = _settings.AtlasShowContentIcons
+                    ? n.Tags.Where(t => !AtlasContentIcons.TryGetPath(AtlasCatalog.Shared.ContentIconBasename(t), out _))
+                    : n.Tags;
+                AtlasCatalog.Shared.CategorizeContentTags(badgeTags, out var flagInfos, out var contentInfos);
                 if (flagInfos.Count > 0) flagChips = flagInfos.Select(AtlasContentChip.FromInfo).ToArray();
                 if (contentInfos.Count > 0) contentChips = contentInfos.Select(AtlasContentChip.FromInfo).ToArray();
                 contentNames = n.Tags.ToArray();

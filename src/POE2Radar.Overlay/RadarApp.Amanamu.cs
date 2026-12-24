@@ -92,7 +92,9 @@ public sealed partial class RadarApp
                     entity.Grid,
                     new System.Numerics.Vector3(entity.World.X, entity.World.Y, entity.World.Z),
                     state.InsideCloud,
-                    distance);
+                    distance,
+                    entity.Address,
+                    _worldLive.RenderOf(entity.Address));
                 _amanamuTracked[entity.Id] = new AmanamuTracked(alert, now);
                 _amanamuSeen.Add(entity.Id);
             }

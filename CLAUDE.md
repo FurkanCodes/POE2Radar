@@ -87,7 +87,7 @@ open after a patch: re-locates the node class + canvas, validates every offset (
 the derived projection + paste-ready offsets; the `--atlas-{xform,canvas,nodes2,readnodes,corr}` probes
 remain for deep re-discovery), and `--atlas-graph` (validates the node GRAPH — per-node grid coords
 `AtlasNode.GridPos +0x348` + the connection-edge `StdVector` `AtlasGraph.ConnectionsVec` on the canvas
-`+0x5F8`; brute-scans for both so it self-heals on drift — the basis for node-to-node atlas pathfinding).
+`+0x648`; brute-scans for both so it self-heals on drift — the basis for node-to-node atlas pathfinding).
 
 **Atlas overlay projection** (✓ live, pan + zoom): atlas nodes are UiElements; a node's screen pos is
 `screen = (UIscale × zoom) × relPos + offset` — relPos `+0x100` (read live; PAN is baked in), zoom =
@@ -99,7 +99,7 @@ is rescaled by liveZoom/calibZoom each frame. See `resources/atlas-research-note
 
 - Chain: AOB "Game States" → GameState → InGameState (active state) → `AreaInstance @ +0x2A0` →
   `LocalPlayer @ +0x5E8`.
-- AreaInstance: AreaInfo `+0xA8` (code), AreaLevel `+0xCC`, AreaHash `+0x12C`, AwakeEntities std::map
+- AreaInstance: AreaInfo `+0xA8` (code), AreaLevel `+0xD0`, AreaHash `+0x12C`, AwakeEntities std::map
   `+0x750` / Sleeping `+0x760`, TerrainStruct `+0x940` (walkable `+0xD0`, BytesPerRow `+0x130`).
 - Entity: Details `+0x08`, ComponentList `+0x10`; component map via ComponentLookUp StdBucket.
   Rarity = ObjectMagicProperties `+0x144`; hostility = Positioned.Reaction `+0x1E0` (friendly = bit
@@ -129,8 +129,12 @@ is rescaled by liveZoom/calibZoom each frame. See `resources/atlas-research-note
   game (`ServerData.League`). Never fall back to a hard-coded league: old leagues still return old prices.
 - Stash/inventory item positions: `Game/ItemSlotGeometry.cs`. In special stash tabs the tile's own position is wrong (one slot width per item
   before it); its parent, the slot frame, is right. Scrolling tabs keep the scroll on the visible area (`UiElement.ScrollOffset`).
-- Stat ids: `Game/GameStatIds.cs` (row in the stats table + 1). They move with every patch that adds stats; so do the ids in
+- Stat ids: `Game/GameStatIds.cs` (row in the stats table + 1). Read them by name from the stats table in the game's memory
+  (0x6A bytes per row, first field = pointer to the name). They move with every patch that adds stats; so do the ids in
   `Resources/atlas2_ritualmods.json` (stored there as the row, without the + 1).
+- Map and minimap show icons only; names are opt-in (`RadarSettings.ShowMapNames`). Monsters and players move at frame rate: the world
+  reader hands over entity + Render address, `Poe2Live.ReadPosition` reads the place right before drawing. The world rate only decides who is listed.
+- Settings window frame, page list and page icons: `Overlay/ImGuiRadarOverlay.SettingsLook.cs`. Atlas pictures are PNGs in `Overlay/AtlasContentIcons`.
 - Radar icons: color `#FFFFFF` = the sprite's own art; any other color tints a grey copy of the sheet.
 - **Still TBD:** friendly area Name string.
 

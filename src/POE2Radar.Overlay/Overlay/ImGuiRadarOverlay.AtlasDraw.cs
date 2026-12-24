@@ -611,7 +611,13 @@ public sealed partial class ImGuiRadarOverlay
         }
 
         // Dimmed search non-matches: keep the marker, skip label chrome to reduce clutter.
-        if (n.Dimmed || string.IsNullOrEmpty(mapName)) return;
+        if (n.Dimmed) return;
+        var hasContentRow = n.ContentNames is { Count: > 0 } && (ctx.AtlasShowContentIcons || ctx.AtlasShowContentTokens);
+        if (string.IsNullOrEmpty(mapName))
+        {
+            if (hasContentRow) DrawAtlasContentRow(dl, ctx, n, c, NumVec2.Zero, uiScale, mousePos);
+            return;
+        }
 
         var textSize = ImGui.CalcTextSize(mapName);
         var nudgeY = ctx.AtlasAnchorNudgeY + ctx.AtlasLabelOffsetY;
@@ -636,8 +642,7 @@ public sealed partial class ImGuiRadarOverlay
             fgOpacity = MathF.Max(fgOpacity, 0.9f);
         }
 
-        if (n.ContentNames is { Count: > 0 } && (ctx.AtlasShowContentIcons || ctx.AtlasShowContentTokens))
-            DrawAtlasContentRow(dl, ctx, n, drawPos, textSize, uiScale, mousePos, !n.Visible);
+        if (hasContentRow) DrawAtlasContentRow(dl, ctx, n, drawPos, textSize, uiScale, mousePos);
 
         dl.ChannelsSetCurrent(AtlasChannelLabels);
 
@@ -742,42 +747,58 @@ public sealed partial class ImGuiRadarOverlay
             dl.AddCircleFilled(c, size, col, 12);
     }
 
+    /// <summary>One icon per kind of content, centered above the map name; a short text where there is no icon.</summary>
     private void DrawAtlasContentRow(ImDrawListPtr dl, RenderContext ctx, AtlasMark n, NumVec2 drawPos, NumVec2 textSize,
-        float uiScale, NumVec2 mousePos, bool allowIcons)
+        float uiScale, NumVec2 mousePos)
     {
         if (n.ContentNames is not { Count: > 0 } names) return;
-        dl.ChannelsSetCurrent(AtlasChannelLabels);
-        var iconH = ctx.AtlasContentIconSize * uiScale;
-        var y = drawPos.Y - iconH - 4f * uiScale;
-        var totalW = names.Count * (iconH + 4f * uiScale);
-        var x = drawPos.X + textSize.X * 0.5f - totalW * 0.5f;
+        var iconH = MathF.Max(8f, ctx.AtlasContentIconSize * uiScale);
+        var gap = 4f * uiScale;
+        _atlasRow.Clear();
+        var width = -gap;
         foreach (var name in names)
         {
-            var localized = AtlasCatalog.Shared.LocalizedContentName(name, ctx.AtlasLanguage);
-            if (ctx.AtlasShowContentIcons && allowIcons
-                && AtlasCatalog.Shared.ContentIconBasename(name) is { } iconBase
-                && AtlasContentIcons.TryGet(iconBase, out var tex) && tex != IntPtr.Zero)
+            string? token = null;
+            float w;
+            if (ctx.AtlasShowContentIcons && TryGetAtlasPicture(AtlasCatalog.Shared.ContentIconBasename(name), out var picture))
+                w = iconH * picture.Width / picture.Height;
+            else
             {
-                dl.AddImage(tex, new NumVec2(x, y), new NumVec2(x + iconH, y + iconH));
+                if (!ctx.AtlasShowContentTokens || AtlasCatalog.Shared.ContentInfoFor(name) is null) continue;
+                picture = default;
+                var localized = AtlasCatalog.Shared.LocalizedContentName(name, ctx.AtlasLanguage);
+                token = localized.Length > 0 ? localized[..Math.Min(3, localized.Length)] : "?";
+                w = MathF.Max(iconH, ImGui.CalcTextSize(token).X + 12f * uiScale);
             }
-            else if (ctx.AtlasShowContentTokens)
+            // The same picture stands for several names, for example two kinds of abyss.
+            if (picture.Id != 0 && _atlasRow.Exists(i => i.Picture == picture.Id)) continue;
+            _atlasRow.Add((name, picture.Id, token, w));
+            width += w + gap;
+        }
+        if (_atlasRow.Count == 0) return;
+
+        dl.ChannelsSetCurrent(AtlasChannelLabels);
+        var opacity = n.Completed ? 0.5f : 1f;
+        var min = new NumVec2(drawPos.X + (textSize.X - width) * 0.5f, drawPos.Y - iconH - gap);
+        foreach (var (name, picture, token, w) in _atlasRow)
+        {
+            var max = min + new NumVec2(w, iconH);
+            if (picture != 0)
+                dl.AddImageRounded(picture, min, max, NumVec2.Zero, NumVec2.One, ColorU32(255, 255, 255, opacity), iconH * 0.2f);
+            else if (AtlasCatalog.Shared.ContentInfoFor(name) is { } ci)
             {
-                var abbrev = localized.Length > 0 ? localized[..Math.Min(3, localized.Length)] : "?";
-                var chip = AtlasCatalog.Shared.ContentInfoFor(name);
-                if (chip is { } ci)
-                {
-                    var w = MathF.Max(iconH, ImGui.CalcTextSize(abbrev).X + 12f * uiScale);
-                    var min = new NumVec2(x, y);
-                    var max = new NumVec2(x + w, y + iconH);
-                    dl.AddRectFilled(min, max, ColorU32(ci.BgR, ci.BgG, ci.BgB, ci.BgA));
-                    dl.AddText(min + new NumVec2(6f * uiScale, 2f * uiScale), ColorU32(ci.FgR, ci.FgG, ci.FgB, ci.FgA), abbrev);
-                    if (mousePos.X >= min.X && mousePos.X <= max.X && mousePos.Y >= min.Y && mousePos.Y <= max.Y)
-                        SetAtlasHoverTooltip(localized, AtlasCatalog.Shared.LocalizedContentDescription(name, ctx.AtlasLanguage));
-                }
+                dl.AddRectFilled(min, max, ColorU32(ci.BgR, ci.BgG, ci.BgB, ci.BgA));
+                dl.AddText(min + new NumVec2(6f, 2f) * uiScale, ColorU32(ci.FgR, ci.FgG, ci.FgB, ci.FgA), token);
             }
-            x += iconH + 4f * uiScale;
+            if (mousePos.X >= min.X && mousePos.X <= max.X && mousePos.Y >= min.Y && mousePos.Y <= max.Y)
+                SetAtlasHoverTooltip(
+                    AtlasCatalog.Shared.LocalizedContentName(name, ctx.AtlasLanguage),
+                    AtlasCatalog.Shared.LocalizedContentDescription(name, ctx.AtlasLanguage));
+            min.X += w + gap;
         }
     }
+
+    private readonly List<(string Name, nint Picture, string? Token, float Width)> _atlasRow = new();
 
     private void SetAtlasHoverTooltip(string name, string? desc)
     {

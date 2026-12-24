@@ -24,7 +24,7 @@ internal static class SettingHints
         public const string ColumnMatch = "Metadata token or substring — comma-separated.";
         public const string ColumnAdvanced = "Rarity, reaction, life, opened state, and POI filters.";
         public const string MatcherOpened = "Match opened or unopened chests, or any.";
-        public const string GlobalIconScale = "Multiplier on PNG sprite size from icons.png (per-rule scale stacks on top).";
+        public const string GlobalIconScale = "Size of all icons on the map. The minimap uses three quarters of it. Sizes set per rule are multiplied by this.";
         public const string AddRule = "Append a blank rule at the lowest priority.";
         public const string DuplicateRule = "Duplicate the selected rule below it.";
         public const string DeleteRule = "Remove the selected rule.";
@@ -64,6 +64,7 @@ internal static class SettingHints
         public const string ShowMonsters = "Draw entity dots (monsters, NPCs, chests, POIs) on the map overlay.";
         public const string MonsterTypes = "Which enemies appear on the map and minimap. Paths are not affected.";
         public const string RememberMonsters = "Keeps monsters you passed on the map, faded, where you last saw them. They go away when you come back and they are gone.";
+        public const string ShowMapNames = "Write names next to the icons on map and minimap. Off: icons only.";
         public const string ShowTerrain = "Draw walkable terrain boundary edges on the map overlay.";
         public const string ShowPlayerBlip = "Show a cyan dot at your position on the map overlay.";
         public const string ShowPathWorld = "Draws the way on the ground in front of you while the Tab map is closed.";
@@ -143,6 +144,7 @@ internal static class SettingHints
         public const string RouteChevrons = "Draw chevron markers along the atlas route line.";
         public const string BiomeBorders = "Outline biome regions on the atlas map.";
         public const string ContentBadges = "Show content-type badges on atlas nodes.";
+        public const string ContentIconSize = "Size of the content icons above the map names.";
         public const string ContentCount = "Show small count pips for content on atlas nodes.";
         public const string IconScale = "Scale of atlas node icons on screen.";
         public const string LabelScale = "Scale of atlas node name labels.";

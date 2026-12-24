@@ -17,13 +17,6 @@ internal static class AtlasContentIcons
         return _paths.TryGetValue(key, out path!);
     }
 
-    /// <summary>Legacy no-op GPU stub — overlay draws via <see cref="TryGetPath"/> + texture cache.</summary>
-    public static bool TryGet(string? basename, out IntPtr textureId)
-    {
-        textureId = IntPtr.Zero;
-        return false;
-    }
-
     private static void EnsureIndexed()
     {
         if (_dirChecked) return;

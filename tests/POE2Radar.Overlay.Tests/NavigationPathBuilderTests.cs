@@ -37,14 +37,6 @@ public sealed class NavigationPathBuilderTests
     }
 
     [Fact]
-    public void BuildDrawPolyline_EmptyWaypointsPlusLiveGoalProducesNoStraightLine()
-    {
-        var poly = NavigationPathBuilder.BuildDrawPolyline(new NumVec2(5, 5), [], (12, 18));
-
-        Assert.Empty(poly);
-    }
-
-    [Fact]
     public void HasDrawablePath_FalseWithOnlyLiveGoal()
         => Assert.False(NavigationPathBuilder.HasDrawablePath([], (1, 2), RoutePlanStatus.Planned));
 

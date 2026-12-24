@@ -484,7 +484,7 @@
     "displayCurrency": 1,
     "detailsHotkey": 34
   },
-  "globalIconScale": 0.98,
+  "globalIconScale": 1.5,
   "showMonsters": true,
   "showTerrain": true,
   "showPlayerBlip": true,

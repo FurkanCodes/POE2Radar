@@ -1,3 +1,5 @@
+using SixLabors.ImageSharp.Processing;
+
 namespace POE2Radar.Overlay;
 
 /// <summary>
@@ -11,7 +13,8 @@ public sealed class TextureRegistry
 
     public readonly record struct TextureHandle(nint Id, int Width, int Height, string Path);
 
-    public bool TryGet(ClickableTransparentOverlay.Overlay overlay, string absolutePath, out TextureHandle handle)
+    /// <param name="maxHeight">Shrinks larger pictures once with a good filter. The graphics card's own shrinking makes small icons grainy.</param>
+    public bool TryGet(ClickableTransparentOverlay.Overlay overlay, string absolutePath, out TextureHandle handle, int maxHeight = 0)
     {
         handle = default;
         if (string.IsNullOrWhiteSpace(absolutePath)) return false;
@@ -23,7 +26,16 @@ public sealed class TextureRegistry
 
         try
         {
-            overlay.AddOrGetImagePointer(absolutePath, false, out var id, out var width, out var height);
+            nint id;
+            uint width, height;
+            if (maxHeight > 0 && SixLabors.ImageSharp.Image.Identify(absolutePath).Height > maxHeight)
+            {
+                using var image = SixLabors.ImageSharp.Image.Load<SixLabors.ImageSharp.PixelFormats.Rgba32>(absolutePath);
+                image.Mutate(x => x.Resize(0, maxHeight, KnownResamplers.Lanczos3));
+                overlay.AddOrGetImagePointer(absolutePath, image, false, out id);
+                (width, height) = ((uint)image.Width, (uint)image.Height);
+            }
+            else overlay.AddOrGetImagePointer(absolutePath, false, out id, out width, out height);
             if (id == 0)
             {
                 _failedPaths.Add(absolutePath);

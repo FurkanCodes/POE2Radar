@@ -20,6 +20,9 @@ public sealed partial class ImGuiRadarOverlay
     /// <summary>Reads camera and player now. The values in <see cref="RenderContext"/> are up to 60 ms old.</summary>
     public Func<Poe2Live.LiveView?>? ReadView { get; set; }
 
+    /// <summary>Reads where a monster or player is now. The world is only read a few times a second, which looks like jumps.</summary>
+    public Func<nint, nint, Poe2Live.LivePosition?>? ReadPosition { get; set; }
+
     private readonly SteadyLabels _labels = new();
     private float[] _lastCamera = [];
     private NumVec2 _lastPlayer;
@@ -54,6 +57,22 @@ public sealed partial class ImGuiRadarOverlay
             MapFrame = map with { PlayerTerrainHeight = now.TerrainHeight },
             MiniMapFrame = ctx.MiniMapFrame with { PlayerTerrainHeight = now.TerrainHeight },
         };
+    }
+
+    private (NumVec2 Grid, float TerrainHeight) PositionNow(in MapEntityRenderItem e)
+        => LiveNow(e.Entity, e.Render, e.Grid) is { } now ? (now.Grid, now.TerrainHeight) : (e.Grid, e.TerrainHeight);
+
+    private System.Numerics.Vector3 WorldNow(nint entity, nint render, System.Numerics.Vector3 known)
+        => LiveNow(entity, render, new NumVec2(known.X, known.Y) / Poe2.WorldToGridRatio) is { } now
+            ? new(now.World.X, now.World.Y, now.World.Z) : known;
+
+    private Poe2Live.LivePosition? LiveNow(nint entity, nint render, NumVec2 known)
+    {
+        if (render == 0 || ReadPosition?.Invoke(entity, render) is not { } now) return null;
+        var moved = NumVec2.Distance(now.Grid, known);
+        if (moved is not < SameArea) return null;
+        if (moved > 0.3f) _movedStamp = _renderStamp;   // it walks: draw as many frames as the screen shows
+        return now;
     }
 
     /// <summary>
