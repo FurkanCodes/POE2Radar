@@ -240,8 +240,8 @@ public sealed partial class Poe2Live
 
     // Self-healing vital offsets. Components are resolved by NAME (robust across patches), but the
     // VitalStruct offsets WITHIN the Life component slide between patches (e.g. 2026-06-04: Health
-    // 0x1A8→0x1B0, Mana 0x1F8→0x208, ES 0x230→0x248 — each by a different small amount). We validate
-    // each configured offset against a live Life component once; if it doesn't read a valid pool we
+    // 0x1A8→0x1B0, Mana 0x1F8→0x208, ES 0x230→0x248 — each by a different small amount). We check
+    // each configured offset against a live Life component once; if no vital block starts there we
     // re-anchor it (see ResolveVitalOffset) so a minor layout shift degrades gracefully (auto-flask +
     // HP bars keep working) instead of silently reading 0. The same offsets back the monster HP reads
     // (identical component layout). Logged loudly so the table still gets updated.
@@ -254,46 +254,29 @@ public sealed partial class Poe2Live
     private bool _esOffKnown = true;
     private bool _vitalOffsetsResolved;
 
-    // Stricter than VitalStruct.LooksValid: ReservedFraction is reservation in basis-points, so a real
-    // pool keeps it in [0, 10000]. The Life component is littered with decoy structs that pass the
-    // loose check but carry out-of-range/garbage ReservedFraction — this filters most of them out.
-    private static bool LooksLikeRealPool(in VitalStruct v)
-        => v.LooksValid() && v.ReservedFraction >= 0 && v.ReservedFraction <= 10000;
-
-    // Resolve one pool's offset within the Life component, healing small drift. Returns the configured
-    // offset if it still reads a valid pool (the normal case); otherwise searches a TIGHT window
-    // anchored on the configured offset and returns the valid pool nearest to it, or -1 if none. The
-    // window is deliberately narrow so the distant decoy VitalStructs (verified live to sit well away
-    // from each real pool) stay out of reach — we heal a slide, we don't hunt blindly.
     private int ResolveVitalOffset(nint lifeComp, int configured)
+        => NearestVital(off => Ptr(lifeComp + off + Poe2.Vital.LifePtr) == lifeComp, configured);
+
+    /// <summary>
+    /// Offset of the vital block nearest to where it should be, or -1. Every block points back at its Life component,
+    /// which is exact. Its numbers are not: life can overflow its maximum, and a build can have no mana at all.
+    /// </summary>
+    internal static int NearestVital(Func<int, bool> isVital, int configured)
     {
-        if (_reader.TryReadStruct<VitalStruct>(lifeComp + configured, out var v) && v.LooksValid())
-            return configured;
-        int best = -1, bestDist = int.MaxValue;
-        for (var off = Math.Max(0x80, configured - 0x18); off <= configured + 0x30; off += 4)
+        for (var distance = 0; distance <= 0x30; distance += 4)
         {
-            if (_reader.TryReadStruct<VitalStruct>(lifeComp + off, out var c) && LooksLikeRealPool(c))
-            {
-                var d = Math.Abs(off - configured);
-                if (d < bestDist) { bestDist = d; best = off; }
-            }
+            if (isVital(configured + distance)) return configured + distance;
+            if (distance <= 0x18 && isVital(configured - distance)) return configured - distance;
         }
-        return best;
+        return -1;
     }
 
     private void EnsureVitalOffsets(nint lifeComp)
     {
         if (_vitalOffsetsResolved || lifeComp == 0) return;
 
-        // Health is safety-critical and reliably the FIRST valid pool, so it gets an extra fallback:
-        // if it won't anchor near its configured offset, take the first valid pool in the component.
         var health = ResolveVitalOffset(lifeComp, Poe2.Life.Health);
-        if (health < 0)
-        {
-            for (var off = 0x80; off <= 0x400; off += 4)
-                if (_reader.TryReadStruct<VitalStruct>(lifeComp + off, out var v) && LooksLikeRealPool(v)) { health = off; break; }
-            if (health < 0) return; // not in-game yet / unreadable — retry next call (don't latch)
-        }
+        if (health < 0) return; // not in-game yet / unreadable — retry next call (don't latch)
 
         _vitalOffsetsResolved = true;
         _healthOff = health;
@@ -365,6 +348,7 @@ public sealed partial class Poe2Live
             _lastSleeping.Clear();
             _iconNames.Clear();
             _supplies = SuppliesFor(AreaHash(areaInstance));
+            StartMapContent(areaInstance);
             _decorationsSeen.Clear();
             ResetAmanamuCaches();
             _entCacheKey = areaInstance;
@@ -372,15 +356,19 @@ public sealed partial class Poe2Live
 
         var byId = new Dictionary<uint, EntityDot>(512);
         _supplies.BeginPass();
+        _content.BeginPass();
         _decorationBudget = DecorationsPerPass;
         int awakeCount = WalkEntityMap(areaInstance + Poe2.AreaInstance.AwakeEntities, byId, isSleeping: false, terrainData?.Heights);
         int sleepingCount = WalkEntityMap(areaInstance + Poe2.AreaInstance.SleepingEntities, byId, isSleeping: true, terrainData?.Heights);
         // Wait until every decoration was read; a half-read room would only be searched for nothing.
         if (_decorationBudget > 0) _supplies.MatchRooms();
+        UpdateMapContent(areaInstance, terrainData, everythingRead: _decorationBudget > 0);
 
         var dots = byId.Values.ToList();
         foreach (var place in _supplies.Places)
             if (!place.Opened && !place.ChestVisible) dots.Add(SuppliesDot(place));
+        foreach (var place in _content.Places)
+            if (!place.Done && !place.Visible) dots.Add(ContentDot(place, terrainData));
         return (dots, awakeCount, sleepingCount);
     }
 
@@ -462,6 +450,11 @@ public sealed partial class Poe2Live
             var dotId = id;
             if (cat == EntityCategory.Chest && SuppliesFinder.IsChest(meta))
                 (dotId, gameIcon) = (_supplies.SeeChest(g, terrainHeight, opened).Id, SuppliesFinder.GameIcon);
+            if (MapContentFinder.KindOf(meta) is { } kind)
+                dotId = _content.See(kind, g, opened || iconComplete).Id;
+            else if (meta.StartsWith(MapContentFinder.StrongholdWallPath, StringComparison.Ordinal))
+                _content.AddStrongholdWall(g);
+            _content.ObserveEntity(id, meta);
             string? itemArt = null, itemName = null, itemMetadata = null;
             var itemIdentified = true;
             if (cat == EntityCategory.Other && _meta.GetValueOrDefault(entity, "").Contains("WorldItem", StringComparison.Ordinal))
@@ -542,22 +535,42 @@ public sealed partial class Poe2Live
         if (tries >= MaxDecorationTries) return;
         _decorationBudget--;
         _decorationsSeen[id] = MaxDecorationTries;
-        if (!ReadMetadata(entity).Contains("Doodad", StringComparison.Ordinal)) return;
+        var metadata = ReadMetadata(entity);
+        if (metadata.StartsWith(MapContentFinder.StrongholdWallPath, StringComparison.Ordinal))
+        {
+            if (DecorationGrid(entity) is { } wall) _content.AddStrongholdWall(wall);
+            else _decorationsSeen[id] = tries + 1;
+            return;
+        }
+        if (!metadata.Contains("Doodad", StringComparison.Ordinal)) return;
 
         var animated = ResolveComponent(entity, "Animated");
         var render = ResolveComponent(entity, "Render");
         var file = animated == 0 ? 0 : Ptr(Ptr(animated + Poe2.Animated.Model) + Poe2.Animated.ModelFile);
-        if (file == 0 || render == 0
-            || !_reader.TryReadStruct<Vector3>(render + Poe2.Render.CurrentWorldPosition, out var world)
+        if (file == 0 || DecorationGrid(entity) is not { } grid
             || ReadStdWString(file + Poe2.Animated.FileName) is not { Length: > 0 } model)
         {
             _decorationsSeen[id] = tries + 1; // may still be loading
             return;
         }
-        _reader.TryReadStruct<float>(render + Poe2.Render.TerrainHeight, out var height);
-        _supplies.AddDecoration(model.Split('@')[0],
-            new System.Numerics.Vector2(world.X / Poe2.WorldToGridRatio, world.Y / Poe2.WorldToGridRatio),
-            float.IsFinite(height) ? height : 0f);
+        var height = 0f;
+        if (render != 0) _reader.TryReadStruct(render + Poe2.Render.TerrainHeight, out height);
+        var name = model.Split('@')[0];
+        _supplies.AddDecoration(name, grid, float.IsFinite(height) ? height : 0f);
+        _content.AddDecoration(name, grid);
+    }
+
+    /// <summary>Where a decoration stands. Until the game draws it, its Render position is 0,0 and only Positioned knows.</summary>
+    private System.Numerics.Vector2? DecorationGrid(nint entity)
+    {
+        var positioned = ResolveComponent(entity, "Positioned");
+        if (positioned != 0
+            && _reader.TryReadStruct<int>(positioned + Poe2.Positioned.GridPosition, out var x)
+            && _reader.TryReadStruct<int>(positioned + Poe2.Positioned.GridPosition + 4, out var y)
+            && x is > 0 and < 100000 && y is > 0 and < 100000)
+            return new(x, y);
+        return EntityWorld(entity) is { X: > 0f, Y: > 0f } world
+            ? new(world.X / Poe2.WorldToGridRatio, world.Y / Poe2.WorldToGridRatio) : null;
     }
 
     /// <summary>Supplies whose chest is not in memory, as an entity: rules, labels and paths then work as usual.</summary>

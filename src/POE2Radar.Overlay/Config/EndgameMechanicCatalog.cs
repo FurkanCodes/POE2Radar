@@ -254,6 +254,40 @@ public static class EndgameMechanicCatalog
     }
 
     private const string Supplies = "Supplies";
+    private const string BreachStart = "BrequelInitiator";
+    private const string BreachStronghold = "BrequelStabiliser";
+
+    /// <summary>Let a config from before them find Breaches by the object they start from. A rule the user made for it stays in charge.</summary>
+    public static bool AddBreachObjects(IEnumerable<DisplayRule> rules)
+    {
+        var all = rules.ToList();
+        if (all.Any(r => Has(r, BreachStronghold))) return false;
+        var start = all.FirstOrDefault(r => Has(r, BreachStart));
+        var rule = start ?? all.FirstOrDefault(r => string.Equals(r.Name, "Breach", StringComparison.OrdinalIgnoreCase));
+        if (rule is null) return false;
+        rule.Match = start is null ? [.. rule.Match, BreachStart, BreachStronghold] : [.. rule.Match, BreachStronghold];
+        return true;
+
+        static bool Has(DisplayRule rule, string text) => rule.Match.Any(m => m.Contains(text, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private const string AbyssPit = "AbyssFinalNodeBase";
+
+    /// <summary>
+    /// Give Abyss pits a rule of their own with paths on. The rule that found them so far also finds cracks, chests and
+    /// other Abyss objects, which nobody walks to on purpose. The pits keep its icon, color and visibility.
+    /// </summary>
+    public static bool AddAbyssPits(List<DisplayRule> rules)
+    {
+        if (rules.Any(r => r.Match.Any(m => m.Contains(AbyssPit, StringComparison.OrdinalIgnoreCase)))) return false;
+        var at = rules.FindIndex(r => string.Equals(r.Name, "Abyss", StringComparison.OrdinalIgnoreCase));
+        if (at < 0) return false;
+        var pit = System.Text.Json.JsonSerializer.Deserialize<DisplayRule>(System.Text.Json.JsonSerializer.Serialize(rules[at]))!;
+        (pit.Name, pit.Match, pit.Navigable) = ("Abyss Pit", [AbyssPit], true);
+        if (string.IsNullOrWhiteSpace(pit.Label)) pit.Label = "Abyss"; // one path color and switch for all of Abyss
+        rules.Insert(at, pit);
+        return true;
+    }
 
     private static EndgameMechanicDef[] BuildDefs() => new[]
     {
@@ -277,7 +311,7 @@ public static class EndgameMechanicCatalog
             "Star", "#FF3355", 1f, 12f, SpriteCatalog.Ritual()),
         new EndgameMechanicDef(
             "Breach",
-            ["Leagues/Breach", "LeagueBreach", "BreachHand", "/Breach/"],
+            ["Leagues/Breach", "LeagueBreach", "BreachHand", "/Breach/", BreachStart, BreachStronghold],
             null,
             null,
             "Diamond", "#A64DFF", 1f, 12f, SpriteCatalog.Breach()),

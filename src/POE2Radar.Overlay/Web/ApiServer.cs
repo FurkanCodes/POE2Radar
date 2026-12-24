@@ -1112,6 +1112,11 @@ public sealed class ApiServer : IDisposable
             parsed.BorderColorRare = ValidHexOr(parsed.BorderColorRare, "#FFD926");
             parsed.BorderColorUnique = ValidHexOr(parsed.BorderColorUnique, "#FF7300");
             parsed.EnergyShieldColor = ValidHexOr(parsed.EnergyShieldColor, "#73E6FF");
+            parsed.CullColor = ValidHexOr(parsed.CullColor, "#FFFFFF");
+            parsed.CullPercentNormal = Math.Clamp(parsed.CullPercentNormal, 0f, 100f);
+            parsed.CullPercentMagic = Math.Clamp(parsed.CullPercentMagic, 0f, 100f);
+            parsed.CullPercentRare = Math.Clamp(parsed.CullPercentRare, 0f, 100f);
+            parsed.CullPercentUnique = Math.Clamp(parsed.CullPercentUnique, 0f, 100f);
             hp = parsed;
             return true;
         }

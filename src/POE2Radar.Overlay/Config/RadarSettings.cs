@@ -144,6 +144,7 @@ public sealed class RadarSettings
 
     public RitualSettings Ritual { get; set; } = new();
     public AmanamuSettings Amanamu { get; set; } = new();
+    public MapContentSettings MapContent { get; set; } = new();
     public RunecraftSettings Runecraft { get; set; } = new();
     public SekhemaSettings Sekhema { get; set; } = new();
     public StashValueSettings StashValue { get; set; } = new();
@@ -451,6 +452,7 @@ public sealed class RadarSettings
             var json = File.ReadAllText(FilePath);
             var loaded = JsonSerializer.Deserialize<RadarSettings>(json, Json) ?? new RadarSettings();
             loaded.Amanamu ??= new AmanamuSettings();
+            loaded.MapContent ??= new MapContentSettings();
             loaded.Campaign ??= new CampaignSettings();
             // Existing configs are loaded verbatim (never re-seeded from defaults), so repair stale
             // patterns shipped by older builds in place, then persist the upgrade.
@@ -922,6 +924,24 @@ public sealed class RitualSettings
     public float PriceOffsetY { get; set; } = -5f;
     public string PriceTextColor { get; set; } = "#FFEB8C";
     public float MinDisplayExalted { get; set; } = 50f;
+    /// <summary>Circle on the ground around each ritual wisp.</summary>
+    public bool ShowWispRange { get; set; } = true;
+    public float WispRangeMeters { get; set; } = 3f;
+    public string WispInsideColor { get; set; } = "#50FF78";
+    public string WispOutsideColor { get; set; } = "#FF5050";
+}
+
+/// <summary>What the current map holds, shown before it is found.</summary>
+public sealed class MapContentSettings
+{
+    public bool ShowBar { get; set; } = true;
+    public float IconSize { get; set; } = 44f;
+    /// <summary>Middle of the bar, as a share of the game window's width.</summary>
+    public float PositionX { get; set; } = 0.5f;
+    /// <summary>Top of the bar, as a share of the game window's height.</summary>
+    public float PositionY { get; set; } = 0.115f;
+    /// <summary>Put a Breach or Abyss pit on the map where the terrain says it is, before the game sends it.</summary>
+    public bool ShowEarlyLocations { get; set; } = true;
 }
 
 public sealed class AmanamuSettings
@@ -1414,6 +1434,23 @@ public sealed class HpBarSettings
     public string BorderColorRare { get; set; } = "#FFD926";
     public string BorderColorUnique { get; set; } = "#FF7300";
     public string EnergyShieldColor { get; set; } = "#73E6FF";
+    /// <summary>Another bar color once a Culling Strike would kill, by share of life and energy shield left.</summary>
+    public bool ShowCull { get; set; } = true;
+    public string CullColor { get; set; } = "#FFFFFF";
+    public float CullPercentNormal { get; set; } = 30f;
+    public float CullPercentMagic { get; set; } = 20f;
+    public float CullPercentRare { get; set; } = 10f;
+    public float CullPercentUnique { get; set; } = 5f;
+
+    public bool CanCull(Core.Game.Poe2Live.Rarity rarity, int pool, int poolMax)
+        => ShowCull && poolMax > 0 && pool > 0 && 100f * pool / poolMax <= rarity switch
+        {
+            Core.Game.Poe2Live.Rarity.Normal => CullPercentNormal,
+            Core.Game.Poe2Live.Rarity.Magic => CullPercentMagic,
+            Core.Game.Poe2Live.Rarity.Rare => CullPercentRare,
+            Core.Game.Poe2Live.Rarity.Unique => CullPercentUnique,
+            _ => 0f,
+        };
 }
 
 /// <summary>

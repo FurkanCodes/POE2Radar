@@ -7,6 +7,10 @@ https://github.com/MordWraith/Gamehelper/tree/main/Plugins/Radar
 Upstream snapshot used for this parity port:
 554e8123d4997c4a5acbc8a4b19e1b585fe8b2d0
 
+The map content summary and the early Breach and Abyss locations (MapContentFinder.cs,
+BreachTiles.txt) are ported from Plugins/Radar/MapContent.cs, AbyssScatter.cs and
+BreachTiles.cs, and the ritual wisp range from Plugins/RitualWispAlert, at commit 45aa181.
+
 The port follows the projection behavior in Plugins/Radar/Helper.cs and
 Plugins/Radar/Radar.cs: live-player-relative deltas, the 38.7-degree camera
 angle, height-scaled map diagonal, calibrated large/minimap zoom baselines,

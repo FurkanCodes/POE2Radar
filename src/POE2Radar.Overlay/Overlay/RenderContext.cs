@@ -115,7 +115,10 @@ public readonly record struct MapFrame(
 /// <see cref="World"/> + <see cref="Frac"/> are refreshed live every render frame (cheap per-entity reads)
 /// so the bar tracks the moving monster smoothly. The renderer just projects + fills.</summary>
 public readonly record struct HpBarTarget(Vector3 World, float Frac, float EsFrac, float Width, uint Fill, float BorderWidth, uint Border,
-    nint Entity = 0, nint Render = 0);
+    nint Entity = 0, nint Render = 0, bool CanCull = false);
+
+/// <summary>A ritual wisp whose range is drawn on the ground.</summary>
+public readonly record struct WispTarget(nint Entity, nint Render, System.Numerics.Vector3 World, float TerrainHeight);
 
 public readonly record struct RitualPriceLabel(
     NumVec2 Pos,
@@ -653,4 +656,8 @@ public sealed record RenderContext(
     // Map/path diagnostics (extended perf HUD when ShowPerfStats).
     string MapDiag = "",
     string PathDiagNote = "",
-    AmanamuView? Amanamu = null);
+    AmanamuView? Amanamu = null,
+    MapContentSummary MapContent = default,
+    MapContentSettings? MapContentStyle = null,
+    WispTarget[]? RitualWisps = null,
+    RitualSettings? RitualStyle = null);

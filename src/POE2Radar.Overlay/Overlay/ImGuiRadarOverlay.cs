@@ -370,7 +370,9 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                 if (!ctx.AtlasOpen)
                 {
                     var t = Stopwatch.GetTimestamp();
+                    DrawRitualWispRanges(dl, ctx);
                     DrawNameplates(dl, ctx);
+                    DrawMapContentBar(dl, ctx);
                     DrawExpeditionNextPlacementWorld(dl, ctx);
                     DrawRitualLabels(ImGui.GetForegroundDrawList(), ctx);
                     DrawRunecraftLabels(ImGui.GetForegroundDrawList(), ctx);
@@ -948,7 +950,9 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                 dl.AddRectFilled(new NumVec2(bx, by), barMax, ColorU32(13, 13, 13, 0.78f));
 
             uint fillCol;
-            if (t.Frac < 0.3f)
+            if (t.CanCull)
+                fillCol = ColorU32(ctx.HpBars.CullColor, 1f);
+            else if (t.Frac < 0.3f)
                 fillCol = ColorU32(255, 51, 51, 0.95f);
             else
                 fillCol = ColorU32((byte)((t.Fill >> 16) & 0xFF), (byte)((t.Fill >> 8) & 0xFF), (byte)(t.Fill & 0xFF), ((t.Fill >> 24) & 0xFF) / 255f);
@@ -969,7 +973,9 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                     dl.AddRect(new NumVec2(bx, by), new NumVec2(bx + bw * esFrac, by + bh), esCol, 0, 0, 1.5f);
             }
 
-            if (t.BorderWidth > 0f)
+            if (t.CanCull) // so little life is left that the fill alone is easy to miss
+                dl.AddRect(new NumVec2(bx - 1, by - 1), new NumVec2(bx + bw + 1, by + bh + 1), ColorU32(ctx.HpBars.CullColor, 1f), 0, 0, 3f);
+            else if (t.BorderWidth > 0f)
             {
                 uint borderCol = ColorU32((byte)((t.Border >> 16) & 0xFF), (byte)((t.Border >> 8) & 0xFF), (byte)(t.Border & 0xFF), ((t.Border >> 24) & 0xFF) / 255f);
                 dl.AddRect(new NumVec2(bx, by), new NumVec2(bx + bw, by + bh), borderCol, 0, 0, t.BorderWidth);
@@ -3664,6 +3670,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
 
     private void DrawRadarTab(RadarSettings s, RenderContext? ctx)
     {
+        DrawMapContentSettings(s.MapContent);
         bool mapOpen = ImGuiTheme.BeginAccordionSection("MapOverlay", "Map overlay",
             "What appears on the in-game minimap and Tab map.", defaultOpen: true);
         if (mapOpen)
@@ -3969,6 +3976,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             ImGuiTheme.Tooltip(SettingHints.HpBars.Unique);
         }
         ImGuiTheme.EndAccordionSection(rarityOpen);
+        DrawCullSettings(s.HpBars);
 
         bool texOpen = ImGuiTheme.BeginAccordionSection("HpTextures", "Textures",
             "Gradient bar textures from Overlay/Textures.");
@@ -4012,6 +4020,31 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             ImGuiTheme.Tooltip(SettingHints.HpBars.OffsetY);
         }
         ImGuiTheme.EndAccordionSection(geomOpen);
+    }
+
+    private void DrawCullSettings(HpBarSettings hb)
+    {
+        var open = ImGuiTheme.BeginAccordionSection("HpCull", "Culling Strike", "Marks monsters that a Culling Strike would kill.");
+        if (open)
+        {
+            bool on = hb.ShowCull; ImGui.Checkbox("Mark monsters I can cull", ref on); hb.ShowCull = on;
+            ImGuiTheme.Tooltip(SettingHints.HpBars.ShowCull);
+            var color = ParseHexColor(hb.CullColor);
+            if (ImGui.ColorEdit3("Bar color when cullable", ref color, ImGuiColorEditFlags.NoInputs)) hb.CullColor = FormatHexColor3(color);
+            hb.CullPercentNormal = Percent("Normal##cull", hb.CullPercentNormal);
+            hb.CullPercentMagic = Percent("Magic##cull", hb.CullPercentMagic);
+            hb.CullPercentRare = Percent("Rare##cull", hb.CullPercentRare);
+            hb.CullPercentUnique = Percent("Unique##cull", hb.CullPercentUnique);
+        }
+        ImGuiTheme.EndAccordionSection(open);
+
+        static float Percent(string label, float value)
+        {
+            ImGui.SetNextItemWidth(UiW());
+            ImGui.SliderFloat(label, ref value, 0f, 50f, "%.0f%%");
+            ImGuiTheme.Tooltip(SettingHints.HpBars.CullPercent);
+            return value;
+        }
     }
 
     private void DrawFlaskTab(RadarSettings s)
@@ -5016,6 +5049,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
     private void DrawRitualTab(RadarSettings s, RenderContext? ctx)
     {
         var r = s.Ritual;
+        DrawWispSettings(r);
 
         var pricingOpen = ImGuiTheme.BeginAccordionSection("RitualPricing", "Pricing",
             defaultOpen: true);

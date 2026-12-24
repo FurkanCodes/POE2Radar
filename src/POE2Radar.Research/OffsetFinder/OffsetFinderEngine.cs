@@ -198,6 +198,7 @@ internal sealed partial class OffsetFinderEngine(ProcessHandle process, MemoryRe
                 Set("AreaInstance.CurrentAreaLevel", Scan(info[0], info[0] + 0x100, 4, o => Int(_area + o) == level), $"area level {level}");
             Derive("AreaInstance.CurrentAreaHash", "AreaInstance.AreaInfoPtr");
             Derive("AreaInstance.MapStats", "AreaInstance.AreaInfoPtr");
+            Derive("AreaInstance.AreaStats", "AreaInstance.AreaInfoPtr");
         }
     }
 

@@ -91,6 +91,8 @@ public static class Poe2
         public static int TerrainMetadata  = 0x940; // ✓ TerrainStruct base (2026-12-23: was 0x8D0; 39x39 tiles, 449 bytes/row)
         public static int CurrentAreaLevel = 0x0D0; // ✓ int (2026-12-24: was 0xCC; matches WorldAreas row level 65; the hash after it did not move)
         public static int CurrentAreaHash  = 0x12C; // uint — per-area random hash, paired seed @ +0x130 (2026-12-23: was 0x11C; one area seen, confirm it changes on zoning)
+        /// <summary>Inline StdVector&lt;StatArrayStruct&gt; with every stat of the area: its modifiers, and what the Atlas put in it.</summary>
+        public static int AreaStats        = 0x148; // ✓ 2026-12-24: hideout reads map_conquerors_league=1, map_area_level=65
         /// <summary>Inline StdVector&lt;StatArrayStruct&gt; containing current area modifiers.</summary>
         public static int MapStats         = 0x168; // 2026-12-23: was 0x158; derived from the hash shift, holds a valid vector — confirm in a modded map
     }
@@ -174,6 +176,7 @@ public static class Poe2
     /// <summary>VitalStruct — ✓ (Max/Current confirmed). Reuse <see cref="VitalStruct"/> for reads.</summary>
     public static class Vital
     {
+        public static int LifePtr     = 0x08; // ✓ back-pointer to the Life component, in every block
         public const int ReservedFlat = 0x10;
         public const int Regen        = 0x28;
         public static int Max          = 0x2C; // ✓
@@ -308,6 +311,10 @@ public static class Poe2
         // ✓ validated live: player (friendly) = 0x01, hostile MastodonBoss = 0x00.
         // GameHelper2 rule: IsFriendly = (Reaction & 0x7F) == 1.
         public static int Reaction = 0x1E0;
+
+        // ✓ validated live (749 of 750 drawn decorations agree with Render): grid x and y, two ints.
+        // Also filled for sleeping decorations the game has not drawn yet, whose Render position is 0,0.
+        public static int GridPosition = 0x44C;
 
         // ✓ validated live (presence buff on/off sweep, Research --presence): the presence
         // area-of-effect scalar. Float, defaults to 1.0; a "+20% Presence AoE" buff drove it to
@@ -711,6 +718,23 @@ public static class Poe2
         public static int RitualRiteAdditionalMaps = 26249; // ✓ map_ritual_rite_additional_maps
         public static int RitualRiteSecondModChancePercent = 26250; // ✓ map_ritual_rite_additional_modifier_chance_%
 
+        // What a map holds (MapContentFinder), read from AreaInstance.AreaStats.
+        public static int MapNoEssences = 2448; // ✓ map_no_essences
+        public static int MapNoSpirits = 2675; // ✓ map_disable_torment_spirits
+        public static int MapExtraSpirits = 2676; // ✓ map_spawn_extra_torment_spirits
+        public static int MapHiddenExtraSpirits = 3116; // ✓ map_hidden_spawn_extra_torment_spirits
+        public static int MapExtraEssences = 4613; // ✓ map_extra_monoliths
+        public static int MapAdditionalBreaches = 5171; // ✓ map_contains_additional_breaches
+        public static int MapSpawnAbysses = 6170; // ✓ map_spawn_abysses
+        public static int MapExtraAbysses = 6171; // ✓ map_num_extra_abysses
+        public static int MapContainsRituals = 12933; // ✓ map_area_contains_rituals
+        public static int MapContainsBreach = 23839; // ✓ map_contains_breach
+        public static int MapBreachStronghold = 24556; // ✓ map_brequel_force_established_encounter
+        public static int MapSpawnRunestones = 24577; // ✓ map_spawn_expedition2_encounter
+        public static int MapNodeHasAbyss = 26617; // ✓ map_atlas_node_has_abyss
+        public static int MapNodeHasRitual = 26618; // ✓ map_atlas_node_has_ritual
+        public static int MapNodeHasBreach = 26620; // ✓ map_atlas_node_has_breach
+
         /// <summary>The game's name for each id above.</summary>
         public static readonly IReadOnlyDictionary<string, string> Names = new Dictionary<string, string>
         {
@@ -723,6 +747,21 @@ public static class Poe2
             [nameof(ExpeditionPlacementDistancePercent)] = "map_expedition_maximum_placement_distance_+%",
             [nameof(RitualRiteAdditionalMaps)] = "map_ritual_rite_additional_maps",
             [nameof(RitualRiteSecondModChancePercent)] = "map_ritual_rite_additional_modifier_chance_%",
+            [nameof(MapNoEssences)] = "map_no_essences",
+            [nameof(MapNoSpirits)] = "map_disable_torment_spirits",
+            [nameof(MapExtraSpirits)] = "map_spawn_extra_torment_spirits",
+            [nameof(MapHiddenExtraSpirits)] = "map_hidden_spawn_extra_torment_spirits",
+            [nameof(MapExtraEssences)] = "map_extra_monoliths",
+            [nameof(MapAdditionalBreaches)] = "map_contains_additional_breaches",
+            [nameof(MapSpawnAbysses)] = "map_spawn_abysses",
+            [nameof(MapExtraAbysses)] = "map_num_extra_abysses",
+            [nameof(MapContainsRituals)] = "map_area_contains_rituals",
+            [nameof(MapContainsBreach)] = "map_contains_breach",
+            [nameof(MapBreachStronghold)] = "map_brequel_force_established_encounter",
+            [nameof(MapSpawnRunestones)] = "map_spawn_expedition2_encounter",
+            [nameof(MapNodeHasAbyss)] = "map_atlas_node_has_abyss",
+            [nameof(MapNodeHasRitual)] = "map_atlas_node_has_ritual",
+            [nameof(MapNodeHasBreach)] = "map_atlas_node_has_breach",
         };
     }
 }

@@ -61,26 +61,24 @@ public sealed partial class Poe2Live
 
     public ExpeditionMapModifiersRead ReadExpeditionMapModifiers(nint areaInstance)
     {
-        if (areaInstance == 0 ||
-            !_reader.TryReadStruct<StdVector>(areaInstance + Poe2.AreaInstance.MapStats, out var vec))
-            return default;
-
-        var span = (long)vec.Last - (long)vec.First;
-        var count = span / 8;
-        if (vec.First == 0 || span < 0 || span % 8 != 0 || count is < 0 or > 1024)
-            return default;
-
+        if (areaInstance == 0 || ReadStats(areaInstance + Poe2.AreaInstance.MapStats) is not { } stats) return default;
         int placement = 0, radius = 0;
-        try
+        foreach (var stat in stats)
         {
-            foreach (var stat in _reader.ReadArray<StatArrayStruct>(vec.First, (int)count))
-            {
-                if (stat.Key == Poe2.GameStatIds.ExpeditionPlacementDistancePercent) placement += stat.Value;
-                else if (stat.Key == Poe2.GameStatIds.ExpeditionExplosionRadiusPercent) radius += stat.Value;
-            }
+            if (stat.Key == Poe2.GameStatIds.ExpeditionPlacementDistancePercent) placement += stat.Value;
+            else if (stat.Key == Poe2.GameStatIds.ExpeditionExplosionRadiusPercent) radius += stat.Value;
         }
-        catch { return default; }
         return new ExpeditionMapModifiersRead(true, placement, radius);
+    }
+
+    /// <summary>A list of stat ids and values. Null when there is no readable list.</summary>
+    private StatArrayStruct[]? ReadStats(nint vector)
+    {
+        if (!_reader.TryReadStruct<StdVector>(vector, out var vec)) return null;
+        var span = (long)vec.Last - (long)vec.First;
+        if (vec.First == 0 || span < 0 || span % 8 != 0 || span / 8 > 4096) return null;
+        try { return _reader.ReadArray<StatArrayStruct>(vec.First, (int)(span / 8)); }
+        catch { return null; }
     }
 
     public ExpeditionEntityInfo ReadExpeditionEntityInfo(nint entity)

@@ -440,6 +440,8 @@ internal sealed class SettingsForm : Form
                     ("STOP Crafting", "Immediately stop the crafting assistant.", _actions.StopWaystoneCrafting)));
         AddPage(plugins, "Amanamu Alert", _settings.Amanamu,
             "Amanamu proximity and cloud-state warnings.");
+        AddPage(plugins, "Map Content", _settings.MapContent,
+            "What the current map holds, and early Breach and Abyss locations.");
         AddPage(plugins, "Ritual", _settings.Ritual,
             "Ritual reward pricing, alerts, and overlay layout.");
         var runecraft = AddPage(plugins, "Runecraft", _settings.Runecraft,
@@ -625,6 +627,7 @@ internal sealed class SettingsForm : Form
 
         return name is not nameof(RadarSettings.Ritual)
             and not nameof(RadarSettings.Amanamu)
+            and not nameof(RadarSettings.MapContent)
             and not nameof(RadarSettings.Runecraft)
             and not nameof(RadarSettings.Sekhema)
             and not nameof(RadarSettings.StashValue)

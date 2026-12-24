@@ -116,6 +116,11 @@ is rescaled by liveZoom/calibZoom each frame. See `resources/atlas-research-note
 - Map icons: `Overlay/icons.png` is the game's own sheet (`art/2dart/minimap/player.dds`), and `Overlay/icon-names.txt` is the
   `minimapicons` table in the same order (line number = cell). `EntityDot.GameIcon` is the id the game uses. Update both together.
 - Conquerors supplies: `Game/SuppliesFinder.cs` finds them from the room's decorations in the sleeping entities (`Animated +0x440`).
+- Map content: `Game/MapContentFinder.cs` tells what a map holds from the area's stats (`AreaInstance.AreaStats +0x148`) and estimates the Breach
+  (3x3 block of `BreachTiles.txt` tiles) and Abyss pits (rings of rubble) before the game sends them. Ported from GameHelper's Radar (GPL-3.0).
+- Decorations the game has not drawn yet have a Render position of 0,0; `Positioned.GridPosition +0x44C` is always right.
+- Life, mana and shield blocks are recognized by their pointer back to the Life component (`Vital.LifePtr`), never by their numbers: life can
+  overflow its maximum (4025 of 2707) and maximum mana can be 0. The loot picker and auto-flask depend on it.
 - Radar paths: `Pathfinding/RouteField.cs` stores the cost to a target for every walkable cell once; a new line from any position is then a
   walk downhill (<1 ms). `PathPlanner` keeps up to 12 targets per area; cells near walls cost more. `AStar` is only used by Sekhema.
 - Path colors and the path on/off list go by content, not by rule: `Config/PathContent.cs` (colors the user picked: `RadarSettings.PathColors`).

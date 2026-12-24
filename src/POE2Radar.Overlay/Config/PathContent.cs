@@ -50,7 +50,8 @@ public static partial class PathContent
     {
         var parts = label.Split(" · ", StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         var name = parts.Length == 0 ? "" : parts.Length > 1 && parts[0] == "ServerIcon" ? parts[1] : parts[0];
-        return name.Equals("Quest marker", StringComparison.OrdinalIgnoreCase) ? "Quest" : name;
+        return name.Equals("Quest marker", StringComparison.OrdinalIgnoreCase) ? "Quest"
+            : name.StartsWith("Brequel", StringComparison.OrdinalIgnoreCase) ? "Breach" : name; // Brequel: the game's word for it
     }
 
     public static string Color(IReadOnlyDictionary<string, string> chosen, string content)

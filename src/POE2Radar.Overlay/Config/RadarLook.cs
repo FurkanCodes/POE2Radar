@@ -10,7 +10,7 @@ namespace POE2Radar.Overlay.Config;
 internal static class RadarLook
 {
     /// <summary>Raise this when a default icon or color changes, so existing configs follow.</summary>
-    public const int Version = 3;
+    public const int Version = 5;
 
     /// <summary>Icons were too small to recognize up to version 2; larger sizes picked by the user stay.</summary>
     public const float IconScale = 1.5f;

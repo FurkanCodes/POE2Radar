@@ -580,8 +580,8 @@ public sealed partial class RadarApp : IDisposable
         if (_settings.RadarLookVersion < RadarLook.Version)
         {
             var rules = _displayRules.All.ToList();
-            var added = EndgameMechanicCatalog.AddSuppliesRule(rules);
-            if (RadarLook.Apply(rules) || added) _displayRules.Replace(rules);
+            var added = EndgameMechanicCatalog.AddSuppliesRule(rules) | EndgameMechanicCatalog.AddBreachObjects(rules);
+            if (RadarLook.Apply(rules) | EndgameMechanicCatalog.AddAbyssPits(rules) | added) _displayRules.Replace(rules);
             RadarLook.Apply(_settings);
             _settings.RadarLookVersion = RadarLook.Version;
             _settings.Save();
@@ -1213,7 +1213,11 @@ public sealed partial class RadarApp : IDisposable
             CursorInspectMeta: _cursorInspectMeta,
             MapDiag: _mapDiag,
             PathDiagNote: pathDiag,
-            Amanamu: BuildAmanamuView());
+            Amanamu: BuildAmanamuView(),
+            MapContent: snap.MapContent,
+            MapContentStyle: _settings.MapContent,
+            RitualWisps: snap.RitualWisps,
+            RitualStyle: _settings.Ritual);
         // Manual content hiding keeps the compact taskbar available. Clicking our own menu can
         // briefly move foreground focus from PoE2 to the overlay; only a genuinely external
         // Alt-Tab should suppress the whole overlay window.
@@ -1313,6 +1317,7 @@ public sealed partial class RadarApp : IDisposable
             _settings.HpBarNormal || _settings.HpBarMagic || _settings.HpBarRare || _settings.HpBarUnique ||
             (_settings.PickupHelper.Enabled && _settings.PickupHelper.Mode != 1) ||
             (_settings.Amanamu.Enabled && _settings.Amanamu.ShowWorldOverlay && _amanamuAlerts.Length > 0) ||
+            _snapshot.RitualWisps.Length > 0 ||
             _settings.TrackEntityHotkey > 0 || _settings.HideEntityHotkey > 0;
         _cameraMatrix = needsCamera ? CopyCameraMatrix(_live.CameraMatrix(inGameState)) : null;
 
@@ -1396,7 +1401,8 @@ public sealed partial class RadarApp : IDisposable
                 continue;
             var esFrac = esMax > 0 && esCur > 0 ? Math.Clamp((float)esCur / esMax, 0f, 1f) : 0f;
             hpFrame.Add(new HpBarTarget(w, Math.Clamp((float)cur / max, 0f, 1f), esFrac, spec.Width, spec.Fill, spec.BorderWidth, spec.Border,
-                spec.Entity, _live.RenderOf(spec.Entity)));
+                spec.Entity, _live.RenderOf(spec.Entity),
+                _settings.HpBars.CanCull(spec.Rarity, cur + Math.Max(0, esCur), max + Math.Max(0, esMax))));
         }
         _hpFrame = hpFrame.Count > 0 ? hpFrame.ToArray() : Array.Empty<HpBarTarget>();
     }

@@ -105,8 +105,21 @@ internal static class SettingHints
         public const string NavMenuCorner = "Where the in-game nav dropdown is pinned.";
     }
 
+    internal static class MapContent
+    {
+        public const string ShowBar = "Icons for what this map holds, as soon as you enter: Breach, Abyss, Ritual, Runestones, Essences, Azmeri spirits and supplies.";
+        public const string IconSize = "Size of the icons in pixels.";
+        public const string PositionX = "Where the middle of the bar is, from the left edge (0) to the right edge (1).";
+        public const string PositionY = "Where the top of the bar is, from the top edge (0) to the bottom edge (1).";
+        public const string ShowEarlyLocations = "Work out where the Breach and the Abyss pits are from the terrain, so they get an icon and a path before you are near. Abyss pits are estimates until you get close.";
+        public const string WispRange = "Circle on the ground around each ritual wisp. The color changes when you are inside.";
+        public const string WispRangeMeters = "Radius of the circle in metres.";
+    }
+
     internal static class HpBars
     {
+        public const string ShowCull = "Change the bar color once a Culling Strike would kill the monster. Only useful if your build has Culling Strike.";
+        public const string CullPercent = "Life and energy shield left, in percent, at which this rarity can be culled.";
         public const string Normal = "Show HP bars on normal (white name) monsters.";
         public const string Magic = "Show HP bars on magic (blue name) monsters.";
         public const string Rare = "Show HP bars on rare (yellow name) monsters.";

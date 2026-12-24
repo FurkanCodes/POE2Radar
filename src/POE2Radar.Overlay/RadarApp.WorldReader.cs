@@ -79,11 +79,19 @@ public sealed partial class RadarApp
         IReadOnlyList<Poe2Live.Landmark> landmarks = Array.Empty<Poe2Live.Landmark>();
         var hpSpecs = new List<HpBarSpec>();
         var rememberedMonsters = new List<Poe2Live.EntityDot>();
+        var mapContent = default(MapContentSummary);
+        WispTarget[] wisps = [];
 
         if (!_atlasOpen)
         {
             _worldTerrain ??= _worldLive.Terrain(areaInstance);
             var (entityDots, awakeCount, sleepingCount) = _worldLive.Entities(areaInstance, _worldTerrain);
+            mapContent = _worldLive.MapContent;
+            if (!_settings.MapContent.ShowEarlyLocations)
+                entityDots.RemoveAll(e => e.Address == 0 && MapContentFinder.KindOf(e.Metadata) is not null);
+            if (_settings.Ritual.ShowWispRange)
+                wisps = entityDots.Where(IsRitualWisp).Select(e => new WispTarget(e.Address, _worldLive.RenderOf(e.Address),
+                    new(e.World.X, e.World.Y, e.World.Z), e.TerrainHeight)).ToArray();
             rawEntities = localPlayer == 0
                 ? entityDots.ToArray()
                 : entityDots.Where(e => e.Address != localPlayer).ToArray();
@@ -197,7 +205,11 @@ public sealed partial class RadarApp
         _snapshot = new WorldSnapshot(
             true, areaHash, areaLevel, _areaCode, charLevel,
             entityArray, rawEntities, sekhemaEntities, _worldDoorOverrides, landmarkArray, _worldTerrain, navTargetArray, hpSpecArray, legendArray,
-            selectedIds, _renderPathSnapshot, mapEntities, mapLandmarks, serverIconArray, mapServerIcons);
+            selectedIds, _renderPathSnapshot, mapEntities, mapLandmarks, serverIconArray, mapServerIcons)
+        {
+            MapContent = mapContent,
+            RitualWisps = wisps,
+        };
 
         _state = new RadarState(inGame, areaHash, areaLevel, false, 0, player, entityArray, landmarkArray,
             _hpPct, _manaPct, _esPct, _autoFlask, _flaskNote, _areaCode, charLevel, _perfSnapshot,
@@ -205,6 +217,9 @@ public sealed partial class RadarApp
 
         _worldTickMs = (float)System.Diagnostics.Stopwatch.GetElapsedTime(worldStart).TotalMilliseconds;
     }
+
+    internal static bool IsRitualWisp(Poe2Live.EntityDot e)
+        => !e.IsSleeping && e.Metadata.Contains("LeagueRitual/RitualWispDaemon", StringComparison.OrdinalIgnoreCase);
 
     private void WorldMaintainRoutes(
         NumVec2 player,

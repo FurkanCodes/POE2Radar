@@ -68,6 +68,36 @@ public sealed class GameIconsTests
         finally { Directory.Delete(folder, recursive: true); }
     }
 
+    [Fact]
+    public void EarlyBreachAndPits_GetAnIconAndAPath_WithTheShippedRules()
+    {
+        var folder = Directory.CreateTempSubdirectory("early-content").FullName;
+        try
+        {
+            var file = Path.Combine(folder, "display_rules.json");
+            File.Copy(Path.Combine(RepoRoot(), "src", "POE2Radar.Overlay", "Config", "Defaults", "display_rules.json"), file);
+            var store = new DisplayRules(file);
+            var rules = store.All.ToList();
+            EndgameMechanicCatalog.AddBreachObjects(rules);
+            Assert.True(EndgameMechanicCatalog.AddAbyssPits(rules));
+            Assert.False(EndgameMechanicCatalog.AddAbyssPits(rules));
+            store.Replace(rules);
+            var engine = new DisplayRuleEngine(store, new ZoneEntityOverrides(Path.Combine(folder, "zones.json")), () => new RadarStyles());
+            foreach (var (path, content) in new[] { (MapContentFinder.BreachPath, "Breach"), (MapContentFinder.StrongholdPath, "Breach"), (MapContentFinder.PitPath, "Abyss") })
+            {
+                var dot = new Poe2Live.EntityDot(1, 0, new(5, 5), new GameVector3(), 0, Poe2Live.EntityCategory.Other, path, 0, 0, true, 0,
+                    Poe2Live.Rarity.NonMonster, false, IsSleeping: true);
+                var rule = engine.Resolve(dot, "MapSunTemple", importantOnly: true);
+                Assert.NotNull(rule);
+                Assert.Equal((content, false, true), (PathContent.Of(rule), rule.Hide, rule.Navigable));
+            }
+            var other = new Poe2Live.EntityDot(1, 0, new(5, 5), new GameVector3(), 0, Poe2Live.EntityCategory.Other,
+                "Metadata/MiscellaneousObjects/Abyss/AbyssStartNode", 0, 0, true, 0, Poe2Live.Rarity.NonMonster, false);
+            Assert.False(engine.Resolve(other, "MapSunTemple", importantOnly: true)!.Navigable);
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+    }
+
     private static string RepoRoot()
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);

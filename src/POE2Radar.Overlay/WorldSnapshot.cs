@@ -49,6 +49,9 @@ public sealed record WorldSnapshot(
     Poe2Live.ServerMinimapIcon[] ServerIcons,
     MapEntityRenderItem[] MapServerIcons)
 {
+    public MapContentSummary MapContent { get; init; }
+    public WispTarget[] RitualWisps { get; init; } = [];
+
     public static readonly WorldSnapshot Empty = new(
         false, 0, 0, "", 0,
         Array.Empty<Poe2Live.EntityDot>(),

@@ -50,6 +50,10 @@ quality-of-life feature.
 - **Amanamu Void Alert** — detects rare/unique Lightless Well monsters in Abyss content, marks
   inside-cloud immunity in purple and outside-cloud vulnerability in green, and draws optional map
   markers, world labels, circles, and off-screen arrows. Discovery reads are Abyss-gated and bounded.
+- **Map content** — icons for what a map holds as soon as you enter it (Breach, Abyss, Ritual, Runestones,
+  Essences, Azmeri spirits, supplies), and the Breach and Abyss pits on the map with paths before you are near.
+- **Ritual wisp range and culling** — a circle on the ground around each ritual wisp, and marked health bars on
+  monsters that a Culling Strike would kill.
 - **Web dashboard** (`http://localhost:7777`, or **F12** in-game) — a local control panel: a
   searchable list of every entity/landmark you can click to navigate to, plus a settings tab
   (radar display toggles, monster HP-bar visibility, map calibration, auto-flask tuning). Served
@@ -196,6 +200,9 @@ The map projection and viewport behavior is ported from
 under GPL-3.0, pinned to commit `554e8123d4997c4a5acbc8a4b19e1b585fe8b2d0`. Its license notice is bundled
 with the overlay output under `Radar/`.
 
+The map content bar, the early Breach and Abyss locations and the ritual wisp range are ported from the Radar
+and RitualWispAlert plugins of the same project under GPL-3.0, commit `45aa181`. The notice under `Radar/` covers them.
+
 The Amanamu identifiers and user-facing behavior are informed by
 [MordWraith/AmanamuVoidAlert](https://github.com/MordWraith/AmanamuVoidAlert), originally by
 [1k4ru5g3](https://github.com/1k4ru5g3/AmanamuVoidAlertPlugin). POE2Radar uses an independent,
@@ -214,7 +221,7 @@ Helper behavior is derived from GPL-3.0 source; distributions containing it must
 GPL-3.0. Pinned source notices and license information are included under `SekhemaHelper/` and
 `Runecraft/` in the overlay output.
 
-The Radar map-projection port is likewise GPL-3.0-derived; its pinned source notice is included under
+The Radar map-projection and map-content ports are likewise GPL-3.0-derived; its pinned source notice is included under
 `Radar/` in the overlay output.
 
 The campaign guide content is MIT-licensed by domistae; its pinned notice is included under

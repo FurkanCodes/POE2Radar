@@ -92,7 +92,8 @@ internal sealed partial class OffsetFinderEngine
         if (own.TryGetValue("Life", out var life))
         {
             var (max, current) = (Int(life + Poe2.Life.Health + Poe2.Vital.Max), Int(life + Poe2.Life.Health + Poe2.Vital.Current));
-            Check(max is > 0 and < 1000000 && current > 0 && current <= max, $"life {current} of {max}", "Vital.Max", "Vital.Current");
+            Check(max is > 0 and < 1000000 && current > 0 && current <= max * 3L, $"life {current} of {max}", "Vital.Max", "Vital.Current");
+            Check(Ptr(life + Poe2.Life.Health + Poe2.Vital.LifePtr) == life, "points back to its component", "Vital.LifePtr");
             Check(Ptr(life + Poe2.Life.Owner) == _player, "points back to your character", "Life.Owner");
         }
         if (own.TryGetValue("Render", out var render)) Check(Ptr(render + Poe2.Render.Owner) == _player, "points back to your character", "Render.Owner");
@@ -353,6 +354,14 @@ internal sealed partial class OffsetFinderEngine
         var self = Components(_player).GetValueOrDefault("Positioned");
         Unsure("Positioned.Reaction", self == 0 || enemies.Count < 3 ? [] : Each(enemies, 0x100, 0x400, 1, 0.7, (b, o) => b[o] != 0 && (b[o] & 0x7F) != 1)
             .Where(o => (Byte(self + o) & 0x7F) == 1), "friend or enemy of nearby monsters", "stand near a few monsters");
+
+        // The same place as Render, but as whole grid cells. Moving things differ for a moment, so not all have to agree.
+        var placed = _entities.Select(Components).Where(c => c.ContainsKey("Positioned") && c.ContainsKey("Render")).Take(200)
+            .Select(c => (At: c["Positioned"], X: Float(c["Render"] + Poe2.Render.CurrentWorldPosition) / Poe2.WorldToGridRatio, Y: Float(c["Render"] + Poe2.Render.CurrentWorldPosition + 4) / Poe2.WorldToGridRatio))
+            .Where(p => p.X > 1f && p.Y > 1f).ToList();
+        SetOrNeed("Positioned.GridPosition", placed.Count < 5 || !IsUsable("Render.CurrentWorldPosition") ? [] : Scan(0x100, 0x800, 4, o =>
+            placed.Count(p => Math.Abs(Int(p.At + o) - p.X) <= 1.5f && Math.Abs(Int(p.At + o + 4) - p.Y) <= 1.5f) >= placed.Count * 0.7),
+            "same place as the drawn position", "stand near some objects");
 
         var chests = Of("Chest");
         Unsure("ChestComponent.OpenState", Each(chests, 0x20, 0x300, 1, 1, (b, o) => b[o] <= 1).Where(o => chests.Any(c => Byte(c + o) == 1) && chests.Any(c => Byte(c + o) == 0)),
