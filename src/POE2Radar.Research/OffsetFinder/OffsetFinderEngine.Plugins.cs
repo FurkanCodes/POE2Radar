@@ -27,7 +27,7 @@ internal sealed partial class OffsetFinderEngine
             or "Animated.ModelFile" or "Animated.FileName" or "BaseComponent.RowDisplayName" or "BaseItemRow.Metadata" or "BaseItemRow.ArtPath"
             or "StateMachine.StatesTable" or "StateMachine.StateStructSize" or "StateMachine.ListenerVec" or "StateMachine.Used"
             or "RuneStation.Owner" or "RuneStation.AnchorTable" or "RuneStation.RuneStride"
-            or "AtlasNode.DataStorage" or "AtlasNode.DataModel" or "AtlasRow.HeadlineName" or "AtlasRow.MapCategory"
+            or "AtlasNode.DataStorage" or "AtlasNode.DataModel" or "AtlasRow.HeadlineName" or "AtlasRow.MapCategory" or "AtlasRow.ContentId" or "AtlasRow.AreaName"
             or "AtlasGraph.EdgeStride" or "AtlasGraph.EdgeSourceOff" or "AtlasGraph.EdgeTargetOff" or "AtlasGraph.RitualCandEntryStride"
             or "AtlasGraph.RitualStatsEntryStride" or "AtlasGraph.RitualStatsId" or "AtlasGraph.RitualStatsValue"
             or "AtlasGraph.RitualStatsRootNext" or "AtlasGraph.RitualStatsVec"
@@ -584,6 +584,53 @@ internal sealed partial class OffsetFinderEngine
         }
     }
 
+    /// <summary>The world map window by the page in it that is shown and has hundreds of map nodes.</summary>
+    private void FindAtlasPage(nint root)
+    {
+        if (root == 0) return;
+        foreach (var o in Scan(0x300, 0x1000, 8, o => IsElement(Ptr(root + o)) && IsShown(Ptr(root + o))))
+        {
+            var groups = Children(Ptr(root + o), 4).ToList();
+            for (var g = 0; g < groups.Count; g++)
+            {
+                if (!IsElement(groups[g]) || !IsShown(groups[g])) continue;
+                var pages = Children(groups[g], 20).ToList();
+                var atlas = pages.FindIndex(p => IsElement(p) && IsShown(p) && ChildCount(p) > 300);
+                if (atlas < 0) continue;
+                Set("UiRootStruct.WorldMapPanelPtr", [o], "window with the Atlas nodes");
+                Set("UiRootStruct.WorldMapPagesChild", [g], "pages of that window");
+                Set("UiRootStruct.WorldMapAtlasPage", [atlas], "page with the Atlas nodes");
+                return;
+            }
+        }
+    }
+
+    private void FindAtlasContent(List<nint> nodes)
+    {
+        byte[] Vector(byte[] b, int o)
+        {
+            var (first, length) = ((nint)At<long>(b, o), At<long>(b, o + 8) - At<long>(b, o));
+            return IsHeap(first) && length is > 0 and <= 1024 ? Block(first, (int)length) : [];
+        }
+        var sample = nodes.Select(n => Block(n, 0x480)).Where(b => b.Length > 0).ToList();
+        int[] stats = [Poe2.GameStatIds.MapHasPowerfulBoss, Poe2.GameStatIds.MapGivesAtlasPoint, Poe2.GameStatIds.MapNodeHasAbyss, Poe2.GameStatIds.MapNodeHasIncursion];
+        SetOrNeed("AtlasNode.StatVec", Scan(0x280, 0x470, 8, o => sample.Count(b => Vector(b, o) is { Length: >= 8 } v && v.Length % 8 == 0
+            && Enumerable.Range(0, v.Length / 8).Any(i => stats.Contains(At<int>(v, i * 8)))) >= 10).Take(1), "stats of the maps", "open the Atlas map and carry a magic or rare item");
+        // The rows of the content table that each map has; a second list with the same rows follows it.
+        if (IsUsable("AtlasNode.StatVec"))
+            Set("AtlasNode.ContentVec", Scan(Poe2.AtlasNode.StatVec + 0x18, Poe2.AtlasNode.StatVec + 0x80, 8, o =>
+                sample.Select(b => Vector(b, o)).Where(v => v.Length > 0).ToList() is { Count: >= 10 } lists
+                && lists.All(v => v.Length < 32) && lists.Count(v => v.Contains((byte)0)) > lists.Count / 3).Take(1), "content of the maps");
+        Set("AtlasNode.WorldArea", Scan(0x280, 0x470, 8, o => nodes.Take(200).All(n => MapCode(Ptr(n + Poe2.AtlasNode.MapNodeId)) is { Length: > 0 } code
+            && Text(Ptr(Ptr(n + o))) == code && IsLabel(Text(Ptr(Ptr(n + o) + Poe2.AtlasRow.AreaName))))).Take(1), "map code and map name");
+        Check(IsUsable("AtlasNode.WorldArea"), "map name", "AtlasRow.AreaName");
+
+        var row = nodes.Select(n => Ptr(Ptr(n + Poe2.AtlasNode.Content) + Poe2.AtlasRow.Headline)).FirstOrDefault(r => r != 0);
+        bool IsContent(nint r) => Text(Ptr(r)) is { Length: >= 3 } id && id.All(char.IsAsciiLetterOrDigit) && Text(Ptr(r + Poe2.AtlasRow.HeadlineName)).Length > 2;
+        Set("AtlasRow.ContentStride", row == 0 ? [] : Scan(0x38, 0x100, 1, s => Enumerable.Range(1, 6).All(i => IsContent(row + i * s))).Take(1), "rows of the content table");
+        Check(IsUsable("AtlasRow.ContentStride"), "rows of the content table", "AtlasRow.ContentId");
+    }
+
     private void FindAtlasDetails(nint root, nint canvas, List<nint> nodes)
     {
         Check(IsUsable("AtlasGraph.ConnectionsVec"), "links between nodes", "AtlasGraph.EdgeStride", "AtlasGraph.EdgeSourceOff", "AtlasGraph.EdgeTargetOff");
@@ -594,7 +641,7 @@ internal sealed partial class OffsetFinderEngine
         var headline = Each(content, 0, 0x100, 1, 0.2, (b, o) => IsLabel(Text(Ptr((nint)At<long>(b, o) + Poe2.AtlasRow.HeadlineName))));
         Set("AtlasRow.Headline", headline, "name of the node's content");
         Check(headline.Count > 0, "name of the node's content", "AtlasRow.HeadlineName");
-        Set("AtlasRow.Stats", Each(content, 0, 0x100, 1, 0.05, (b, o) => HasNodeStat((nint)At<long>(b, o))), "league mechanics of the node");
+        FindAtlasContent(nodes);
         var categories = nodes.Select(n => Int(Ptr(n + Poe2.AtlasNode.MapNodeId) + Poe2.AtlasRow.MapCategory)).ToList();
         Check(categories.All(c => c is >= 0 and < 100) && categories.Any(c => c != 0) && categories.Count(c => c == 0) > nodes.Count / 2, "0 on ordinary maps", "AtlasRow.MapCategory");
 
@@ -609,22 +656,10 @@ internal sealed partial class OffsetFinderEngine
         }
         Needs("open an Atlas with towers still to reveal", "AtlasGraph.RegionButtonGrid", "AtlasGraph.RegionButtonRowIndex");
 
-        if (AtlasPanelResolver.TryResolvePanel(reader, root, out var panel, out var index))
-        {
-            Set("AtlasPanel.UiRootChildIndex", [index], "window holding the nodes");
-            Set("AtlasPanel.ExpectedChildCount", [ChildCount(panel)], "parts of that window");
-        }
+        Needs("not used by the overlay any more", "AtlasPanel.UiRootChildIndex", "AtlasPanel.ExpectedChildCount");
         Check(VectorCount(canvas + Poe2.AtlasGraph.RitualCandTableBegin, Poe2.AtlasGraph.RitualCandEntryStride) > 100, "one entry per node", "AtlasGraph.RitualCandEntryStride");
     }
 
-    private bool HasNodeStat(nint stats)
-    {
-        if (!IsHeap(stats)) return false;
-        foreach (var (_, p) in Pointers(stats, 0, 0x100))
-            if (reader.ReadStringUtf8(p, 40).StartsWith("map_atlas_node_has_", StringComparison.Ordinal)
-                || reader.ReadStringUtf8(Ptr(p), 40).StartsWith("map_atlas_node_has_", StringComparison.Ordinal)) return true;
-        return false;
-    }
 
     // ── recording ───────────────────────────────────────────────────────────
 

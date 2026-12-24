@@ -258,6 +258,17 @@ public readonly record struct StashValueLabel(
     string DebugText,
     bool HidePrice);
 
+/// <summary>A price that belongs to one of the game's labels on the ground.</summary>
+/// <param name="FirstLine">What the label said; the game reuses labels for other items.</param>
+/// <param name="Reveal">Name of an unidentified unique.</param>
+public readonly record struct LootValueLabel(nint Element, string FirstLine, string Price, string Reveal, bool Highlight);
+
+/// <param name="Covered">Open game windows; labels under them get no price.</param>
+public sealed record LootValueLabels(LootValueLabel[] Labels, Poe2Live.UiRect[] Covered)
+{
+    public static readonly LootValueLabels Empty = new([], []);
+}
+
 public readonly record struct StashUtilityHighlight(
     NumVec2 Pos,
     NumVec2 Size,
@@ -662,4 +673,5 @@ public sealed record RenderContext(
     MapContentSettings? MapContentStyle = null,
     WispTarget[]? RitualWisps = null,
     RitualSettings? RitualStyle = null,
-    bool RadarHidden = false);
+    bool RadarHidden = false,
+    LootValueLabels? LootValues = null);

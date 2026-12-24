@@ -18,6 +18,53 @@ public sealed class AtlasRouteCustomizationTests
     }
 
     [Fact]
+    public void EveryContentGetsASwitch_AndTheUsersChoicesStay()
+    {
+        var settings = new RadarSettings();
+        settings.Migrate();
+        var group = Assert.Single(settings.AtlasRouteGroups, g => g.BuiltInKey == RadarSettings.AtlasContentGroupKey);
+        Assert.Equal(POE2Radar.Core.Game.AtlasCatalog.Shared.MapContents.Count, group.Entries.Count);
+        Assert.All(group.Entries, e => Assert.False(e.DrawPath));
+        Assert.Contains(group.Entries, e => e.Match == "content:Corrupted Nexus");
+        Assert.Contains(group.Entries, e => e.Match == "content:Grand Mirror");
+
+        // An update that knows more content adds it without touching the rest.
+        group.Entries.First(e => e.Name == "Grand Mirror").DrawPath = true;
+        group.Entries.RemoveAll(e => e.Name == "Corrupted Nexus");
+        Assert.True(settings.Migrate());
+        Assert.True(group.Entries.First(e => e.Name == "Grand Mirror").DrawPath);
+        Assert.Contains(group.Entries, e => e.Match == "content:Corrupted Nexus");
+        Assert.False(settings.Migrate());
+    }
+
+    [Fact]
+    public void ContentGetsItsOwnColor_ButAPickedOneStays()
+    {
+        var settings = new RadarSettings();
+        settings.Migrate();
+        var entries = settings.AtlasRouteGroups.Single(g => g.BuiltInKey == RadarSettings.AtlasContentGroupKey).Entries;
+        string ColorOf(string name) => entries.Single(e => e.Name == name).Color;
+        var main = new[] { "Powerful Map Boss", "Breach", "Ritual", "Delirium", "Abyss", "Expedition", "Vaal Beacons", "Corrupted Nexus", "Grand Mirror" };
+        Assert.Equal(main.Length, main.Select(ColorOf).Distinct().Count());
+        Assert.All(POE2Radar.Core.Game.AtlasCatalog.Shared.MapContents, c =>
+        {
+            Assert.Matches("^#[0-9A-F]{6}$", c.Color);
+            Assert.NotEqual("Other", c.Section);
+            Assert.NotEqual("#FFD933", c.Color);
+        });
+
+        Assert.All(POE2Radar.Core.Game.AtlasCatalog.Shared.MapContents.GroupBy(c => c.Section), g => Assert.Single(g, c => c.IsSectionMain));
+
+        // A config from before the colors: all yellow, one picked by the user.
+        foreach (var e in entries) e.Color = "#ffd933";
+        entries.Single(e => e.Name == "Ritual").Color = "#123456";
+        Assert.True(settings.Migrate());
+        Assert.Equal("#123456", ColorOf("Ritual"));
+        Assert.Equal(POE2Radar.Core.Game.AtlasCatalog.Shared.MapContents.Single(c => c.Name == "Breach").Color, ColorOf("Breach"));
+        Assert.False(settings.Migrate());
+    }
+
+    [Fact]
     public void RouteGroupPatch_SanitizesColorsAndBounds()
     {
         using var document = JsonDocument.Parse(

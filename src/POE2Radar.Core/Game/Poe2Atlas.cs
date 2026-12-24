@@ -323,10 +323,7 @@ public sealed class Poe2Atlas
     private int _nodeRetry;      // throttle counter (legacy; detect runs every tick while uncached)
     /// <summary>Last DetectNodeClass failure reason (for overlay diagnostics).</summary>
     public string? LastDetectFailure { get; private set; }
-    // Per-element resolved content tags (display names). Content is read via the Content EndgameMapAtlas
-    // row (validated live 2026-06-07): the headline content @ row+0x38 → contentRow+0x30 name, plus the
-    // league mechanics from the stats list @ row+0x50 (stat ids "map_atlas_node_has_<mechanic>"). Cached
-    // (content is stable while the atlas is open) and resolved at a bounded rate to avoid a tick hitch.
+    // Map and content of each node (ResolveTags), read a bounded number per call; RefreshChangedTags keeps them current.
     private readonly Dictionary<nint, (string mapCode, string map, string[] content, string[] badges, int contentCount)> _tagCache = new();
     private readonly Dictionary<nint, int> _iconTypeCache = new();
     private List<AtlasNodeLive> _nodeSnapshot = new();
@@ -391,8 +388,12 @@ public sealed class Poe2Atlas
             {
                 _offsetsVersion = OffsetOverrides.Version;
                 Invalidate();
-                AtlasPanelResolver.Invalidate();
             }
+            // A rebuilt page has new nodes; what was found on the old one no longer counts.
+            if (_nodeCanvas != 0 && AtlasPanelLocator.TryGetAtlasPage(_reader, inGameState, out var page, out _, out var shown)
+                && shown && page != _nodeCanvas)
+                Invalidate();
+
             // Panel closed → drop snapshot immediately (don't hold stale nodes for hiddenTicks self-heal).
             if (!AtlasPanelOpen(inGameState))
             {
@@ -472,8 +473,9 @@ public sealed class Poe2Atlas
 
         var projectionElements = new Dictionary<nint, UiElementProjection.Element>(256);
         var projectionParents = new Dictionary<nint, UiElementProjection.Point>(64);
+        FindContentTable(first, count);
         var matched = 0;
-        var resolveBudget = 80;  // cap new content resolves per call → spread the first-read cost
+        var resolveBudget = 160;  // cap new content resolves per call → spread the first-read cost
         var allCached = true;    // false if any node was left unresolved this pass (budget spent)
         for (long i = 0; i < count; i++)
         {
@@ -516,15 +518,15 @@ public sealed class Poe2Atlas
             // Budget-limited per call so the first read doesn't hitch the tick; fills in over a few calls.
             if (!_tagCache.TryGetValue(el, out var resolved))
             {
-                if (resolveBudget > 0) { resolved = ResolveTags(el); _tagCache[el] = resolved; resolveBudget--; }
+                if (resolveBudget > 0) { resolved = ResolveAndRemember(el, gridX, gridY); resolveBudget--; }
                 else { resolved = ("", "", NoTags, NoTags, 0); allCached = false; } // budget spent — retried next call (not cached)
             }
             var mapCode = data.Resolved && !string.IsNullOrEmpty(data.MapCode) ? data.MapCode : resolved.mapCode;
-            var mapName = !string.IsNullOrEmpty(mapCode) ? AtlasCatalog.Shared.MapName(mapCode) : resolved.map;
+            var mapName = !string.IsNullOrEmpty(resolved.map) ? resolved.map : !string.IsNullOrEmpty(mapCode) ? AtlasCatalog.Shared.MapName(mapCode) : "";
             outNodes.Add(new AtlasNodeLive(el, id, content, state, biome, flags, compl, x, y, w, h, scale, visible, iconType,
                 sx, sy, sw, sh, gridX, gridY, mapName, resolved.content, mapCode, resolved.badges, resolved.contentCount));
         }
-        if (matched < 8) { Invalidate(); return false; }          // canvas no longer the node container
+        if (matched == 0) { Invalidate(); return false; }          // canvas no longer the node container
         AllTagsResolved = allCached;   // true once every node's tags are cached (seed defaults only then)
         RebuildElementIndex(outNodes);
         EnsureGraph();                 // (re)read the connection-edge vector once per canvas (cached)
@@ -574,7 +576,8 @@ public sealed class Poe2Atlas
             _nodeSnapshot[idx] = old with { X = x, Y = y, Scale = scale, Flags = directFlags, Visible = visible,
                 ScreenX = screen.Item1, ScreenY = screen.Item2, ScreenW = screen.Item3, ScreenH = screen.Item4 };
         }
-        if (matched < 8) { Invalidate(); return false; }
+        if (matched == 0) { Invalidate(); return false; }
+        RefreshChangedTags(40);
         if (NeedsFullNodeRefresh(_nodeSnapshot.Count, knownNodesSeen, sawUnknownValidNode))
             return false;
         return true;
@@ -610,6 +613,7 @@ public sealed class Poe2Atlas
         || code.StartsWith("Conquerors_", StringComparison.Ordinal)
         || code.StartsWith("ChayulaLeague_", StringComparison.Ordinal)
         || code is "G_Endgame_Town" or "RitualLeagueBoss" or "PlayerAtlasHideout"
+        || code.Length > 0 && AtlasCatalog.Shared.Map(code) is not null
         || code.StartsWith("ExpeditionLogBook_", StringComparison.Ordinal)
         || code.StartsWith("ExpeditionSubArea_", StringComparison.Ordinal);
 
@@ -642,7 +646,7 @@ public sealed class Poe2Atlas
         => x is > -512 and < 512 && y is > -512 and < 512;
 
     private static bool IsSaneAtlasNodeSize(float w, float h)
-        => float.IsFinite(w) && float.IsFinite(h) && w is >= 8f and <= 160f && h is >= 8f and <= 160f;
+        => float.IsFinite(w) && float.IsFinite(h) && w is >= 8f and <= 600f && h is >= 8f and <= 600f; // towers are up to 370 high
 
     private bool TryScreenRect(
         nint el,
@@ -663,6 +667,20 @@ public sealed class Poe2Atlas
             return UiElementProjection.TryRead(_reader, addr, out element);
         }
     }
+
+    /// <summary>Where a node is on screen right now; null when it is gone.</summary>
+    public (float X, float Y, float W, float H)? ReadRect(nint element, float winW, float winH)
+    {
+        lock (_nodeLock)
+        {
+            if (_nodeVtable == 0 || Ptr(element) != _nodeVtable) return null;
+            return TryScreenRect(element, winW, winH, new Dictionary<nint, UiElementProjection.Element>(),
+                new Dictionary<nint, UiElementProjection.Point>(), out var r) ? r : null;
+        }
+    }
+
+    public Vector2? ReadCenter(nint element, float winW, float winH)
+        => ReadRect(element, winW, winH) is { } r ? new Vector2 { X = r.X + r.W * 0.5f, Y = r.Y + r.H * 0.5f } : null;
 
     private void RebuildElementIndex(List<AtlasNodeLive> nodes)
     {
@@ -691,11 +709,62 @@ public sealed class Poe2Atlas
     {
         _nodeCanvas = 0; _nodeVtable = 0;
         _cachedUiManager = 0;
-        _tagCache.Clear(); _iconTypeCache.Clear(); _nodeSnapshot.Clear();
+        _tagCache.Clear(); _tagSignature.Clear(); _tagRefreshAt = 0; _contentRows.Clear(); _contentTable = 0; _iconTypeCache.Clear(); _nodeSnapshot.Clear();
         _elementIndex.Clear();
         _graph.Clear(); _graphCanvas = 0; _currentMarker = 0; _currentMarkerCandidates.Clear();
         _ritualCandidateBegin = 0; _ritualCandidateEnd = 0; _ritualCandidateCache.Clear();
         AllTagsResolved = false;
+    }
+
+    /// <summary>Goes up whenever content of an already listed node changed, so callers rebuild what they derived from it.</summary>
+    public int TagsVersion { get; private set; }
+
+    // The game only makes the content icons of nodes on screen, and corruption shows nowhere else. So the first look at a
+    // node may miss content; what was seen once is kept until the map is run, also over closing the Atlas.
+    private readonly Dictionary<nint, long> _tagSignature = new();
+    private readonly Dictionary<(int X, int Y, string Code), HashSet<string>> _seenIcons = new();
+    private int _tagRefreshAt;
+
+    private (string mapCode, string map, string[] content, string[] badges, int contentCount) ResolveAndRemember(nint el, int gridX, int gridY)
+    {
+        _tagSignature[el] = TagSignature(el);
+        return _tagCache[el] = ResolveTags(el, gridX, gridY);
+    }
+
+    /// <summary>Changes when the node gets other content: its map, lists, content row or number of icons.</summary>
+    private long TagSignature(nint el)
+    {
+        var hash = new HashCode();
+        foreach (var offset in (ReadOnlySpan<int>)[Poe2.AtlasNode.MapNodeId, Poe2.AtlasNode.Content, Poe2.AtlasNode.StatVec, Poe2.AtlasNode.StatVec + 8,
+                     Poe2.AtlasNode.ContentVec, Poe2.AtlasNode.ContentVec + 8])
+            hash.Add(Ptr(el + offset));
+        var icons = ChildAt(ChildAt(el, 0), 0);
+        if (icons != 0)
+        {
+            var first = Ptr(icons + Poe2.UiElement.Children);
+            var last = Ptr(icons + Poe2.UiElement.ChildrenEnd);
+            hash.Add(last - first);
+            if (first != 0 && last - first is > 0 and <= 128)
+                for (var at = first; at < last; at += 8)
+                    hash.Add(_reader.TryReadStruct<uint>(Ptr(at) + Poe2.AtlasNode.BadgeId, out var id) ? id : 0);
+        }
+        return hash.ToHashCode();
+    }
+
+    /// <summary>Looks at some nodes per call, one after the other, and reads the content of those that changed again.</summary>
+    private void RefreshChangedTags(int nodes)
+    {
+        for (var i = 0; i < Math.Min(nodes, _nodeSnapshot.Count); i++)
+        {
+            if (_tagRefreshAt >= _nodeSnapshot.Count) _tagRefreshAt = 0;
+            var at = _tagRefreshAt++;
+            var node = _nodeSnapshot[at];
+            if (_tagSignature.TryGetValue(node.Element, out var known) && known == TagSignature(node.Element)) continue;
+            var tags = ResolveAndRemember(node.Element, node.GridX, node.GridY);
+            if (node.MapCode == tags.mapCode && node.Tags.SequenceEqual(tags.content)) continue;
+            _nodeSnapshot[at] = node with { MapCode = tags.mapCode, MapName = tags.map, Tags = tags.content, Badges = tags.badges, ContentCount = tags.contentCount };
+            TagsVersion++;
+        }
     }
 
     /// <summary>Drop the cached atlas node snapshot and tag/graph caches when the Atlas UI closes.</summary>
@@ -1199,99 +1268,142 @@ public sealed class Poe2Atlas
         return result;
     }
 
-    /// <summary>Resolve a node's content TAGS (display names) via its EndgameMapAtlas row (AtlasNode.Content):
-    /// the headline content (row+0x38 → content row +0x30 name, e.g. "Powerful Map Boss") plus the league
-    /// mechanics harvested from the stats sub-struct (row+0x50): stat ids "map_atlas_node_has_&lt;x&gt;"
-    /// → "X" (Breach, Delirium, …). Validated live 2026-06-07; re-confirm offsets via Research --atlas-resolve.</summary>
-    private (string mapCode, string map, string[] content, string[] badges, int contentCount) ResolveTags(nint el)
+    /// <summary>
+    /// Everything a node holds, by the names players see: its list of content rows, its stats, the icons on it, and its
+    /// headline. Each source misses some of it (icons only exist on screen), so they are joined.
+    /// </summary>
+    private (string mapCode, string map, string[] content, string[] badges, int contentCount) ResolveTags(nint el, int gridX, int gridY)
     {
-        // Map NAME (every node, content or not): node MapNodeId → EndgameMaps row; +0x00 is the std::wstring
-        // map code "MapXxx" → Prettify ("MapSunTemple"→"Sun Temple", "MapPrecursorTowerGrass"→"Tower …").
-        // Kept SEPARATE from content tags so the dashboard can offer a distinct "Map" filter group.
         var mapCode = "";
-        var map = "";
         var mapRow = Ptr(el + Poe2.AtlasNode.MapNodeId);
         if (mapRow != 0)
         {
             var w = Ptr(mapRow);
             var code = w != 0 ? _reader.ReadStringUtf16(w, 64) : "";
             if (!IsAtlasAreaCode(code)) { var w2 = Ptr(w); code = w2 != 0 ? _reader.ReadStringUtf16(w2, 64) : code; }
-            if (IsAtlasAreaCode(code))
-            {
-                mapCode = code;
-                map = AtlasCatalog.Shared.MapName(code);
-            }
+            if (IsAtlasAreaCode(code)) mapCode = code;
+        }
+        var known = mapCode.Length > 0 ? AtlasCatalog.Shared.Map(mapCode) : null;
+        var map = known?.Name ?? "";
+        if (known is null && mapCode.Length > 0)
+        {
+            // A map newer than the list: the game has the name.
+            var area = Ptr(el + Poe2.AtlasNode.WorldArea);
+            var name = area == 0 ? "" : _reader.ReadStringUtf16(Ptr(area + Poe2.AtlasRow.AreaName), 64);
+            map = LooksLikeName(name) ? name : AtlasCatalog.Shared.MapName(mapCode);
         }
 
         var tags = new List<string>(4);
+        foreach (var row in ReadVector(el + Poe2.AtlasNode.ContentVec, 64))
+            AddUnique(tags, ContentName(row + ContentBadgeBase));
+
+        var stats = ReadVector(el + Poe2.AtlasNode.StatVec, 8 * 128);
+        for (var i = 0; i + 8 <= stats.Length; i += 8)
+            if (BitConverter.ToInt32(stats, i + 4) > 0)
+                AddUnique(tags, StatContentName(BitConverter.ToInt32(stats, i)));
+
+        var headline = Ptr(Ptr(el + Poe2.AtlasNode.Content) + Poe2.AtlasRow.Headline);
+        if (headline != 0) AddUnique(tags, ContentRowName(headline));
+
+        if (mapCode.StartsWith("ExpeditionSubArea", StringComparison.Ordinal)) AddUnique(tags, "Powerful Map Boss");
+        else if (mapCode.StartsWith("ExpeditionLogBook", StringComparison.Ordinal)) AddUnique(tags, "Grand Expedition");
+
+        var icons = ReadBadgeContentNames(el);
+        var place = (gridX, gridY, mapCode);
+        if (_reader.TryReadStruct<byte>(el + Poe2.AtlasNode.Flags, out var status) && (status & AtlasNodeState.CompletedBit) != 0)
+            _seenIcons.Remove(place);
+        else
+        {
+            if (!_seenIcons.TryGetValue(place, out var seen) && icons.Count > 0) _seenIcons[place] = seen = new(StringComparer.OrdinalIgnoreCase);
+            seen?.UnionWith(icons);
+            if (seen is not null) icons = [.. seen];
+        }
+        foreach (var name in icons) AddUnique(tags, name);
+
+        AddDerivedContent(tags, known?.Tags ?? []);
+
         var badges = new List<string>(4);
-        var contentCount = CountContentMarkers(el);
-
-        foreach (var tokenName in ReadContentTokenNames(el))
-            AddUnique(tags, tokenName);
-        foreach (var badgeName in ReadBadgeContentNames(el))
-            AddUnique(tags, badgeName);
-
-        // Rolled content lives on the EndgameMapAtlas row at AtlasNode.Content (null ⇒ none).
-        var row = Ptr(el + Poe2.AtlasNode.Content);
-        if (row == 0)
-            return (mapCode, map, tags.Count == 0 ? NoTags : tags.ToArray(), badges.Count == 0 ? NoTags : badges.ToArray(), contentCount);
-
-        // Headline content: row+0x38 → content row; +0x30 is a pointer to the (NUL-terminated UTF-16)
-        // display name, e.g. "Powerful Map Boss" / "Trialmaster's Trainee".
-        var contentRow = Ptr(row + Poe2.AtlasRow.Headline);
-        if (contentRow != 0)
-        {
-            var np = Ptr(contentRow + Poe2.AtlasRow.HeadlineName);
-            var nm = np != 0 ? _reader.ReadStringUtf16(np, 64) : "";
-            if (LooksLikeName(nm)) AddUnique(tags, nm.Trim());
-        }
-
-        // League mechanics: row+0x50 → stats sub-struct; harvest "map_atlas_node_has_<mechanic>" stat ids.
-        var stats = Ptr(row + Poe2.AtlasRow.Stats);
-        if (stats != 0)
-        {
-            Span<byte> sb = stackalloc byte[0x100];
-            var n = _reader.TryReadBytes(stats, sb);
-            for (var o = 0; o + 8 <= n; o += 8)
-            {
-                var p = (nint)System.BitConverter.ToInt64(sb[o..]);
-                if (!IsCanon(p)) continue;
-                const string pre = "map_atlas_node_has_";
-                // The stat id (ASCII) lives at the pointer, or one deref in.
-                var s = ReadAscii(p, 64);
-                if (!s.StartsWith(pre, StringComparison.Ordinal)) { var pp = Ptr(p); s = pp == 0 ? "" : ReadAscii(pp, 64); }
-                if (s.StartsWith(pre, StringComparison.Ordinal))
-                {
-                    var mech = TitleCase(s[pre.Length..].Replace('_', ' '));
-                    if (mech.Length > 0) AddUnique(tags, mech);
-                }
-            }
-        }
-
         foreach (var t in tags)
             if (AtlasCatalog.Shared.ContentInfoFor(t) is { } ci)
                 AddUnique(badges, ci.Abbrev);
 
-        return (mapCode, map, tags.Count == 0 ? NoTags : tags.ToArray(), badges.Count == 0 ? NoTags : badges.ToArray(), Math.Max(contentCount, tags.Count));
+        return (mapCode, map, tags.Count == 0 ? NoTags : tags.ToArray(), badges.Count == 0 ? NoTags : badges.ToArray(), tags.Count);
     }
 
-    private List<string> ReadContentTokenNames(nint el)
+    /// <summary>The boss's tier comes from the map, and a corrupted map with a strong boss is a Corrupted Nexus (GameHelper's rules).</summary>
+    internal static void AddDerivedContent(List<string> tags, IReadOnlyList<string> mapTags)
     {
-        var names = new List<string>(4);
-        if (!_reader.TryReadStruct<StdVector>(el + Poe2.AtlasNode.ContentVec, out var vec)) return names;
-        var bytes = (long)vec.Last - (long)vec.First;
-        if (vec.First == 0 || bytes <= 0 || bytes > 4096) return names;
-        var count = (int)Math.Min(bytes / 4, 128);
-        Span<byte> buf = stackalloc byte[Math.Min(count * 4, 512)];
-        var got = _reader.TryReadBytes(vec.First, buf);
-        for (var i = 0; i + 4 <= got; i += 4)
+        var boss = tags.FindIndex(t => t.Equals("Powerful Map Boss", StringComparison.OrdinalIgnoreCase));
+        if (boss < 0) return;
+        if (mapTags.Contains("pinnacle")) tags[boss] = "Pinnacle Map Boss";
+        else if (mapTags.Contains("deadlyboss")) tags[boss] = "Deadly Map Boss";
+        if (tags.Contains("Corruption") && !mapTags.Contains("arbiter")) AddUnique(tags, "Corrupted Nexus");
+    }
+
+    private static string StatContentName(int stat)
+        => stat == Poe2.GameStatIds.MapNodeHasDelirium ? "Delirium"
+        : stat == Poe2.GameStatIds.MapNodeHasAbyss ? "Abyss"
+        : stat == Poe2.GameStatIds.MapNodeHasRitual ? "Ritual"
+        : stat == Poe2.GameStatIds.MapNodeHasBreach ? "Breach"
+        : stat == Poe2.GameStatIds.MapNodeHasIncursion ? "Vaal Beacons"
+        : stat == Poe2.GameStatIds.MapHasPowerfulBoss ? "Powerful Map Boss"
+        : stat == Poe2.GameStatIds.MapHasAbyssBoss ? "Abyss Boss"
+        : stat == Poe2.GameStatIds.MapGivesAtlasPoint ? "Atlas Point"
+        : stat == Poe2.GameStatIds.MapHasGrandMirror || stat == Poe2.GameStatIds.MapIsGrandMirrorQuest ? "Grand Mirror"
+        : stat == Poe2.GameStatIds.MapIsCorrupted ? "Corruption"
+        : "";
+
+    private byte[] ReadVector(nint address, int maxBytes)
+    {
+        if (!_reader.TryReadStruct<StdVector>(address, out var vec) || !IsCanon(vec.First)) return [];
+        var length = (long)vec.Last - vec.First;
+        if (length <= 0 || length > maxBytes) return [];
+        var bytes = new byte[length];
+        return _reader.TryReadBytes(vec.First, bytes) == length ? bytes : [];
+    }
+
+    // ── content table ──
+
+    private const int ContentBadgeBase = 100;    // an icon's id is its row in the content table + this
+    private nint _contentTable;                  // first row
+    private readonly Dictionary<int, string> _contentRows = new();
+
+    /// <summary>The game's table of map content, found from the headline of any node. New content then gets its name without an update.</summary>
+    private void FindContentTable(nint firstNode, long count)
+    {
+        if (_contentTable != 0) return;
+        for (long i = 0; i < count; i++)
         {
-            var token = BitConverter.ToUInt32(buf[i..]);
-            if (TryContentTokenName(token, out var name))
-                AddUnique(names, name);
+            var row = Ptr(Ptr(Ptr(firstNode + (nint)(i * 8)) + Poe2.AtlasNode.Content) + Poe2.AtlasRow.Headline);
+            if (row == 0 || ContentId(row).Length == 0) continue;
+            for (var back = 0; back < 1000 && ContentId(row).Length > 0; back++, row -= Poe2.AtlasRow.ContentStride)
+                if (ContentId(row) == "PowerfulMapBoss") { _contentTable = row; return; }
+            return;
         }
-        return names;
+    }
+
+    private string ContentId(nint row)
+    {
+        var id = _reader.ReadStringUtf16(Ptr(row + Poe2.AtlasRow.ContentId), 64);
+        return id.Length >= 3 && id.All(c => char.IsAsciiLetterOrDigit(c) || c == '_') ? id : "";
+    }
+
+    private string ContentRowName(nint row)
+    {
+        if (AtlasCatalog.Shared.MapContentNameForId(ContentId(row)) is { } known) return known;
+        var name = _reader.ReadStringUtf16(Ptr(row + Poe2.AtlasRow.HeadlineName), 64).Replace('\u00A0', ' ').Trim();
+        return LooksLikeName(name) ? name : "";
+    }
+
+    /// <summary>Name of the content an icon id stands for. Ids from 1000 up are not in the table (1000 = corruption).</summary>
+    private string ContentName(int badgeId)
+    {
+        if (_contentRows.TryGetValue(badgeId, out var name)) return name;
+        var row = badgeId - ContentBadgeBase;
+        if (_contentTable == 0 || row is < 0 or >= 900)
+            return AtlasCatalog.Shared.MapContentNameForBadgeId((uint)badgeId) ?? "";
+        var at = _contentTable + row * Poe2.AtlasRow.ContentStride;
+        return _contentRows[badgeId] = ContentId(at).Length > 0 ? ContentRowName(at) : "";
     }
 
     private List<string> ReadBadgeContentNames(nint el)
@@ -1350,8 +1462,8 @@ public sealed class Poe2Atlas
     {
         if (badge == 0) return;
         if (!_reader.TryReadStruct<uint>(badge + Poe2.AtlasNode.BadgeId, out var id)) return;
-        if (AtlasCatalog.Shared.MapContentNameForBadgeId(id) is { Length: > 0 } name)
-            AddUnique(names, name);
+        id &= 0xFFFF;
+        AddUnique(names, id == Poe2.GameStatIds.MapHasGrandMirror ? "Grand Mirror" : ContentName((int)id));
     }
 
     private nint ChildAt(nint el, int index)
@@ -1364,35 +1476,6 @@ public sealed class Poe2Atlas
         return Ptr(first + (nint)(index * 8));
     }
 
-    private static bool TryContentTokenName(uint token, out string name)
-    {
-        name = token switch
-        {
-            1 => "Powerful Map Boss",
-            2 => "Grand Mirror",
-            3 => "Delirium",
-            4 => "Abyss",
-            5 => "Ritual",
-            6 => "Vaal Beacons",
-            7 => "Breach",
-            8 => "Expedition",
-            9 => "Indomitable Essence",
-            10 => "Strongbox",
-            11 => "Shrine",
-            _ => "",
-        };
-        return name.Length > 0;
-    }
-
-    private int CountContentMarkers(nint el)
-    {
-        var firstChild = Ptr(el + Poe2.UiElement.Children);
-        if (firstChild == 0) return 0;
-        if (!_reader.TryReadStruct<nint>(el + Poe2.UiElement.ChildrenEnd, out var lastChild)) return 0;
-        var childCount = ((long)lastChild - (long)firstChild) / 8;
-        return childCount is > 0 and < 256 ? (int)childCount : 0;
-    }
-
     internal static void AddUnique(List<string> list, string value)
     {
         if (string.IsNullOrWhiteSpace(value)) return;
@@ -1403,25 +1486,7 @@ public sealed class Poe2Atlas
         list.Add(value);
     }
 
-    /// <summary>Read a NUL/garbage-terminated ASCII run at <paramref name="addr"/> (stat ids are ASCII).</summary>
-    private string ReadAscii(nint addr, int max)
-    {
-        Span<byte> b = stackalloc byte[max];
-        var n = _reader.TryReadBytes(addr, b);
-        var sb = new System.Text.StringBuilder(n);
-        for (var i = 0; i < n; i++) { var c = b[i]; if (c is >= 0x20 and < 0x7f) sb.Append((char)c); else break; }
-        return sb.ToString();
-    }
-
     private static bool LooksLikeName(string s) => s.Length is >= 3 and <= 64 && s[0] is >= ' ' and < (char)0x7f;
-
-    /// <summary>Title-case each space-separated word ("breach" → "Breach", "boss unique" → "Boss Unique").</summary>
-    private static string TitleCase(string s)
-    {
-        var parts = s.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        for (var i = 0; i < parts.Length; i++) parts[i] = char.ToUpperInvariant(parts[i][0]) + parts[i][1..];
-        return string.Join(' ', parts);
-    }
 
     /// <summary>Cheap "is the Atlas screen open?" gate — delegates to <see cref="AtlasPanelLocator"/>.</summary>
     private bool AtlasPanelOpen(nint inGameState)
@@ -1451,6 +1516,13 @@ public sealed class Poe2Atlas
         LastDetectFailure = null;
         if (TryResolveGameHelperNodeList(inGameState, out var ghNodeList) && TryInitializeNodeCanvas(ghNodeList))
             return true;
+
+        // The page's place is known, so its nodes are simply not there yet. Searching the whole UI took 0.4 s per try.
+        if (AtlasPanelLocator.TryGetAtlasPage(_reader, inGameState, out var knownPage, out _, out _) && knownPage == ghNodeList)
+        {
+            LastDetectFailure = "the Atlas page has no map nodes yet";
+            return false;
+        }
 
         // Fingerprint missed — BFS under the UiRootStruct manager (not the outer UiRoot tree).
         var root = _cachedUiManager;
@@ -1597,12 +1669,14 @@ public sealed class Poe2Atlas
 
         if (byVtable.Count == 0) return false;
         var pick = byVtable
-            .Select(kv => (vt: kv.Key, nodes: kv.Value, biomes: CountBiomes(kv.Value)))
-            .Where(x => x.nodes.Count >= 8)
-            .OrderByDescending(x => x.biomes)
+            .Select(kv => (vt: kv.Key, nodes: kv.Value, maps: kv.Value.Take(400).Count(n => ReadNodeData(n).MapCode.Length > 0), biomes: CountBiomes(kv.Value)))
+            .Where(x => x.nodes.Count >= 8 || x.maps > 0)
+            // Only map nodes lead to a map; the page holds even more fog pieces, which look the same otherwise.
+            .OrderByDescending(x => x.maps)
+            .ThenByDescending(x => x.biomes)
             .ThenByDescending(x => x.nodes.Count)
             .FirstOrDefault();
-        if (pick.vt == 0 || pick.nodes.Count < 8) return false;
+        if (pick.vt == 0) return false;
 
         _nodeCanvas = canvas;
         _nodeVtable = pick.vt;

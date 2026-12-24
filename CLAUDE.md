@@ -146,6 +146,17 @@ is rescaled by liveZoom/calibZoom each frame. See `resources/atlas-research-note
   reader hands over entity + Render address, `Poe2Live.ReadPosition` reads the place right before drawing. The world rate only decides who is listed.
 - Settings window frame, page list and page icons: `Overlay/ImGuiRadarOverlay.SettingsLook.cs`. Atlas pictures are PNGs in `Overlay/AtlasContentIcons`.
 - Radar icons: color `#FFFFFF` = the sprite's own art; any other color tints a grey copy of the sheet.
+- Atlas page: `UiRootStruct.WorldMapPanelPtr` -> child 0 (pages) -> child 6. The nodes exist even while it is closed; act pages and an empty list
+  have the same flags, so it only counts as open while that page itself is visible. Fog pieces (`Tower_Reveal`, more of them than nodes) also look
+  like nodes: a node is what leads to a map code.
+- Atlas content (`Poe2Atlas.ResolveTags`) joins `AtlasNode.ContentVec` (1-byte rows of the content table; icon id = row + 100), `StatVec`, the
+  headline and the icons. Icons only exist for nodes on screen and corruption (icon id 1000) may show nowhere else, so seen icons are remembered.
+  Names: `atlas_mapcontent.json` by the game's own `id`, else from the game's table. "Corrupted Nexus" is derived: corruption + strong boss.
+- Every content has a switch in the built-in route group "Map content" (`RadarSettings.AddMissingAtlasContent` adds new ones to existing configs).
+- Atlas Focus buttons (`RadarApp.AtlasFocus.cs`): the only way to move the Atlas from outside is a mouse drag. One click = one move, measured after each
+  drag, game in front only, and it stops when the user moves the mouse or presses Escape. A press must never land on a map (`AtlasPan`).
+- Loot Value (`RadarApp.LootValue.cs`): the price belongs to the game's own label on the ground, matched by name and place; labels sit in one shared
+  list and hidden ones (loot filter) stay in it without the visible bit. The label's place is read right before each frame.
 - **Still TBD:** friendly area Name string.
 
 ## Dependencies

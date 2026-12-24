@@ -25,6 +25,7 @@ public sealed partial class ImGuiRadarOverlay
         ("PLUGINS",
         [
             new("Campaign Helper", "QuestObject", "Step-by-step guide through the campaign."),
+            new("Loot Value", "RewardJewellery", "Prices on items lying on the ground."),
             new("Stash Value", "RewardChestCurrency", "Prices on the items in your stash."),
             new("Stash Utility", "StashPlayer", "Highlights good and dangerous waystones and tablets."),
             new("Crafting Assistant", "CraftingBench", "Helps to craft waystones."),
@@ -43,6 +44,7 @@ public sealed partial class ImGuiRadarOverlay
     private static readonly Dictionary<string, string> AtlasGroupIcons = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Search"] = "atlasmasterybiome",
+        ["Map content"] = "ItemQuantity",
         ["Lineage Maps"] = "greedshrinenoteble",
         ["Corrupted Nexus"] = "AtlasIconContentCorruption",
         ["Grand Mirror"] = "AtlasIconContentGigaMirror",

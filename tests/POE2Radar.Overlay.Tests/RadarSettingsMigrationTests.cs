@@ -323,7 +323,7 @@ public sealed class RadarSettingsMigrationTests
         };
 
         var changed = s.Migrate();
-        var builtIn = s.AtlasRouteGroups.Single(g => g.Locked);
+        var builtIn = s.AtlasRouteGroups.Single(g => g.Locked && g.BuiltInKey != RadarSettings.AtlasContentGroupKey);
 
         Assert.True(changed);
         Assert.True(s.AtlasRouteTargetsGhParityMigrated);

@@ -68,6 +68,16 @@ internal static class SendInputNative
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetCursorPos(int x, int y);
 
+    public static bool MoveCursor(int screenX, int screenY) => SetCursorPos(screenX, screenY);
+
+    /// <summary>Holds or releases the left button where the cursor is. Every press needs its release in a finally.</summary>
+    public static bool LeftButton(bool down)
+    {
+        var input = new INPUT { type = INPUT_MOUSE };
+        input.U.mi = new MOUSEINPUT { dwFlags = down ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP };
+        return SendInput(1, [input], Marshal.SizeOf<INPUT>()) == 1;
+    }
+
     /// <summary>Press and release a virtual key (e.g. 0x31 = '1') as a scancode keystroke.</summary>
     public static void Tap(ushort vk)
     {

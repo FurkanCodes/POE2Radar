@@ -1,7 +1,11 @@
 {
   "100": {
+    "id": "PowerfulMapBoss",
     "name": "Powerful Map Boss",
     "icon": "AtlasIconContentMapBoss",
+    "section": "Bosses",
+    "color": "#FFC22E",
+    "main": true,
     "desc": "Area contains a Powerful Map Boss",
     "translates": {
       "french": {
@@ -43,8 +47,12 @@
     }
   },
   "101": {
+    "id": "Breach",
     "name": "Breach",
     "icon": "AtlasIconContentBreach",
+    "section": "Breach",
+    "color": "#A259FF",
+    "main": true,
     "desc": "Area contains an Otherworldly Breach",
     "translates": {
       "french": {
@@ -86,8 +94,12 @@
     }
   },
   "102": {
+    "id": "Expedition",
     "name": "Expedition",
     "icon": "AtlasIconContentExpedition",
+    "section": "Expedition",
+    "color": "#3F86FF",
+    "main": true,
     "desc": "Area contains a Kalguuran Expedition",
     "translates": {
       "french": {
@@ -129,8 +141,12 @@
     }
   },
   "103": {
+    "id": "Delirium",
     "name": "Delirium",
     "icon": "AtlasIconContentDelirium",
+    "section": "Delirium",
+    "color": "#D3DBE8",
+    "main": true,
     "desc": "Area contains a Delirium Mirror",
     "translates": {
       "french": {
@@ -172,8 +188,12 @@
     }
   },
   "104": {
+    "id": "Ritual",
     "name": "Ritual",
     "icon": "AtlasIconContentRitual",
+    "section": "Ritual",
+    "color": "#FF4133",
+    "main": true,
     "desc": "Area contains Ritual Altars",
     "translates": {
       "french": {
@@ -215,8 +235,11 @@
     }
   },
   "105": {
+    "id": "Irradiated",
     "name": "Irradiated",
     "icon": "AtlasIconContentIrradiated",
+    "section": "Special maps",
+    "color": "#E6F23C",
     "desc": "Area has +1 to Monster Level",
     "translates": {
       "french": {
@@ -258,8 +281,11 @@
     }
   },
   "106": {
+    "id": "AbyssOverrun",
     "name": "Overrun by the Abyssal",
     "icon": "AtlasIconContentAbyssOverrun",
+    "section": "Abyss",
+    "color": "#C1EF7C",
     "desc": "Area contains many extra Abysses",
     "translates": {
       "french": {
@@ -301,8 +327,12 @@
     }
   },
   "107": {
+    "id": "Incursion",
     "name": "Vaal Beacons",
     "icon": "AtlasIconContentIncursion",
+    "section": "Vaal",
+    "color": "#FF8A1C",
+    "main": true,
     "desc": "Area contains Vaal Beacons",
     "translates": {
       "french": {
@@ -344,8 +374,12 @@
     }
   },
   "108": {
+    "id": "Abyss",
     "name": "Abyss",
     "icon": "AtlasIconContentAbyss",
+    "section": "Abyss",
+    "color": "#9BE52B",
+    "main": true,
     "desc": "Area contains Abysses",
     "translates": {
       "french": {
@@ -387,8 +421,11 @@
     }
   },
   "109": {
+    "id": "QuestArea",
     "name": "Notable Location",
     "icon": "AtlasMasteryBiome",
+    "section": "Special maps",
+    "color": "#FFB347",
     "desc": "Area contains an important objective",
     "translates": {
       "french": {
@@ -429,52 +466,13 @@
       }
     }
   },
-  "110": {
-    "name": "[DNT] Breach City - Not Shown to Players",
-    "icon": "",
-    "desc": "DNT No visual identity = not shown",
-    "translates": {
-      "french": {
-        "name": "[DNT] Breach City - Not Shown to Players",
-        "desc": "DNT No visual identity = not shown"
-      },
-      "german": {
-        "name": "[DNT] Breach City - Not Shown to Players",
-        "desc": "DNT No visual identity = not shown"
-      },
-      "japanese": {
-        "name": "[DNT] Breach City - Not Shown to Players",
-        "desc": "DNT No visual identity = not shown"
-      },
-      "korean": {
-        "name": "[DNT] Breach City - Not Shown to Players",
-        "desc": "DNT No visual identity = not shown"
-      },
-      "portuguese": {
-        "name": "[DNT] Breach City - Not Shown to Players",
-        "desc": "DNT No visual identity = not shown"
-      },
-      "russian": {
-        "name": "[DNT] Breach City - Not Shown to Players",
-        "desc": "DNT No visual identity = not shown"
-      },
-      "spanish": {
-        "name": "[DNT] Breach City - Not Shown to Players",
-        "desc": "DNT No visual identity = not shown"
-      },
-      "thai": {
-        "name": "[DNT] Breach City - Not Shown to Players",
-        "desc": "DNT No visual identity = not shown"
-      },
-      "traditional chinese": {
-        "name": "[DNT] Breach City - Not Shown to Players",
-        "desc": "DNT No visual identity = not shown"
-      }
-    }
-  },
   "111": {
+    "id": "HildaHuntBoss",
     "name": "Great Beast",
     "icon": "CompanionsNotable1",
+    "section": "Beasts",
+    "color": "#BFAE45",
+    "main": true,
     "desc": "Slay the Great Beast to earn Hilda's Favour",
     "translates": {
       "french": {
@@ -516,8 +514,12 @@
     }
   },
   "112": {
+    "id": "EssenceOverrun",
     "name": "Essence Trove",
     "icon": "AtlasIconContentEssence",
+    "section": "Essences",
+    "color": "#2FE3F2",
+    "main": true,
     "desc": "All Rare monsters are Essence monsters",
     "translates": {
       "french": {
@@ -559,8 +561,11 @@
     }
   },
   "113": {
+    "id": "StrongboxMonsterousTreasure",
     "name": "Monstrous Treasure",
     "icon": "AtlasIconContentStrongBox",
+    "section": "Strongboxes",
+    "color": "#DEAD86",
     "desc": "Contains many extra Strongboxes with monsters waiting in ambush",
     "translates": {
       "french": {
@@ -602,8 +607,12 @@
     }
   },
   "114": {
+    "id": "AzmeriSpiritGuide",
     "name": "Spirit Guide",
     "icon": "AtlasIconContentAzmeriSpirit",
+    "section": "Azmeri spirits",
+    "color": "#86C5FF",
+    "main": true,
     "desc": "Contains an Azmeri Spirit that will be released when Possessed Monsters are slain",
     "translates": {
       "french": {
@@ -645,8 +654,12 @@
     }
   },
   "115": {
+    "id": "MagicMonsters",
     "name": "Arcane Hordes",
     "icon": "ItemQuantityandRarity",
+    "section": "Stronger monsters",
+    "color": "#E07BE8",
+    "main": true,
     "desc": "All Monsters are at least Magic",
     "translates": {
       "french": {
@@ -688,8 +701,11 @@
     }
   },
   "116": {
+    "id": "RogueExileHuntingGrounds",
     "name": "Hunting Grounds",
     "icon": "Hunter",
+    "section": "Rogue exiles",
+    "color": "#FFD9D0",
     "desc": "Contains 2 additional Rogue Exiles and 5 additional Rare Beasts",
     "translates": {
       "french": {
@@ -731,8 +747,11 @@
     }
   },
   "117": {
+    "id": "ShrinesReleaseSpirits",
     "name": "Nature Shrines",
     "icon": "HybridShrineAzmeriSpirit",
+    "section": "Shrines",
+    "color": "#FFF3B6",
     "desc": "Contains 2 additional Shrines\nShrines release an Azmeri Spirit when activated",
     "translates": {
       "french": {
@@ -774,8 +793,11 @@
     }
   },
   "118": {
+    "id": "EssenceTwinned",
     "name": "Crystalised Twinning",
     "icon": "EssenceNotable1",
+    "section": "Essences",
+    "color": "#7EEEF7",
     "desc": "Contains 3 additional Essence Packs\nEssence Packs have an additional Rare Monster",
     "translates": {
       "french": {
@@ -817,8 +839,11 @@
     }
   },
   "119": {
+    "id": "EssenceTransfer",
     "name": "Indomitable Essence",
     "icon": "EssenceNotable2",
+    "section": "Essences",
+    "color": "#25B1BD",
     "desc": "Contains 3 additional Essence\nEssences transfer to a random Unique Monster on death",
     "translates": {
       "french": {
@@ -860,8 +885,11 @@
     }
   },
   "120": {
+    "id": "AzmeriSpiritHighPower",
     "name": "Azmeri Energisation",
     "icon": "MoreWildWisps",
+    "section": "Azmeri spirits",
+    "color": "#D1E9FF",
     "desc": "Contains 2 additional Azmeri Spirits\nAzmeri Spirits have 1000% increased maximum Empowerment",
     "translates": {
       "french": {
@@ -903,8 +931,11 @@
     }
   },
   "121": {
+    "id": "AzmeriMovingMaps",
     "name": "Spirit Migration",
     "icon": "VividPrimalWildWisps",
+    "section": "Azmeri spirits",
+    "color": "#699AC7",
     "desc": "An Azmeri Spirit moves to a nearby map on completion, eventually ascending to a Sacred Spirit",
     "translates": {
       "french": {
@@ -946,8 +977,11 @@
     }
   },
   "122": {
+    "id": "AzmeriMovingMapsUpgraded",
     "name": "Sacred Spirit",
     "icon": "MoreSacredWisps",
+    "section": "Azmeri spirits",
+    "color": "#B4DBFF",
     "desc": "The Azmeri Spirit has ascended to a Sacred Spirit",
     "translates": {
       "french": {
@@ -989,8 +1023,12 @@
     }
   },
   "123": {
+    "id": "StrongboxUnique",
     "name": "Ancient Trove",
     "icon": "StrongboxNotable2",
+    "section": "Strongboxes",
+    "color": "#C97B3C",
+    "main": true,
     "desc": "Contains a Unique Strongbox",
     "translates": {
       "french": {
@@ -1032,8 +1070,11 @@
     }
   },
   "124": {
+    "id": "StrongboxOpenTwiceChance",
     "name": "Twice-Locked Boxes",
     "icon": "StrongboxNotable1",
+    "section": "Strongboxes",
+    "color": "#EACDB5",
     "desc": "Contains 3 additional Strongboxes\nStrongboxes are openable twice",
     "translates": {
       "french": {
@@ -1075,8 +1116,12 @@
     }
   },
   "125": {
+    "id": "ShrineEffect",
     "name": "Power of Faith",
     "icon": "Shrines",
+    "section": "Shrines",
+    "color": "#FFEC8A",
+    "main": true,
     "desc": "Contains 3 additional Shrines",
     "translates": {
       "french": {
@@ -1118,8 +1163,11 @@
     }
   },
   "126": {
+    "id": "ShrinePackSize",
     "name": "Large Congregation",
     "icon": "ShrinesNode",
+    "section": "Shrines",
+    "color": "#C7B86C",
     "desc": "Contains 3 additional Shrines\nShrines have 2 additional packs of Worshippers",
     "translates": {
       "french": {
@@ -1161,8 +1209,11 @@
     }
   },
   "127": {
+    "id": "ShrineElementalBonus",
     "name": "Zealous Reverence",
     "icon": "BossNotableSpawnAdditionalShrine",
+    "section": "Shrines",
+    "color": "#FFF8D3",
     "desc": "Contains 2 additional Shrines\nElemental Shrines do not appear in area\nShrine Duration increased by 1000%",
     "translates": {
       "french": {
@@ -1204,8 +1255,11 @@
     }
   },
   "128": {
+    "id": "ShrineExiry",
     "name": "Persistent Devotion",
     "icon": "GreedShrinenoteble",
+    "section": "Shrines",
+    "color": "#A39758",
     "desc": "Shrine Buffs are reapplied when entering the Map Boss Arena",
     "translates": {
       "french": {
@@ -1247,8 +1301,11 @@
     }
   },
   "129": {
+    "id": "ShrineRogueExile",
     "name": "Rites of the Rogues",
     "icon": "Anarchy5",
+    "section": "Rogue exiles",
+    "color": "#A36453",
     "desc": "Contains 2 additional Shrines\nShrines are Worshipped by a Rogue Exile",
     "translates": {
       "french": {
@@ -1290,8 +1347,11 @@
     }
   },
   "130": {
+    "id": "RogueExileTwin",
     "name": "Surprising Alliances",
     "icon": "AnarchyNode1",
+    "section": "Rogue exiles",
+    "color": "#FFC2B2",
     "desc": "Contains 2 additional Rogue Exiles\nRogue Exiles appear in Pairs",
     "translates": {
       "french": {
@@ -1333,8 +1393,11 @@
     }
   },
   "131": {
+    "id": "RogueExilePossesOnSpiritDeath",
     "name": "Azmeri Bloodline",
     "icon": "Anarchy4",
+    "section": "Rogue exiles",
+    "color": "#C77A65",
     "desc": "Contains an additional Rogue Exile and 2 additional Azmeri Spirits\nRogue Exiles are Possessed when a Possessed Monster is killed in Area",
     "translates": {
       "french": {
@@ -1376,8 +1439,11 @@
     }
   },
   "132": {
+    "id": "StoneCircleDoubleBoss",
     "name": "Twinned Terrors",
     "icon": "StoneCircles",
+    "section": "Summoning circles",
+    "color": "#73D3C7",
     "desc": "Contains an additional Summoning Circles\nSummoning Circles always summon an additional Boss",
     "translates": {
       "french": {
@@ -1419,8 +1485,12 @@
     }
   },
   "133": {
+    "id": "StoneCircleExtras",
     "name": "Scattered Stones",
     "icon": "StoneCirclesNode",
+    "section": "Summoning circles",
+    "color": "#1DB8A4",
+    "main": true,
     "desc": "Contains 3 additional Summoning Circles",
     "translates": {
       "french": {
@@ -1462,8 +1532,11 @@
     }
   },
   "134": {
+    "id": "MapChanged",
     "name": "Map Area Modified",
     "icon": "Mapnode",
+    "section": "Special maps",
+    "color": "#8D99A6",
     "desc": "World Area has been manipulated and cannot be manipulated again",
     "translates": {
       "french": {
@@ -1505,8 +1578,12 @@
     }
   },
   "135": {
+    "id": "RogueExileUpgraded",
     "name": "Fleeing Exile",
     "icon": "AnarchyNotable2",
+    "section": "Rogue exiles",
+    "color": "#FF9C82",
+    "main": true,
     "desc": "",
     "translates": {
       "french": {
@@ -1548,8 +1625,11 @@
     }
   },
   "136": {
+    "id": "BreachHive",
     "name": "Breach Hive",
     "icon": "BreachNotable4",
+    "section": "Breach",
+    "color": "#C598FF",
     "desc": "Contains a Breach Hive",
     "translates": {
       "french": {
@@ -1591,8 +1671,11 @@
     }
   },
   "137": {
+    "id": "Simulacrum",
     "name": "Simulacrum",
     "icon": "DeliriumNotable7",
+    "section": "Delirium",
+    "color": "#E4E9F1",
     "desc": "Contains a manifestation of Delirium that requires 100% Delirousness to enter",
     "translates": {
       "french": {
@@ -1634,8 +1717,11 @@
     }
   },
   "138": {
+    "id": "OneOfAll",
     "name": "Chaotic Cacophony",
     "icon": "ElderShaperNotable1",
+    "section": "Special maps",
+    "color": "#FF7AB8",
     "desc": "Contains an extra of each type of content",
     "translates": {
       "french": {
@@ -1677,8 +1763,11 @@
     }
   },
   "139": {
+    "id": "ItemRarity",
     "name": "Affluent Armies",
     "icon": "BossMapDrops",
+    "section": "Loot and experience",
+    "color": "#36A961",
     "desc": "50% increased Rarity of items found in area",
     "translates": {
       "french": {
@@ -1720,51 +1809,19 @@
     }
   },
   "140": {
-    "name": "Monstrous Treasure",
-    "icon": "ExceptionalItemsWeaponsShields",
-    "desc": "Map Boss drops a Unique item",
-    "translates": {
-      "french": {
-        "name": "Monstrous Treasure",
-        "desc": "Map Boss drops a Unique item"
-      },
-      "german": {
-        "name": "Monströser Schatz",
-        "desc": "Kartenboss lässt einen einzigartigen Gegenstand fallen"
-      },
-      "japanese": {
-        "name": "怪物の財宝",
-        "desc": "マップボスはユニークアイテムを1個ドロップする"
-      },
-      "korean": {
-        "name": "무시무시한 보물",
-        "desc": "지도 보스가 고유 아이템을 1개 떨어뜨림"
-      },
-      "portuguese": {
-        "name": "Tesouro Monstruoso",
-        "desc": "Chefe do mapa larga um item único"
-      },
-      "russian": {
-        "name": "Чудовищное сокровище",
-        "desc": "Из босса карты выпадает уникальный предмет"
-      },
-      "spanish": {
-        "name": "Tesoro monstruoso",
-        "desc": "El jefe de mapa arroja un objeto único"
-      },
-      "thai": {
-        "name": "สมบัติมหึมา",
-        "desc": "บอสประจำแผนที่ ดรอป ไอเทมยูนิค 1 ชิ้น"
-      },
-      "traditional chinese": {
-        "name": "巨大的寶物",
-        "desc": "地圖頭目掉落一件傳奇物品"
-      }
-    }
+    "id": "BossUniqueItem",
+    "name": "Behemoth's Bounty",
+    "icon": "AtlasIconContentStrongBox",
+    "section": "Strongboxes",
+    "color": "#9D602F",
+    "desc": "Contains many extra Strongboxes with monsters waiting in ambush"
   },
   "141": {
+    "id": "BossUltimarumKey",
     "name": "Trialmaster's Trainee",
     "icon": "VaalNotable1",
+    "section": "Bosses",
+    "color": "#FFC22E",
     "desc": "Map Boss drops an Inscribed Ultimatum",
     "translates": {
       "french": {
@@ -1806,8 +1863,11 @@
     }
   },
   "142": {
+    "id": "BossSanctumKey",
     "name": "Sekhema's Student",
     "icon": "SorceressSandDjinnCorpseBeetles",
+    "section": "Bosses",
+    "color": "#FFD97D",
     "desc": "Map Boss drops a Djinn Barya",
     "translates": {
       "french": {
@@ -1849,8 +1909,11 @@
     }
   },
   "143": {
+    "id": "AzmeriSpiritBossPossessed",
     "name": "Azmeri Champion",
     "icon": "BossNotableAzmeriSpirit",
+    "section": "Azmeri spirits",
+    "color": "#567EA3",
     "desc": "Map Boss is Possessed",
     "translates": {
       "french": {
@@ -1892,8 +1955,11 @@
     }
   },
   "144": {
+    "id": "GiantMonsters",
     "name": "Gigantic Uprising",
     "icon": "MinionsandManaNotable",
+    "section": "Stronger monsters",
+    "color": "#8F4F94",
     "desc": "Monsters are Gigantic, have 50% reduced pack size and drop 50% increased items",
     "translates": {
       "french": {
@@ -1935,8 +2001,11 @@
     }
   },
   "145": {
+    "id": "RareCurrencyOnly",
     "name": "Glimmering Mutation",
     "icon": "CurrencyNode",
+    "section": "Loot and experience",
+    "color": "#2C8B4F",
     "desc": "Currency found is replaced with rarer varieties",
     "translates": {
       "french": {
@@ -1978,8 +2047,11 @@
     }
   },
   "146": {
+    "id": "StoneCircleBossEmpoweredPerEnemySlain",
     "name": "Stolen Power",
     "icon": "ScorchTheEarth",
+    "section": "Summoning circles",
+    "color": "#179080",
     "desc": "Contains an additional Summoning Circle\nSummoning Circle Bosses have increased difficulty and reward per power of enemy slain",
     "translates": {
       "french": {
@@ -2021,8 +2093,11 @@
     }
   },
   "147": {
+    "id": "Headhunter",
     "name": "Headhunters",
     "icon": "skullcracking",
+    "section": "Stronger monsters",
+    "color": "#E695ED",
     "desc": "When Players Kill a Rare Monster they will gain 1 of its Modifiers for 20 seconds",
     "translates": {
       "french": {
@@ -2064,8 +2139,11 @@
     }
   },
   "148": {
+    "id": "AzmeriSpiritSwarm",
     "name": "Swarming Spirits",
     "icon": "EnduranceFrenzyPowerChargeNode",
+    "section": "Azmeri spirits",
+    "color": "#9ED1FF",
     "desc": "Contains 5 additional Azmeri Spirits",
     "translates": {
       "french": {
@@ -2107,8 +2185,11 @@
     }
   },
   "149": {
+    "id": "MapBossesInArea",
     "name": "Power Struggle",
     "icon": "BossNotableSpawnBeyondMonsters",
+    "section": "Bosses",
+    "color": "#FFE8B0",
     "desc": "Contains 3 additional Map Bosses throughout the area",
     "translates": {
       "french": {
@@ -2150,8 +2231,11 @@
     }
   },
   "150": {
+    "id": "CorruptionRandomArea",
     "name": "Corrupted Mirage",
     "icon": "CorruptedDefences",
+    "section": "Corruption",
+    "color": "#C7235E",
     "desc": "Area has 2 additional random Waystone Modifiers",
     "translates": {
       "french": {
@@ -2193,8 +2277,11 @@
     }
   },
   "151": {
+    "id": "TabletDoubleEffect",
     "name": "Energized Ley Lines",
     "icon": "CaptivatedInterestKeystone",
+    "section": "Special maps",
+    "color": "#7C9BFF",
     "desc": "Doubles Effect of Tablets used on Area",
     "translates": {
       "french": {
@@ -2236,8 +2323,11 @@
     }
   },
   "152": {
+    "id": "ExceptionalItemChance",
     "name": "Exceptional Find",
     "icon": "ExceptionalItemsBodyArmour",
+    "section": "Loot and experience",
+    "color": "#6AE196",
     "desc": "1000% increased Exceptional Items found in Area\nMonster may drop anyExceptional Items",
     "translates": {
       "french": {
@@ -2279,8 +2369,12 @@
     }
   },
   "153": {
+    "id": "WaterBiome",
     "name": "Water Influence",
     "icon": "WaterBiome",
+    "section": "Biomes",
+    "color": "#3AA5DB",
+    "main": true,
     "desc": "Also counts as a Water Area",
     "translates": {
       "french": {
@@ -2322,8 +2416,11 @@
     }
   },
   "154": {
+    "id": "MountainBiome",
     "name": "Mountain Influence",
     "icon": "MountainBiome",
+    "section": "Biomes",
+    "color": "#A6B4BF",
     "desc": "Also counts as a Mountain Area",
     "translates": {
       "french": {
@@ -2365,8 +2462,11 @@
     }
   },
   "155": {
+    "id": "GrassBiome",
     "name": "Grass Influence",
     "icon": "GrassBiome",
+    "section": "Biomes",
+    "color": "#8CC63F",
     "desc": "Also counts as a Grass Area",
     "translates": {
       "french": {
@@ -2408,8 +2508,11 @@
     }
   },
   "156": {
+    "id": "ForestBiome",
     "name": "Forest Influence",
     "icon": "ForestBiome",
+    "section": "Biomes",
+    "color": "#2FA052",
     "desc": "Also counts as a Forest Area",
     "translates": {
       "french": {
@@ -2451,8 +2554,11 @@
     }
   },
   "157": {
+    "id": "SwampBiome",
     "name": "Swamp Influence",
     "icon": "SwampBiome",
+    "section": "Biomes",
+    "color": "#8C8F3A",
     "desc": "Also counts as a Swamp Area",
     "translates": {
       "french": {
@@ -2494,8 +2600,11 @@
     }
   },
   "158": {
+    "id": "DesertBiome",
     "name": "Desert Influence",
     "icon": "DesertBiome",
+    "section": "Biomes",
+    "color": "#E2B25C",
     "desc": "Also counts as a Desert Area",
     "translates": {
       "french": {
@@ -2537,8 +2646,11 @@
     }
   },
   "159": {
+    "id": "ImmuredFuryQuest",
     "name": "Immured Fury",
     "icon": "AtlasIconContentSanctificationBoss",
+    "section": "Bosses",
+    "color": "#C79724",
     "desc": "Doryani has spotted The Immured Fury in this Area",
     "translates": {
       "french": {
@@ -2580,8 +2692,11 @@
     }
   },
   "160": {
+    "id": "AllDropsNotEquipment",
     "name": "Mirage of Riches",
     "icon": "Currency2",
+    "section": "Loot and experience",
+    "color": "#45D97C",
     "desc": "Equipment dropped by monsters is replaced with other items",
     "translates": {
       "french": {
@@ -2623,8 +2738,11 @@
     }
   },
   "161": {
+    "id": "ExperienceGain",
     "name": "Wisdom's Teachings",
     "icon": "BossNotableGrantMoreExperience",
+    "section": "Loot and experience",
+    "color": "#36A961",
     "desc": "Monsters grant 100% increased Experience",
     "translates": {
       "french": {
@@ -2666,8 +2784,11 @@
     }
   },
   "162": {
+    "id": "AllDropsNotGold",
     "name": "Tight Pockets",
     "icon": "BossNotableDropMoreItems",
+    "section": "Loot and experience",
+    "color": "#8CE7AE",
     "desc": "Gold dropped by monsters is replaced with other items",
     "translates": {
       "french": {
@@ -2709,8 +2830,11 @@
     }
   },
   "163": {
+    "id": "LivesAndEffectiveness",
     "name": "Fragment of Immortality",
     "icon": "IncreaseMinionLifeNode",
+    "section": "Stronger monsters",
+    "color": "#E07BE8",
     "desc": "Players have unlimited Revivals in area\nMonsters have 100% increased Effectiveness",
     "translates": {
       "french": {
@@ -2752,8 +2876,11 @@
     }
   },
   "164": {
+    "id": "ItemRarityGreater",
     "name": "Prosperous Populous",
     "icon": "ItemQuantity",
+    "section": "Loot and experience",
+    "color": "#8CE7AE",
     "desc": "100% increased Rarity of items found in area",
     "translates": {
       "french": {
@@ -2795,8 +2922,11 @@
     }
   },
   "165": {
+    "id": "DuplicatedRares",
     "name": "Echoes of Power",
     "icon": "GenericMinionNotable",
+    "section": "Stronger monsters",
+    "color": "#AF60B5",
     "desc": "5 Rare Monsters are Duplicated",
     "translates": {
       "french": {
@@ -2837,9 +2967,683 @@
       }
     }
   },
+  "166": {
+    "id": "GrandExpedition",
+    "name": "Grand Expedition",
+    "icon": "AtlasIconContentExpedition",
+    "section": "Expedition",
+    "color": "#88B4FF",
+    "desc": "Area contains a Grand Expedition"
+  },
+  "167": {
+    "id": "AbyssDepths",
+    "name": "Abyssal Depths",
+    "icon": "AtlasIconContentAbyss",
+    "section": "Abyss",
+    "color": "#D9F5AE",
+    "desc": "Area contains an Abyssal Depths"
+  },
+  "168": {
+    "id": "AbyssFissure",
+    "name": "Abyssal Fissure",
+    "icon": "AtlasIconContentAbyss",
+    "section": "Abyss",
+    "color": "#63931C",
+    "desc": "Area contains Abysses along an Abyssal Fissure"
+  },
+  "169": {
+    "id": "Wildwood",
+    "name": "Viridian Wildwood",
+    "icon": "AtlasIconContentAzmeriSpirit",
+    "section": "Azmeri spirits",
+    "color": "#86C5FF",
+    "desc": "Area contains a Viridian Wildwood"
+  },
+  "170": {
+    "id": "PlayerSubmittedHideout",
+    "name": "Player Hideout",
+    "icon": "Mapnode",
+    "section": "Special maps",
+    "color": "#8FA88A",
+    "desc": ""
+  },
+  "171": {
+    "id": "PlayerSubmittedHideoutMod",
+    "name": "Player Hideout Modifier",
+    "icon": "Mapnode",
+    "section": "Special maps",
+    "color": "#C2CFBC",
+    "desc": "Complete all Player Hideout Modified Maps to receive a Reward"
+  },
+  "172": {
+    "id": "Merchant",
+    "name": "Merchant",
+    "icon": "Currency2",
+    "section": "Loot and experience",
+    "color": "#2C8B4F",
+    "desc": "Area contains a Wandering Trader"
+  },
+  "173": {
+    "id": "UniqueMap",
+    "name": "Unique Map",
+    "icon": "ExceptionalItemsWeaponsShields",
+    "section": "Special maps",
+    "color": "#B5672B",
+    "desc": "Area is a Unique Map"
+  },
+  "174": {
+    "id": "ClaimableHideout",
+    "name": "Hideout",
+    "icon": "Mapnode",
+    "section": "Special maps",
+    "color": "#A7B8A0",
+    "desc": "Area can be claimed as a Hideout when cleared"
+  },
+  "175": {
+    "id": "ConquerorsAdditionalPacksKarui",
+    "name": "Karui Militia",
+    "icon": "Mapnode",
+    "section": "Karui",
+    "color": "#8F523A",
+    "desc": "Defended by 15 additional packs of Karui"
+  },
+  "176": {
+    "id": "ConquerorsAdditionalPacksEzomyte",
+    "name": "Ezomyte Militia",
+    "icon": "Mapnode",
+    "section": "Ezomyte",
+    "color": "#5A6A7D",
+    "desc": "Defended by 15 additional packs of Ezomyte"
+  },
+  "177": {
+    "id": "ConquerorsAdditionalPacksMaraketh",
+    "name": "Maraketh Militia",
+    "icon": "Mapnode",
+    "section": "Maraketh",
+    "color": "#917A50",
+    "desc": "Defended by 15 additional packs of Maraketh"
+  },
+  "178": {
+    "id": "ConquerorsAdditionalPacksKaruiInvaders",
+    "name": "Karui Scouts",
+    "icon": "Mapnode",
+    "section": "Karui",
+    "color": "#E6997B",
+    "desc": "Invaded by 15 additional packs of Karui"
+  },
+  "179": {
+    "id": "ConquerorsAdditionalPacksEzomyteInvaders",
+    "name": "Ezomyte Scouts",
+    "icon": "Mapnode",
+    "section": "Ezomyte",
+    "color": "#A3B8D0",
+    "desc": "Invaded by 15 additional packs of Ezomyte"
+  },
+  "180": {
+    "id": "ConquerorsAdditionalPacksMarakethInvaders",
+    "name": "Maraketh Scouts",
+    "icon": "Mapnode",
+    "section": "Maraketh",
+    "color": "#E8CC97",
+    "desc": "Invaded by 15 additional packs of Maraketh"
+  },
+  "181": {
+    "id": "ConquerorsAdditionalPacksKaruiBoss",
+    "name": "Karui Uprising",
+    "icon": "Mapnode",
+    "section": "Karui",
+    "color": "#AF6446",
+    "desc": "Defended by 20 additional packs of Karui and their leader"
+  },
+  "182": {
+    "id": "ConquerorsAdditionalPacksEzomyteBoss",
+    "name": "Ezomyte Uprising",
+    "icon": "Mapnode",
+    "section": "Ezomyte",
+    "color": "#6D8199",
+    "desc": "Defended by 20 additional packs of Ezomyte and their leader"
+  },
+  "183": {
+    "id": "ConquerorsAdditionalPacksMarakethBoss",
+    "name": "Maraketh Uprising",
+    "icon": "Mapnode",
+    "section": "Maraketh",
+    "color": "#B09562",
+    "desc": "Defended by 20 additional packs of Maraketh and their leader"
+  },
+  "184": {
+    "id": "ConquerorsAdditionalPacksKaruiBossInvaders",
+    "name": "Karui Invasion",
+    "icon": "Mapnode",
+    "section": "Karui",
+    "color": "#F3CFC0",
+    "desc": "Invaded by 20 additional packs of Karui and their leader"
+  },
+  "185": {
+    "id": "ConquerorsAdditionalPacksEzomyteBossInvaders",
+    "name": "Ezomyte Invasion",
+    "icon": "Mapnode",
+    "section": "Ezomyte",
+    "color": "#D3DDE9",
+    "desc": "Invaded by 20 additional packs of Ezomyte and their leader"
+  },
+  "186": {
+    "id": "ConquerorsAdditionalPacksMarakethBossInvaders",
+    "name": "Maraketh Invasion",
+    "icon": "Mapnode",
+    "section": "Maraketh",
+    "color": "#F4E7CE",
+    "desc": "Invaded by 20 additional packs of Maraketh and their leader"
+  },
+  "187": {
+    "id": "ConquerorsAdditionalPacksVampire",
+    "name": "Bloodbound Scouts",
+    "icon": "skullcracking",
+    "section": "Bloodbound",
+    "color": "#E8B4BC",
+    "desc": "Invaded by 15 additional packs of Bloodbound"
+  },
+  "188": {
+    "id": "ConquerorsAdditionalPacksVampireMore",
+    "name": "Bloodbound Invasion",
+    "icon": "skullcracking",
+    "section": "Bloodbound",
+    "color": "#972D3D",
+    "desc": "Invaded by 25 additional packs of Bloodbound"
+  },
+  "189": {
+    "id": "ConquerorsGenericItemRarity",
+    "name": "Well Provisioned Army",
+    "icon": "BossMapDrops",
+    "section": "Loot and experience",
+    "color": "#B8F1CD",
+    "desc": "100% increased Rarity of items found in area"
+  },
+  "190": {
+    "id": "ConquerorsGenericExperienceGain",
+    "name": "Envigorating Combat",
+    "icon": "BossNotableGrantMoreExperience",
+    "section": "Loot and experience",
+    "color": "#B8F1CD",
+    "desc": "Monsters grant 200% increased Experience"
+  },
+  "191": {
+    "id": "ConquerorsGenericMapLevel",
+    "name": "Advanced Tutelage",
+    "icon": "Mapnode",
+    "section": "Stronger monsters",
+    "color": "#ECADF1",
+    "desc": "Monsters have +1 Level"
+  },
+  "192": {
+    "id": "ConquerorsGenericMonsterPotency",
+    "name": "Expert Armies",
+    "icon": "Mapnode",
+    "section": "Stronger monsters",
+    "color": "#AF60B5",
+    "desc": "Monsters have 30% increased Effectiveness"
+  },
+  "193": {
+    "id": "ConquerorsGenericMagicMonsters",
+    "name": "Energized Military",
+    "icon": "ItemQuantityandRarity",
+    "section": "Stronger monsters",
+    "color": "#ECADF1",
+    "desc": "All Monsters are at least Magic"
+  },
+  "194": {
+    "id": "ConquerorsGenericDuplicatedRares",
+    "name": "Battle Buddies",
+    "icon": "GenericMinionNotable",
+    "section": "Stronger monsters",
+    "color": "#F3CDF6",
+    "desc": "All Rare Monsters are Duplicated"
+  },
+  "195": {
+    "id": "ConquerorsGenericAdditionalRareModifier",
+    "name": "Extra Technique",
+    "icon": "Mapnode",
+    "section": "Stronger monsters",
+    "color": "#F3CDF6",
+    "desc": "Rare Monsters have 1 additional random Modifier"
+  },
+  "196": {
+    "id": "ConquerorsGenericAdditionalMapModifiers",
+    "name": "Fortified Field",
+    "icon": "Mapnode",
+    "section": "Stronger monsters",
+    "color": "#8F4F94",
+    "desc": "Area has 2 additional random Waystone Modifiers"
+  },
+  "197": {
+    "id": "ConquerorsSpecialVampireBeyond",
+    "name": "Risen Sanguar",
+    "icon": "skullcracking",
+    "section": "Bloodbound",
+    "color": "#D98591",
+    "desc": "Blood from slain Enemies merges to summon the Sanguar"
+  },
+  "198": {
+    "id": "ConquerorsSpecialVampireRogueExiles",
+    "name": "Bloodbound Rogues",
+    "icon": "skullcracking",
+    "section": "Bloodbound",
+    "color": "#7C2532",
+    "desc": "Contains 2 additional Bloodbound Rogue Exiles"
+  },
+  "199": {
+    "id": "ConquerorsSpecialVampireShrines",
+    "name": "Romira's Devoted",
+    "icon": "Shrines",
+    "section": "Bloodbound",
+    "color": "#CE6171",
+    "desc": "Contains 2 additional Shrines to Romira"
+  },
+  "200": {
+    "id": "ConquerorsSpecialVampireAzmeriSpirit",
+    "name": "Bloodbound Feeder",
+    "icon": "skullcracking",
+    "section": "Bloodbound",
+    "color": "#C23A4E",
+    "desc": "Contains a Bloodbound Feeder"
+  },
+  "201": {
+    "id": "ConquerorsSpecialVampireEssence",
+    "name": "Lattices of Blood",
+    "icon": "EssenceNotable2",
+    "section": "Bloodbound",
+    "color": "#D98591",
+    "desc": "Contains 2 additional Essence Packs Essence Monsters are Bloodbound"
+  },
+  "202": {
+    "id": "ConquerorsSpecialVampireStoneCircle",
+    "name": "Blood Soaked Stones",
+    "icon": "StoneCircles",
+    "section": "Bloodbound",
+    "color": "#972D3D",
+    "desc": "Contains an additional Summoning Circle Summoning Circles are bent to the will of Romira"
+  },
+  "203": {
+    "id": "ConquerorsSpecialVampireStrongbox",
+    "name": "Sanguine Stashes",
+    "icon": "AtlasIconContentStrongBox",
+    "section": "Bloodbound",
+    "color": "#E8B4BC",
+    "desc": "Contains an additional Strongboxes Strongboxes summon Bloodbound Rare monsters"
+  },
+  "204": {
+    "id": "ConquerorsSpecialVampireAllChance",
+    "name": "Sovereignty of the Bloodbound",
+    "icon": "skullcracking",
+    "section": "Bloodbound",
+    "color": "#C23A4E",
+    "main": true,
+    "desc": "All Extra Content has a chance to be infuenced by the Sanguar"
+  },
+  "205": {
+    "id": "ConquerorsSpecialVampireWildwood",
+    "name": "Crimson Wildwood",
+    "icon": "AtlasIconContentAzmeriSpirit",
+    "section": "Bloodbound",
+    "color": "#7C2532",
+    "desc": "Contains The Crimson Wildwood"
+  },
+  "206": {
+    "id": "ConquerorsEzomyteCastle",
+    "name": "Ezomyte Castle",
+    "icon": "AtlasIconContentMapBoss",
+    "section": "Ezomyte",
+    "color": "#8CA6C4",
+    "main": true,
+    "desc": "A powerful Ezomyte Stronghold guarded by a Castle Lord"
+  },
+  "207": {
+    "id": "ConquerorsMarakethCastle",
+    "name": "Maraketh Castle",
+    "icon": "AtlasIconContentMapBoss",
+    "section": "Maraketh",
+    "color": "#E2BF7D",
+    "main": true,
+    "desc": "A powerful Maraketh Stronghold guarded by a Castle Lord"
+  },
+  "208": {
+    "id": "ConquerorsKaruiCastle",
+    "name": "Karui Castle",
+    "icon": "AtlasIconContentMapBoss",
+    "section": "Karui",
+    "color": "#E0805A",
+    "main": true,
+    "desc": "A powerful Karui Stronghold guarded by a Castle Lord"
+  },
+  "209": {
+    "id": "FortressTower",
+    "name": "Precursor Tower",
+    "icon": "ElderShaperNotable1",
+    "section": "Special maps",
+    "color": "#FFF3CF",
+    "desc": "Grants additional Atlas Passive Points on Completion"
+  },
+  "210": {
+    "id": "IncreasedSupplies",
+    "name": "War Supplies",
+    "icon": "Currency2",
+    "section": "Loot and experience",
+    "color": "#45D97C",
+    "main": true,
+    "desc": "Abundant with War Supplies"
+  },
+  "211": {
+    "id": "ConquerorsEzomyteCastleAttack",
+    "name": "Ezomyte Castle Guards",
+    "icon": "AtlasIconContentMapBoss",
+    "section": "Ezomyte",
+    "color": "#B8C8DA",
+    "desc": "Defeat all Guards to enable an attack on the Castle"
+  },
+  "212": {
+    "id": "ConquerorsMarakethCastleAttack",
+    "name": "Maraketh Castle Guards",
+    "icon": "AtlasIconContentMapBoss",
+    "section": "Maraketh",
+    "color": "#EDD7AE",
+    "desc": "Defeat all Guards to enable an attack on the Castle"
+  },
+  "213": {
+    "id": "ConquerorsKaruiCastleAttack",
+    "name": "Karui Castle Guards",
+    "icon": "AtlasIconContentMapBoss",
+    "section": "Karui",
+    "color": "#ECB099",
+    "desc": "Defeat all Guards to enable an attack on the Castle"
+  },
+  "214": {
+    "id": "ConquerorsAdditionalPacksCrowbell",
+    "name": "Domain of Brambles",
+    "icon": "companionsnotable1",
+    "section": "Beasts",
+    "color": "#D7CD8C",
+    "desc": "Contains The Black Crow and many packs bramble beasts"
+  },
+  "215": {
+    "id": "ConquerorsAdditionalPacksMudburrowerhead",
+    "name": "Domain of Vermin",
+    "icon": "companionsnotable1",
+    "section": "Beasts",
+    "color": "#958836",
+    "desc": "Contains Gorian, the Moving Earth and many packs of their brood of vermin"
+  },
+  "216": {
+    "id": "ConquerorsAdditionalPacksChimerawetlands",
+    "name": "Domain of the Chimera",
+    "icon": "companionsnotable1",
+    "section": "Beasts",
+    "color": "#E7E0B8",
+    "desc": "Contains Xilozoma, the Maw-Beast and many packs of beasts infused with the elements"
+  },
+  "217": {
+    "id": "ConquerorsAdditionalPacksRathbreaker",
+    "name": "Domain of Hyenas",
+    "icon": "companionsnotable1",
+    "section": "Beasts",
+    "color": "#7A6F2C",
+    "desc": "Contains Caedron, the Hyena Lord and many packs of lesser beasts"
+  },
+  "218": {
+    "id": "ConquerorsAdditionalPacksQuadrilla",
+    "name": "Domain of Great Apes",
+    "icon": "companionsnotable1",
+    "section": "Beasts",
+    "color": "#CCBE6A",
+    "desc": "Contains Zekoa, the Headcrusher and many packs of brutish quadrapeds"
+  },
+  "219": {
+    "id": "ConquerorsAdditionalPacksMutantbird2",
+    "name": "Domain of Plague",
+    "icon": "companionsnotable1",
+    "section": "Beasts",
+    "color": "#BFAE45",
+    "desc": "Contains Chetza, the Feathered Plague and many packs of mutated wildlife"
+  },
+  "220": {
+    "id": "ConquerorsAdditionalPacksShakari",
+    "name": "Domain of Arachnoids",
+    "icon": "companionsnotable1",
+    "section": "Beasts",
+    "color": "#D7CD8C",
+    "desc": "Contains Karash, The Dune Dweller and many packs of arachnoids"
+  },
+  "221": {
+    "id": "ConquerorsAdditionalPacksGreatWhiteOne",
+    "name": "Domain of Brine",
+    "icon": "companionsnotable1",
+    "section": "Beasts",
+    "color": "#958836",
+    "desc": "Contains The Sandstrider and many packs aquatic mutations"
+  },
+  "222": {
+    "id": "DisplayOnlyPrecursorFragmentBreach",
+    "name": "Precursor Fragment: Breach",
+    "icon": "AtlasIconContentBreach",
+    "section": "Breach",
+    "color": "#7E45C7",
+    "desc": "Area has an additional Breach modifier"
+  },
+  "223": {
+    "id": "DisplayOnlyPrecursorFragmentDelirium",
+    "name": "Precursor Fragment: Delirium",
+    "icon": "AtlasIconContentDelirium",
+    "section": "Delirium",
+    "color": "#A5ABB5",
+    "desc": "Area has an additional Delirium modifier"
+  },
+  "224": {
+    "id": "DisplayOnlyPrecursorFragmentRitual",
+    "name": "Precursor Fragment: Ritual",
+    "icon": "AtlasIconContentRitual",
+    "section": "Ritual",
+    "color": "#FF8981",
+    "desc": "Area has an additional Ritual modifier"
+  },
+  "225": {
+    "id": "DisplayOnlyPrecursorFragmentExpedition",
+    "name": "Precursor Fragment: Expedition",
+    "icon": "AtlasIconContentExpedition",
+    "section": "Expedition",
+    "color": "#3169C7",
+    "desc": "Area has an additional Expedition modifier"
+  },
+  "226": {
+    "id": "DisplayOnlyPrecursorFragmentFateOfTheVaal",
+    "name": "Precursor Fragment: Temple",
+    "icon": "AtlasIconContentIncursion",
+    "section": "Vaal",
+    "color": "#FFB672",
+    "desc": "Area has an additional Temple modifier"
+  },
+  "227": {
+    "id": "DisplayOnlyPrecursorFragmentPowerfulBosses",
+    "name": "Precursor Fragment: Powerful Map Boss",
+    "icon": "AtlasIconContentMapBoss",
+    "section": "Bosses",
+    "color": "#A37C1D",
+    "desc": "Area has an additional Powerful Boss modifier"
+  },
+  "228": {
+    "id": "DisplayOnlyPrecursorFragmentAbyss",
+    "name": "Precursor Fragment: Abyss",
+    "icon": "AtlasIconContentAbyss",
+    "section": "Abyss",
+    "color": "#AFEA55",
+    "desc": "Area has an additional Abyss modifier"
+  },
+  "229": {
+    "id": "DisplayOnlyPrecursorFragmentGeneric",
+    "name": "Precursor Fragment: Generic Bonus",
+    "icon": "ItemQuantityandRarity",
+    "section": "Loot and experience",
+    "color": "#6AE196",
+    "desc": "Area has an additional Generic Bonus modifier"
+  },
+  "230": {
+    "id": "DisplayOnlyPrecursorFragmentStrongbox",
+    "name": "Precursor Fragment: Strongbox",
+    "icon": "AtlasIconContentStrongBox",
+    "section": "Strongboxes",
+    "color": "#D49563",
+    "desc": "Area has an additional Strongbox modifier"
+  },
+  "231": {
+    "id": "DisplayOnlyPrecursorFragmentAzmeriWisp",
+    "name": "Precursor Fragment: Azmeri Spirit",
+    "icon": "AtlasIconContentAzmeriSpirit",
+    "section": "Azmeri spirits",
+    "color": "#699AC7",
+    "desc": "Area has an additional Azmeri Spirit modifier"
+  },
+  "232": {
+    "id": "DisplayOnlyPrecursorFragmentEssence",
+    "name": "Precursor Fragment: Essence",
+    "icon": "EssenceNotable2",
+    "section": "Essences",
+    "color": "#1E919B",
+    "desc": "Area has an additional Essence modifier"
+  },
+  "233": {
+    "id": "DisplayOnlyPrecursorFragmentShrines",
+    "name": "Precursor Fragment: Shrines",
+    "icon": "ShrinesNode",
+    "section": "Shrines",
+    "color": "#FFEC8A",
+    "desc": "Area has an additional Shrines modifier"
+  },
+  "234": {
+    "id": "DisplayOnlyPrecursorFragmentSummoningCircles",
+    "name": "Precursor Fragment: Summoning Circles",
+    "icon": "StoneCirclesNode",
+    "section": "Summoning circles",
+    "color": "#137669",
+    "desc": "Area has an additional Summoning Circles modifier"
+  },
+  "235": {
+    "id": "DisplayOnlyPrecursorFragmentExiles",
+    "name": "Precursor Fragment: Rogue Exiles",
+    "icon": "AnarchyNode1",
+    "section": "Rogue exiles",
+    "color": "#FF9C82",
+    "desc": "Area has an additional Rogue Exiles modifier"
+  },
+  "236": {
+    "id": "DisplayOnlyCitadelIsUpgraded",
+    "name": "Citadel Improved",
+    "icon": "AtlasIconContentMapBoss",
+    "section": "Bosses",
+    "color": "#FFCE58",
+    "desc": "Citadel Boss has reached their Pinnacle of Power"
+  },
+  "237": {
+    "id": "ConquerorsAdditionalStrongbox",
+    "name": "Found Strongboxes",
+    "icon": "AtlasIconContentStrongBox",
+    "section": "Strongboxes",
+    "color": "#814F26",
+    "desc": "Contains 3 additional Strongboxes"
+  },
+  "238": {
+    "id": "ConquerorsAdditionalAzmeriWisp",
+    "name": "Wild Azmeri Spirits",
+    "icon": "AtlasIconContentAzmeriSpirit",
+    "section": "Azmeri spirits",
+    "color": "#B4DBFF",
+    "desc": "Contains 2 additional Azmeri Spirits"
+  },
+  "239": {
+    "id": "ConquerorsAdditionalEssence",
+    "name": "Scattered Essences",
+    "icon": "EssenceNotable2",
+    "section": "Essences",
+    "color": "#B0F4FA",
+    "desc": "Contains 2 additional Essence Packs"
+  },
+  "240": {
+    "id": "ConquerorsAdditionalShrines",
+    "name": "Nature's Shrines",
+    "icon": "ShrinesNode",
+    "section": "Shrines",
+    "color": "#FFF0A1",
+    "desc": "Contains 2 additional Shrines"
+  },
+  "241": {
+    "id": "ConquerorsAdditionalSummoningCircles",
+    "name": "Scattering Stones",
+    "icon": "StoneCirclesNode",
+    "section": "Summoning circles",
+    "color": "#A9E4DC",
+    "desc": "Contains 2 additional Summoning Circles"
+  },
+  "242": {
+    "id": "ConquerorsAdditionalExiles",
+    "name": "Poaching Rogues",
+    "icon": "AnarchyNode1",
+    "section": "Rogue exiles",
+    "color": "#FFB09B",
+    "desc": "Contains 2 additional Rogue Exiles"
+  },
   "1000": {
+    "id": "Corruption",
     "name": "Corruption",
     "icon": "AtlasIconContentCorruption",
+    "section": "Corruption",
+    "color": "#FF7DAB",
     "desc": "This map is Corrupted."
+  },
+  "GrandMirror": {
+    "id": "GrandMirror",
+    "name": "Grand Mirror",
+    "icon": "AtlasIconContentGigaMirror",
+    "section": "Special maps",
+    "color": "#C4F7FF",
+    "main": true,
+    "desc": "Contains a reflection of the Map Boss"
+  },
+  "CorruptedNexus": {
+    "id": "CorruptedNexus",
+    "name": "Corrupted Nexus",
+    "icon": "AtlasIconContentCorruption",
+    "section": "Corruption",
+    "color": "#FF2D78",
+    "main": true,
+    "desc": "A corrupted map with a powerful boss: clearing it cleanses the area"
+  },
+  "DeadlyMapBoss": {
+    "id": "DeadlyMapBoss",
+    "name": "Deadly Map Boss",
+    "icon": "AtlasIconContentMapBoss",
+    "section": "Bosses",
+    "color": "#FFD97D",
+    "desc": "A powerful boss of the deadliest tier"
+  },
+  "PinnacleMapBoss": {
+    "id": "PinnacleMapBoss",
+    "name": "Pinnacle Map Boss",
+    "icon": "AtlasIconContentMapBoss",
+    "section": "Bosses",
+    "color": "#C79724",
+    "desc": "A pinnacle boss"
+  },
+  "AtlasPoint": {
+    "id": "AtlasPoint",
+    "name": "Atlas Point",
+    "icon": "ItemQuantity",
+    "section": "Special maps",
+    "color": "#FF6B5E",
+    "desc": "Killing the Map Boss grants an Atlas passive point"
+  },
+  "AbyssBoss": {
+    "id": "AbyssBoss",
+    "name": "Abyss Boss",
+    "icon": "AtlasIconContentAbyssOverrun",
+    "section": "Abyss",
+    "color": "#79B322",
+    "desc": "Contains an Abyss boss"
   }
 }

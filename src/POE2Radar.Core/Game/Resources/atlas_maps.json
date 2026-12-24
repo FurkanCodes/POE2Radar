@@ -258,7 +258,8 @@
       "type": "normal",
       "group": "map",
       "tags": [
-         "lineage"
+         "lineage",
+         "deadlyboss"
       ],
       "translates": {
          "english": "Sacred Reservoir",
@@ -1070,7 +1071,8 @@
       "type": "normal",
       "group": "map",
       "tags": [
-         "arbiter"
+         "arbiter",
+         "deadlyboss"
       ],
       "translates": {
          "english": "The Matriarch Halls",
@@ -1091,7 +1093,8 @@
       "group": "map",
       "tags": [
          "arbiter",
-         "quest"
+         "quest",
+         "deadlyboss"
       ],
       "translates": {
          "english": "The Matriarch Halls",
@@ -1111,7 +1114,8 @@
       "type": "normal",
       "group": "map",
       "tags": [
-         "arbiter"
+         "arbiter",
+         "deadlyboss"
       ],
       "translates": {
          "english": "The Patriarch Halls",
@@ -1132,7 +1136,8 @@
       "group": "map",
       "tags": [
          "arbiter",
-         "quest"
+         "quest",
+         "deadlyboss"
       ],
       "translates": {
          "english": "The Patriarch Halls",
@@ -1328,7 +1333,7 @@
       }
    },
    "MapPrecipice": {
-      "name": "Precipice",
+      "name": "Forge",
       "type": "normal",
       "group": "map",
       "tags": [],
@@ -2028,7 +2033,8 @@
       "type": "normal",
       "group": "map",
       "tags": [
-         "arbiter"
+         "arbiter",
+         "deadlyboss"
       ],
       "translates": {
          "english": "The Copper Citadel",
@@ -2068,7 +2074,9 @@
       "name": "The Withered Willow",
       "type": "normal",
       "group": "map",
-      "tags": [],
+      "tags": [
+         "pinnacle"
+      ],
       "translates": {
          "english": "The Withered Willow",
          "french": "Le Saule flétri",
@@ -2087,7 +2095,8 @@
       "type": "normal",
       "group": "map",
       "tags": [
-         "traverse"
+         "traverse",
+         "pinnacle"
       ],
       "translates": {
          "english": "The Origin Tower",
@@ -2107,7 +2116,8 @@
       "type": "normal",
       "group": "map",
       "tags": [
-         "traverse"
+         "traverse",
+         "pinnacle"
       ],
       "translates": {
          "english": "Ruins of Kingsmarch",
@@ -2127,7 +2137,8 @@
       "type": "normal",
       "group": "map",
       "tags": [
-         "arbiter"
+         "arbiter",
+         "deadlyboss"
       ],
       "translates": {
          "english": "The Iron Citadel",
@@ -2147,7 +2158,8 @@
       "type": "normal",
       "group": "map",
       "tags": [
-         "quest"
+         "quest",
+         "deadlyboss"
       ],
       "translates": {
          "english": "Western Enigma Chamber",
@@ -2167,7 +2179,8 @@
       "type": "normal",
       "group": "map",
       "tags": [
-         "lineage"
+         "lineage",
+         "deadlyboss"
       ],
       "translates": {
          "english": "The Jade Isles",
@@ -2187,7 +2200,8 @@
       "type": "normal",
       "group": "map",
       "tags": [
-         "traverse"
+         "traverse",
+         "pinnacle"
       ],
       "translates": {
          "english": "The Burning Monolith",
@@ -2207,7 +2221,8 @@
       "type": "normal",
       "group": "map",
       "tags": [
-         "traverse"
+         "traverse",
+         "pinnacle"
       ],
       "translates": {
          "english": "Caer Tarth",
@@ -2227,7 +2242,8 @@
       "type": "normal",
       "group": "map",
       "tags": [
-         "arbiter"
+         "arbiter",
+         "deadlyboss"
       ],
       "translates": {
          "english": "The Stone Citadel",
@@ -2247,7 +2263,8 @@
       "type": "normal",
       "group": "map",
       "tags": [
-         "quest"
+         "quest",
+         "deadlyboss"
       ],
       "translates": {
          "english": "Eastern Enigma Chamber",
@@ -2520,7 +2537,9 @@
       "name": "Western Gateway",
       "type": "unique",
       "group": "map",
-      "tags": [],
+      "tags": [
+         "deadlyboss"
+      ],
       "translates": {
          "english": "Western Gateway",
          "french": "Portail occidental",
@@ -2556,7 +2575,9 @@
       "name": "Eastern Gateway",
       "type": "unique",
       "group": "map",
-      "tags": [],
+      "tags": [
+         "deadlyboss"
+      ],
       "translates": {
          "english": "Eastern Gateway",
          "french": "Portail oriental",
@@ -2719,7 +2740,8 @@
       "type": "normal",
       "group": "map",
       "tags": [
-         "lineage"
+         "lineage",
+         "deadlyboss"
       ],
       "translates": {
          "english": "Sealed Vault",
@@ -2870,19 +2892,11 @@
       "group": "map",
       "tags": [
          "boss",
-         "ritual"
+         "ritual",
+         "pinnacle"
       ],
       "translates": {
-         "english": "Crux of Nothingness",
-         "french": "Cœur du Rien",
-         "german": "Der Kern des Nichts",
-         "japanese": "無の中核",
-         "korean": "허무의 핵심",
-         "portuguese": "Cerne do Nada",
-         "russian": "Суть небытия",
-         "spanish": "El quid de la nada",
-         "thai": "รากฐานความว่างเปล่า",
-         "traditional chinese": "無量困境"
+         "english": "Crux of Nothingness"
       }
    },
    "ChayulaLeague_Tower": {
@@ -3152,7 +3166,8 @@
       "group": "map",
       "tags": [
          "boss",
-         "expedition"
+         "expedition",
+         "deadlyboss"
       ],
       "translates": {
          "english": "Sprawling Jungle",
@@ -3173,7 +3188,8 @@
       "group": "map",
       "tags": [
          "boss",
-         "expedition"
+         "expedition",
+         "deadlyboss"
       ],
       "translates": {
          "english": "Mournful Cliffside",
@@ -3194,7 +3210,8 @@
       "group": "map",
       "tags": [
          "boss",
-         "expedition"
+         "expedition",
+         "deadlyboss"
       ],
       "translates": {
          "english": "Obscure Island",
@@ -3215,7 +3232,8 @@
       "group": "map",
       "tags": [
          "boss",
-         "expedition"
+         "expedition",
+         "deadlyboss"
       ],
       "translates": {
          "english": "Secluded Temple",
@@ -3631,18 +3649,6 @@
          "english": "The Ziggurat Refuge"
       }
    },
-   "RitualLeagueBoss": {
-      "name": "Crux of Nothingness",
-      "type": "normal",
-      "group": "map",
-      "tags": [
-         "boss",
-         "ritual"
-      ],
-      "translates": {
-         "english": "Crux of Nothingness"
-      }
-   },
    "PlayerAtlasHideout": {
       "name": "Player Hideout",
       "type": "normal",
@@ -3651,5 +3657,207 @@
       "translates": {
          "english": "Player Hideout"
       }
+   },
+   "MapPlaza": {
+      "name": "Plaza",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapOverlook": {
+      "name": "Vaal City",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "Conquerors_Castle_KaruiPvP": {
+      "name": "Karui Castle",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapAcademy": {
+      "name": "Epitaph",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapMausoleum": {
+      "name": "Mausoleum",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapCabaret": {
+      "name": "Cabaret",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapKingdomsEdge": {
+      "name": "Deserted",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "Abyss_Pinnacle": {
+      "name": "The Well of Souls",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "pinnacle"
+      ]
+   },
+   "MapGhetto": {
+      "name": "Ghetto",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapUrbanPark": {
+      "name": "Riverhold",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapWharf": {
+      "name": "Wharf",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapSeptic": {
+      "name": "Septic",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapDivineHeights": {
+      "name": "Lofty Summit",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapSuburb": {
+      "name": "Necropolis",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapMarooned": {
+      "name": "Sandspit",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapBirdColony": {
+      "name": "Colony",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "IncursionHubEndgame": {
+      "name": "Vaal Ruins",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapAmphitheatre": {
+      "name": "Amphitheatre",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapArchives": {
+      "name": "Archives",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapAshlands": {
+      "name": "Ashlands",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapAsylum": {
+      "name": "Asylum",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapCatacombs": {
+      "name": "Catacombs",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapChateau": {
+      "name": "Chateau",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapCircuit": {
+      "name": "Circuit",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapCloister": {
+      "name": "Cloister",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapCrossing": {
+      "name": "Crossing",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapDocks": {
+      "name": "Docks",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapDomes": {
+      "name": "Domes",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapDomicile": {
+      "name": "Domicile",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapHideoutEstate_Claimable": {
+      "name": "Estate Hideout",
+      "type": "normal",
+      "group": "map",
+      "tags": [
+         "hideout"
+      ]
+   },
+   "MapTrail": {
+      "name": "Creek",
+      "type": "normal",
+      "group": "map",
+      "tags": []
+   },
+   "MapUniqueMerchant05": {
+      "name": "Guidance on the Peaks",
+      "type": "unique",
+      "group": "map",
+      "tags": []
+   },
+   "MapUniqueMerchant06": {
+      "name": "Hushed Sanctuary",
+      "type": "unique",
+      "group": "map",
+      "tags": []
    }
 }

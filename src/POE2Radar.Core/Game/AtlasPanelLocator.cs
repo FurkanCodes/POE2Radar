@@ -24,10 +24,38 @@ public static class AtlasPanelLocator
         nint NodeList,
         nint UiManager);
 
+    /// <summary>
+    /// The Atlas page by its fixed place in the world map window. The window and its nodes exist all the time; it only
+    /// counts as open while that page is the one on screen, not while an act page is.
+    /// </summary>
+    internal static bool TryGetAtlasPage(MemoryReader reader, nint inGameState, out nint page, out nint panel, out bool open)
+    {
+        page = panel = 0;
+        open = false;
+        var ui = inGameState == 0 ? 0 : SafePtr(reader, inGameState + Poe2.InGameState.KeyboardUiRootStructPtr);
+        if (ui == 0) return false;
+        panel = SafePtr(reader, ui + Poe2.UiRootStruct.WorldMapPanelPtr);
+        var pages = Child(reader, panel, Poe2.UiRootStruct.WorldMapPagesChild);
+        page = Child(reader, pages, Poe2.UiRootStruct.WorldMapAtlasPage);
+        if (page == 0) return false;
+        open = IsLocallyVisible(reader, panel) && IsLocallyVisible(reader, pages) && IsLocallyVisible(reader, page);
+        return true;
+    }
+
+    private static nint Child(MemoryReader reader, nint element, int index)
+    {
+        if (element == 0 || SafePtr(reader, element + Poe2.UiElement.Self) != element) return 0;
+        var first = SafePtr(reader, element + Poe2.UiElement.Children);
+        if (first == 0 || !reader.TryReadStruct<nint>(element + Poe2.UiElement.ChildrenEnd, out var last)
+            || index >= ((long)last - first) / 8) return 0;
+        var child = SafePtr(reader, first + index * 8);
+        return child != 0 && SafePtr(reader, child + Poe2.UiElement.Self) == child ? child : 0;
+    }
+
     public static PanelDiag GetDiag(MemoryReader reader, nint inGameState)
     {
         var resolved = TryResolveNodeListAndPanel(reader, inGameState, out var list, out var mgr, out var panel);
-        var open = resolved
+        var open = resolved && IsAtlasOpen(reader, inGameState)
             && IsLocallyVisible(reader, panel)
             && IsLocallyVisible(reader, list);
         return new PanelDiag(resolved, open, list, mgr);
@@ -37,6 +65,7 @@ public static class AtlasPanelLocator
     {
         if (!TryResolveNodeListAndPanel(reader, inGameState, out var list, out _, out var panel))
             return false;
+        if (TryGetAtlasPage(reader, inGameState, out var page, out _, out var shown) && page == list) return shown;
         // The persistent panel's own visible bit is the authoritative open/close signal.
         // The node-list and its runtime Parent chain can remain visible after the panel closes.
         return IsLocallyVisible(reader, panel)
@@ -63,6 +92,24 @@ public static class AtlasPanelLocator
         uiManager = 0;
         atlasPanel = 0;
         if (inGameState == 0) return false;
+
+        // Looking for the page by its flags is only for the controller layout: an act page or an empty list looks the same.
+        if (TryGetAtlasPage(reader, inGameState, out var page, out var worldMap, out var open))
+        {
+            var pad = SafePtr(reader, inGameState + Poe2.InGameState.GamepadUiRootStructPtr);
+            if (!open && pad != 0 && TryResolveNodeListFromManager(reader, pad, out var padList, out var padPanel)
+                && IsLocallyVisible(reader, padPanel) && ScoreNodeList(reader, padList) > 1050)
+            {
+                nodeList = padList;
+                uiManager = pad;
+                atlasPanel = padPanel;
+                return true;
+            }
+            nodeList = page;
+            uiManager = SafePtr(reader, inGameState + Poe2.InGameState.KeyboardUiRootStructPtr);
+            atlasPanel = worldMap;
+            return true;
+        }
 
         Span<nint> managers = stackalloc nint[8];
         var managerCount = FillManagerCandidates(reader, inGameState, managers, preferManager);

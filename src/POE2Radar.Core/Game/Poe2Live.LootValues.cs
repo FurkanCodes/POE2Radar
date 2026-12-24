@@ -67,6 +67,31 @@ public sealed partial class Poe2Live
         return result0;
     }
 
+    /// <summary>The item lying on the ground as one entity, read like an item in the stash. Null when it is gone.</summary>
+    public StashValueSlot? ReadGroundItem(nint entity)
+    {
+        var wi = ResolveComponent(entity, "WorldItem");
+        var item = wi == 0 ? 0 : Ptr(wi + Poe2.WorldItemComponent.ItemEntity);
+        var path = item == 0 ? "" : ReadMetadata(item);
+        return path.StartsWith("Metadata/Items/", StringComparison.Ordinal)
+            ? ReadStashValueSlot(0, item, default, StashValuePanel.Stash, false, path) : null;
+    }
+
+    /// <summary>Where the open windows at the left and right side of the screen are.</summary>
+    public List<UiRect> SidePanels(nint inGameState, float winW, float winH)
+    {
+        var result = new List<UiRect>(2);
+        var manager = Ptr(inGameState + Poe2.InGameState.KeyboardUiRootStructPtr);
+        if (manager == 0) manager = Ptr(inGameState + Poe2.InGameState.GamepadUiRootStructPtr);
+        if (manager == 0) return result;
+        foreach (var offset in (ReadOnlySpan<int>)[Poe2.UiRootStruct.LeftPanelPtr, Poe2.UiRootStruct.RightPanelPtr])
+            if (TryUiElementRect(Ptr(manager + offset), winW, winH, out var x, out var y, out var w, out var h))
+                result.Add(new UiRect(x, y, w, h));
+        return result;
+    }
+
+    public nint UiElementParent(nint element) => element == 0 ? 0 : Ptr(element + Poe2.UiElement.Parent);
+
     private (Rarity, string?, bool, string?, string?) ReadIdentityFromItem(nint item)
     {
         var rarity = Rarity.NonMonster;
@@ -125,7 +150,7 @@ public sealed partial class Poe2Live
     }
 
     public bool TryUiElementRect(nint el, float winW, float winH, out float x, out float y, out float w, out float h,
-        string? requireFirstLine = null)
+        string? requireFirstLine = null, Dictionary<nint, (float X, float Y)>? parentPositions = null)
     {
         x = y = w = h = 0f;
         if (el == 0) return false;
@@ -142,7 +167,7 @@ public sealed partial class Poe2Live
         _reader.TryReadStruct<System.Numerics.Vector2>(el + Poe2.UiElement.SizeW, out var sz);
         var (sw, sh) = UiScaleValue(idx, mul, winW, winH);
         if (sw <= 0f || sh <= 0f) return false;
-        var (px, py) = UiUnscaledPos(el, 0, winW, winH);
+        var (px, py) = UiUnscaledPos(el, 0, winW, winH, parentPositions);
         if (!float.IsFinite(px) || !float.IsFinite(py)) return false;
         x = px * sw; y = py * sh; w = sz.X * sw; h = sz.Y * sh;
         return w > 1f && h > 1f;
@@ -167,13 +192,17 @@ public sealed partial class Poe2Live
         return (w, h);
     }
 
-    private (float x, float y) UiUnscaledPos(nint el, int depth, float winW, float winH)
+    /// <param name="known">Positions already read for this frame; elements in the same list share their parent.</param>
+    private (float x, float y) UiUnscaledPos(nint el, int depth, float winW, float winH, Dictionary<nint, (float X, float Y)>? known = null)
     {
         _reader.TryReadStruct<System.Numerics.Vector2>(el + Poe2.UiElement.RelativePos, out var rel);
         var parent = Ptr(el + Poe2.UiElement.Parent);
         if (parent == 0 || depth >= 64) return (rel.X, rel.Y);
 
-        var (ppx, ppy) = UiUnscaledPos(parent, depth + 1, winW, winH);
+        (float X, float Y) at;
+        if (known is null) at = UiUnscaledPos(parent, depth + 1, winW, winH);
+        else if (!known.TryGetValue(parent, out at)) known[parent] = at = UiUnscaledPos(parent, depth + 1, winW, winH, known);
+        var (ppx, ppy) = at;
 
         if (_reader.TryReadStruct<uint>(el + Poe2.UiElement.Flags, out var flags)
             && (flags & (1u << Poe2.UiElement.FlagModifyPosBit)) != 0)

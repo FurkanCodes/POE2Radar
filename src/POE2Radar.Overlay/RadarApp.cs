@@ -726,7 +726,12 @@ public sealed partial class RadarApp : IDisposable
                 ? StealthIdentity.WindowTitle
                 : $"{StealthIdentity.WindowTitle}{generation}");
         overlay.SetExternalSettingsAction(OpenClassicSettings);
+        overlay.FocusAtlas = FocusAtlas;
+        overlay.AtlasFocusStatus = () => _atlasFocusStatus;
         var viewReader = new MemoryReader(_process);   // drawn on its own thread
+        var labelReader = new Poe2Live(viewReader, 0);   // only for reading labels it is given
+        overlay.ReadLabel = (label, screen, parents) => labelReader.TryUiElementRect(label.Element, screen.X, screen.Y,
+            out var x, out var y, out var w, out var h, label.FirstLine, parents) ? new Poe2Live.UiRect(x, y, w, h) : null;
         overlay.ReadView = () => Poe2Live.ReadView(viewReader, _inGameStateForApi, _playerRender);
         overlay.ReadPosition = (entity, render) => Poe2Live.ReadPosition(viewReader, entity, render);
         overlay.ReadHealth = (entity, life) => _live.ReadHealth(viewReader, entity, life);
@@ -963,6 +968,7 @@ public sealed partial class RadarApp : IDisposable
         RefreshSekhemaSafe(live, snap, windowWidth, windowHeight, drawActive);
         RefreshWaystoneAlchemy(live, realActive);
         RefreshPickup(live, snap, windowWidth, windowHeight, realActive);
+        if (live.InGame && _settings.LootValue.Enabled && _lootPriceCadence.IsDue(1)) UpdatePrices(live);
 
         if (live.InGame)
             RefreshLootTracker(live, snap);
@@ -1127,6 +1133,7 @@ public sealed partial class RadarApp : IDisposable
             Sekhema: _sekhemaView,
             ExpeditionPlanner: _expeditionView,
             StashValueLabels: _stashValueLabels,
+            LootValues: _lootValueLabels,
             StashUtilityHighlights: _stashUtilityHighlights,
             HoveredStashTier: _hoveredStashTier,
             WaystoneAlchemyHints: _waystoneAlchemyHints,
@@ -2889,10 +2896,13 @@ public sealed partial class RadarApp : IDisposable
     }
 
     /// <summary>Atlas UI closed — hide overlay, free node snapshot, reset route state.</summary>
+    private int _atlasTagsVersion;
+
     private void CloseAtlasSession()
     {
         _atlasOpen = false;
         _builtAtlasOnce = false;
+        _atlasFocusStatus = "";
         _lastAtlasContentSig = 0;
         _atlas.ClearSession();
         lock (_atlasNodesCacheLock) _atlasNodesCache = new();
@@ -2961,6 +2971,8 @@ public sealed partial class RadarApp : IDisposable
             ? AtlasNodeReadMode.Positions
             : AtlasNodeReadMode.Full;
         var nodes = _atlas.ReadNodes(inGameState, readMode, OverlayWidth, OverlayHeight);
+        var tagsChanged = _atlasTagsVersion != _atlas.TagsVersion;
+        _atlasTagsVersion = _atlas.TagsVersion;
         if (nodes.Count == 0)
         {
             var panelOpen = _atlas.IsAtlasOpen(inGameState);
@@ -2981,7 +2993,7 @@ public sealed partial class RadarApp : IDisposable
         _atlasOpen = true;
         lock (_atlasNodesCacheLock)
         {
-            if (readMode == AtlasNodeReadMode.Full)
+            if (readMode == AtlasNodeReadMode.Full || tagsChanged)
                 _atlasNodesCache = new List<Poe2Atlas.AtlasNodeLive>(nodes);
             else if (_atlasNodesCache.Count == 0)
                 _atlasNodesCache = new List<Poe2Atlas.AtlasNodeLive>(nodes);
@@ -2991,7 +3003,7 @@ public sealed partial class RadarApp : IDisposable
         if (scales.Count > 0) _atlasZoom = scales[scales.Count / 2];
 
         var contentSig = ComputeAtlasContentSig(nodes.Count);
-        var catalogStale = !_builtAtlasOnce || contentSig != _lastAtlasContentSig;
+        var catalogStale = !_builtAtlasOnce || tagsChanged || readMode == AtlasNodeReadMode.Full || contentSig != _lastAtlasContentSig;
         _lastAtlasContentSig = contentSig;
         _builtAtlasOnce = true;
 
@@ -3398,6 +3410,9 @@ public sealed partial class RadarApp : IDisposable
     private static bool ContentLabelMatches(in Poe2Atlas.AtlasNodeLive node, string label)
     {
         if (string.IsNullOrWhiteSpace(label)) return false;
+        // Known content by its whole name: "Abyss" is not "Abyssal Depths".
+        if (AtlasCatalog.Shared.MapContentInfoFor(label) is not null)
+            return node.Tags is { Count: > 0 } && node.Tags.Contains(label, StringComparer.OrdinalIgnoreCase);
         if (node.Tags is { Count: > 0 })
             foreach (var t in node.Tags)
                 if (t.Contains(label, StringComparison.OrdinalIgnoreCase)) return true;

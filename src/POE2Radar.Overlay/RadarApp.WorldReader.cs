@@ -38,6 +38,7 @@ public sealed partial class RadarApp
             _state = RadarState.Empty;
             _worldTickMs = 0;
             if (_atlasOpen) CloseAtlasSession();
+            _lootValueLabels = LootValueLabels.Empty;
             return;
         }
 
@@ -96,6 +97,7 @@ public sealed partial class RadarApp
                 ? entityDots.ToArray()
                 : entityDots.Where(e => e.Address != localPlayer).ToArray();
             entities = entityDots;
+            RefreshLootValues(inGameState, areaInstance, rawEntities);
             _worldDoorOverrides = BuildDoorOverrides(entities);
             // Always fed, so switching the setting on shows what was already passed.
             rememberedMonsters = _monsterMemory.Update(areaInstance, areaHash, player, entityDots,

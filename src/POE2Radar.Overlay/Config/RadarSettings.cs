@@ -148,6 +148,7 @@ public sealed class RadarSettings
     public RunecraftSettings Runecraft { get; set; } = new();
     public SekhemaSettings Sekhema { get; set; } = new();
     public StashValueSettings StashValue { get; set; } = new();
+    public LootValueSettings LootValue { get; set; } = new();
     public StashUtilitySettings StashUtility { get; set; } = new();
     public WaystoneAlchemySettings WaystoneAlchemy { get; set; } = new();
     public PickupHelperSettings PickupHelper { get; set; } = new();
@@ -670,6 +671,8 @@ public sealed class RadarSettings
             changed = true;
         }
 
+        changed |= AddMissingAtlasContent();
+
         if (!AtlasRoutePresentationGhParityMigrated)
         {
             AtlasShowRouteChevrons = false;
@@ -771,6 +774,45 @@ public sealed class RadarSettings
             }
             return repaired;
         }
+    }
+
+    public const string AtlasContentGroupKey = "content";
+
+    /// <summary>What every content had before each got its own color; entries still on it were never changed by the user.</summary>
+    private const string OldAtlasContentColor = "#FFD933";
+
+    /// <summary>One switch per content the Atlas can have. New content is added to the user's own list, switched off.</summary>
+    private bool AddMissingAtlasContent()
+    {
+        var group = AtlasRouteGroups.FirstOrDefault(g => g.BuiltInKey == AtlasContentGroupKey);
+        var changed = group is null;
+        if (group is null)
+            AtlasRouteGroups.Insert(Math.Min(1, AtlasRouteGroups.Count), group = new AtlasRouteGroupSettings
+            {
+                Name = "Map content",
+                BuiltInKey = AtlasContentGroupKey,
+                Locked = true,
+                DrawPaths = true,
+                LineThickness = 6f,
+                Color = OldAtlasContentColor,
+            });
+        var have = group.Entries.Select(e => e.Match).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var content in AtlasCatalog.Shared.MapContents.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase))
+        {
+            if (!have.Add("content:" + content.Name))
+            {
+                foreach (var entry in group.Entries.Where(e => e.Match.Equals("content:" + content.Name, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(e.Color, OldAtlasContentColor, StringComparison.OrdinalIgnoreCase)))
+                {
+                    entry.Color = content.Color;
+                    changed = true;
+                }
+                continue;
+            }
+            group.Entries.Add(new AtlasRouteEntrySettings { Name = content.Name, Match = "content:" + content.Name, Color = content.Color, MaxHops = 0 });
+            changed = true;
+        }
+        return changed;
     }
 
     private static List<AtlasRouteGroupSettings> BuildDefaultAtlasRouteGroups()
@@ -1138,6 +1180,21 @@ public sealed class SekhemaProfileSettings
             ["Honour"] = 50, ["Boon"] = 200, ["Curse"] = 0, ["Random"] = 0,
         },
     };
+}
+
+/// <summary>Prices next to the names of dropped items.</summary>
+public sealed class LootValueSettings
+{
+    public bool Enabled { get; set; } = false;
+    public int DisplayCurrency { get; set; } = 1; // 0 = Divine, 1 = Exalted, 2 = Chaos
+    /// <summary>In Exalted, whatever currency is shown. 0 = everything that has a price.</summary>
+    public float HideBelowEx { get; set; } = 0f;
+    public float HighlightMinEx { get; set; } = 10f;
+    /// <summary>Tells which unique an unidentified one is.</summary>
+    public bool NameUnidentifiedUniques { get; set; } = true;
+    public float FontScale { get; set; } = 1f;
+    public string TextColor { get; set; } = "#FFEB8C";
+    public string HighlightColor { get; set; } = "#50FF78";
 }
 
 public sealed class StashValueSettings

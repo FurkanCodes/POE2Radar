@@ -83,7 +83,7 @@ public static class Atlas2Defaults
     {
         var hasCorruption = ContentHas(node, "Corruption") || ContentHas(node, "CoalescedCorruption");
         var hasBoss = ContentHas(node, "Powerful Map Boss") || ContentHas(node, "PowerfulMapBoss")
-            || ContentHas(node, "Deadly Map Boss") || ContentHas(node, "DeadlyMapBoss");
+            || ContentHas(node, "Pinnacle Map Boss") || ContentHas(node, "Deadly Map Boss") || ContentHas(node, "DeadlyMapBoss");
         if (!hasCorruption || !hasBoss) return false;
         var map = !string.IsNullOrEmpty(node.MapCode) ? AtlasCatalog.Shared.Map(node.MapCode) : null;
         if (map?.Tags.Any(t => t.Equals("arbiter", StringComparison.OrdinalIgnoreCase)) == true)

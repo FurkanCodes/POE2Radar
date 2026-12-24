@@ -120,6 +120,18 @@ internal static partial class OverlayNative
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool GetClientRect(nint hwnd, out RECT lpRect);
 
+    [LibraryImport("user32.dll", EntryPoint = "WindowFromPoint")]
+    private static partial nint WindowFromPoint(POINT point);
+
+    /// <summary>True when a click at this screen point goes to a window of the process.</summary>
+    public static bool IsWindowOfProcess(POINT screenPoint, int processId)
+    {
+        var window = WindowFromPoint(screenPoint);
+        if (window == 0) return false;
+        GetWindowThreadProcessId(window, out var pid);
+        return (int)pid == processId;
+    }
+
     [LibraryImport("user32.dll", EntryPoint = "ClientToScreen")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool ClientToScreen(nint hwnd, ref POINT lpPoint);

@@ -341,6 +341,8 @@ internal sealed partial class OffsetFinderEngine(ProcessHandle process, MemoryRe
     private void FindAtlas(nint root)
     {
         string[] fields = [.. OffsetOverrides.Names.Where(n => n.StartsWith("Atlas", StringComparison.Ordinal))];
+        fields = [.. fields, "UiRootStruct.WorldMapPanelPtr", "UiRootStruct.WorldMapPagesChild", "UiRootStruct.WorldMapAtlasPage"];
+        FindAtlasPage(root);
         if (root == 0 || !AtlasPanelLocator.IsAtlasOpen(reader, _inGameState)
             || !AtlasPanelLocator.TryResolveNodeList(reader, _inGameState, out var canvas, out _))
         {
@@ -348,32 +350,39 @@ internal sealed partial class OffsetFinderEngine(ProcessHandle process, MemoryRe
             return;
         }
 
-        var nodes = Children(canvas, 20000).Where(IsElement).GroupBy(Ptr).OrderByDescending(g => g.Count()).FirstOrDefault()?.ToList() ?? [];
-        if (nodes.Count < 50)
+        // The page holds more pieces of fog than map nodes; only the nodes each have a cell of their own.
+        List<nint> nodes = [];
+        List<(nint Node, byte[] Bytes)> sample = [];
+        List<int> grid = [];
+        foreach (var kind in Children(canvas, 20000).Where(IsElement).GroupBy(Ptr).OrderByDescending(g => g.Count()))
+        {
+            if (kind.Count() < 50 || grid.Count > 0) break;
+            nodes = kind.ToList();
+            sample = nodes.Take(600).Select(n => (Node: n, Bytes: Block(n, 0x480))).Where(n => n.Bytes.Length > 0).ToList();
+            grid = Scan(0x280, 0x470, 4, o =>
+            {
+                var cells = new HashSet<(int, int)>();
+                var distinctX = new HashSet<int>();
+                foreach (var n in sample)
+                {
+                    var (x, y) = (At<int>(n.Bytes, o), At<int>(n.Bytes, o + 4));
+                    if (Math.Abs(x) > 1000 || Math.Abs(y) > 1000) return false;
+                    cells.Add((x, y));
+                    distinctX.Add(x);
+                }
+                return cells.Count > sample.Count * 0.98 && distinctX.Count > 10;
+            });
+        }
+        if (nodes.Count == 0)
         {
             Needs("open the Atlas map", fields);
             return;
         }
-        var sample = nodes.Take(600).Select(n => (Node: n, Bytes: Block(n, 0x480))).Where(n => n.Bytes.Length > 0).ToList();
-
-        var grid = Scan(0x280, 0x470, 4, o =>
-        {
-            var cells = new HashSet<(int, int)>();
-            var distinctX = new HashSet<int>();
-            foreach (var n in sample)
-            {
-                var (x, y) = (At<int>(n.Bytes, o), At<int>(n.Bytes, o + 4));
-                if (Math.Abs(x) > 1000 || Math.Abs(y) > 1000) return false;
-                cells.Add((x, y));
-                distinctX.Add(x);
-            }
-            return cells.Count > sample.Count * 0.98 && distinctX.Count > 10;
-        });
         Set("AtlasNode.GridPos", grid, $"unique grid cell on each of {nodes.Count} nodes");
         if (grid.Count == 0) return;
 
         Set("AtlasNode.MapNodeId", Scan(0x280, 0x470, 8, o => sample.Count(n => MapCode((nint)At<long>(n.Bytes, o)).Length > 0) > sample.Count * 0.95).Take(1), "map code on each node");
-        foreach (var f in new[] { "Content", "State", "Biome", "Flags", "Completion", "ContentVec" })
+        foreach (var f in new[] { "Content", "State", "Biome", "Flags", "Completion" })
             Derive($"AtlasNode.{f}", "AtlasNode.GridPos");
         if (sample.Any(n => n.Bytes[Poe2.AtlasNode.Biome] > 40)) _found.Remove("AtlasNode.Biome");
 

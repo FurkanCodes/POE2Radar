@@ -18,13 +18,14 @@ public sealed class AtlasCatalog
         string Description, bool IsFlag, bool Show);
     public readonly record struct MapGroupInfo(string Name, string Color, string FontColor, string[] Maps);
     public readonly record struct RouteTargetInfo(string Name, string Match, string Color, int MaxHops, bool Enabled);
-    public readonly record struct MapContentMeta(string Name, string? IconBasename, string Description);
+    public readonly record struct MapContentMeta(string Name, string? IconBasename, string Description, string Section = "Other", string Color = "#FFD933", bool IsSectionMain = false);
 
     private readonly Dictionary<string, MapInfo> _maps = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ContentInfo> _contentByKey = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ContentInfo> _contentByLabel = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, MapContentMeta> _mapContent = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<uint, MapContentMeta> _mapContentByBadgeId = new();
+    private readonly Dictionary<string, string> _mapContentById = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Dictionary<string, string>> _mapTranslations = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Dictionary<string, (string Name, string Desc)>> _mapContentTranslations = new(StringComparer.OrdinalIgnoreCase);
 
@@ -135,6 +136,9 @@ public sealed class AtlasCatalog
         return key != 0 && _mapContentByBadgeId.TryGetValue(key, out var meta) ? meta.Name : null;
     }
 
+    /// <summary>Name of the content the game calls <paramref name="id"/> ("PowerfulMapBoss").</summary>
+    public string? MapContentNameForId(string id) => id.Length > 0 && _mapContentById.TryGetValue(id, out var name) ? name : null;
+
     private static AtlasCatalog Load()
     {
         var cat = new AtlasCatalog
@@ -223,8 +227,13 @@ public sealed class AtlasCatalog
                 if (string.IsNullOrWhiteSpace(name)) continue;
                 var icon = v.TryGetProperty("icon", out var ic) ? ic.GetString() : null;
                 var desc = v.TryGetProperty("desc", out var d) ? d.GetString() ?? "" : "";
-                var meta = new MapContentMeta(name, icon, desc);
+                var meta = new MapContentMeta(name, icon, desc,
+                    v.TryGetProperty("section", out var se) ? se.GetString() ?? "Other" : "Other",
+                    v.TryGetProperty("color", out var co) ? co.GetString() ?? "#FFD933" : "#FFD933",
+                    v.TryGetProperty("main", out _));
                 _mapContent[name] = meta;
+                if (v.TryGetProperty("id", out var gameId) && gameId.GetString() is { Length: > 0 } key)
+                    _mapContentById[key] = name;
                 if (uint.TryParse(prop.Name, out var id))
                     _mapContentByBadgeId[id] = meta;
 

@@ -89,4 +89,31 @@ public sealed class AtlasCatalogTests
     {
         Assert.Equal("Great Beast", AtlasCatalog.Shared.MapContentNameForBadgeId(0x0002006F));
     }
+
+    [Fact]
+    public void ContentIsKnownByTheGamesOwnId()
+    {
+        Assert.Equal("Powerful Map Boss", AtlasCatalog.Shared.MapContentNameForId("PowerfulMapBoss"));
+        Assert.Equal("Corruption", AtlasCatalog.Shared.MapContentNameForBadgeId(0x000203E8));
+        Assert.Equal("Behemoth's Bounty", AtlasCatalog.Shared.MapContentNameForBadgeId(140));
+        Assert.NotNull(AtlasCatalog.Shared.MapContentInfoFor("Corrupted Nexus"));
+        Assert.NotNull(AtlasCatalog.Shared.MapContentInfoFor("Grand Mirror"));
+    }
+
+    [Theory]
+    [InlineData("", "Powerful Map Boss", true)]
+    [InlineData("deadlyboss", "Deadly Map Boss", true)]
+    [InlineData("pinnacle", "Pinnacle Map Boss", true)]
+    [InlineData("arbiter", "Powerful Map Boss", false)]
+    public void CorruptedMapWithABossIsACorruptedNexus(string mapTag, string boss, bool nexus)
+    {
+        List<string> tags = ["Powerful Map Boss", "Corruption"];
+        Poe2Atlas.AddDerivedContent(tags, [mapTag]);
+        Assert.Contains(boss, tags);
+        Assert.Equal(nexus, tags.Contains("Corrupted Nexus"));
+
+        List<string> noBoss = ["Corruption"];
+        Poe2Atlas.AddDerivedContent(noBoss, [mapTag]);
+        Assert.Equal(["Corruption"], noBoss);
+    }
 }

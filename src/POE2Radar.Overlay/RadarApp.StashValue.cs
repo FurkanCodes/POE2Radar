@@ -177,8 +177,19 @@ public sealed partial class RadarApp
     private bool TryPriceStashValueSlot(Poe2Live.StashValueSlot slot, out string valueText)
     {
         valueText = "";
+        if (PriceItem(slot, out _) is not { } priced) return false;
+        var (displayValue, displayCurrency) = PoeNinjaPriceFetcher.GetDisplayPrice(priced, _settings.StashValue.DisplayCurrency);
+        if (_settings.StashValue.MinValueEx > 0f && displayValue < _settings.StashValue.MinValueEx)
+            return false;
 
-        var itemName = slot.BaseItemName;
+        valueText = FormatStashValue(displayValue, displayCurrency);
+        return true;
+    }
+
+    /// <summary>What the whole stack is worth; null without a price. <paramref name="itemName"/> is the unique's own name when its picture tells it.</summary>
+    private static PoeNinjaPrice? PriceItem(Poe2Live.StashValueSlot slot, out string itemName)
+    {
+        itemName = slot.BaseItemName;
         if (slot.Rarity == Poe2Live.Rarity.Unique && !string.IsNullOrEmpty(slot.ArtBasename))
         {
             foreach (var key in ArtKeyVariants(slot.ArtBasename))
@@ -201,7 +212,7 @@ public sealed partial class RadarApp
         if (string.IsNullOrWhiteSpace(itemName))
             itemName = slot.InternalName;
         if (string.IsNullOrWhiteSpace(itemName))
-            return false;
+            return null;
 
         var scoutText = slot.ModLines.Length > 0
             ? BuildScoutText(itemName, InferBaseTypeFromMetadataPath(slot.FullItemPath))
@@ -213,17 +224,7 @@ public sealed partial class RadarApp
             slot.InternalName,
             slot.FullItemPath,
             scoutText);
-        if (price is null)
-            return false;
-
-        var priceChaos = price.PriceChaos * Math.Max(1, slot.StackCount);
-        var priced = new PoeNinjaPrice { PriceChaos = priceChaos };
-        var (displayValue, displayCurrency) = PoeNinjaPriceFetcher.GetDisplayPrice(priced, _settings.StashValue.DisplayCurrency);
-        if (_settings.StashValue.MinValueEx > 0f && displayValue < _settings.StashValue.MinValueEx)
-            return false;
-
-        valueText = FormatStashValue(displayValue, displayCurrency);
-        return true;
+        return price is null ? null : new PoeNinjaPrice { PriceChaos = price.PriceChaos * Math.Max(1, slot.StackCount) };
     }
 
     private static string FormatStashValue(double value, string currency) => currency switch

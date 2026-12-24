@@ -41,6 +41,33 @@ public sealed class AtlasPanelLocatorTests
         Assert.True(AtlasPanelLocator.IsAtlasOpen(reader, igs));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AtlasIsOnlyOpenWhileItsOwnPageIsShown(bool atlasPageShown)
+    {
+        using var process = ProcessHandle.AttachToProcess(Environment.ProcessId, Process.GetCurrentProcess().ProcessName);
+        var reader = new MemoryReader(process);
+        using var ui = new FakeUiMemory();
+
+        // Every page has the same flags; an act page is shown or hidden the other way round.
+        var manager = ui.Element(visible: true, directChildren: 1);
+        var panel = ui.ElementWithFlags(PanelFp | VisibleMask, visible: true, parent: manager);
+        var gate = ui.ElementWithFlags(GateFp | VisibleMask, visible: true, parent: panel);
+        ui.SetChildren(manager, 1, (0, panel));
+        ui.SetChildren(panel, 1, (0, gate));
+        var pages = Enumerable.Range(0, 10).Select(i => (i, ui.ElementWithFlags(
+            NodeListFp | ((i == 6) == atlasPageShown ? VisibleMask : 0), visible: (i == 6) == atlasPageShown, parent: gate))).ToArray();
+        ui.SetChildren(gate, 10, pages);
+        ui.WritePtr(manager + Poe2.UiRootStruct.WorldMapPanelPtr, panel);
+        var igs = ui.Alloc(0x400);
+        ui.WritePtr(igs + Poe2.InGameState.KeyboardUiRootStructPtr, manager);
+
+        Assert.True(AtlasPanelLocator.TryResolveNodeList(reader, igs, out var resolved, out _));
+        Assert.Equal(pages[6].Item2, resolved);
+        Assert.Equal(atlasPageShown, AtlasPanelLocator.IsAtlasOpen(reader, igs));
+    }
+
     [Fact]
     public void TryResolveNodeList_PrefersGamepadManager_WhenLiveCanvasHasMoreNodes()
     {

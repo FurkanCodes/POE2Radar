@@ -86,6 +86,8 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
     private string _stashUtilityModSearch = "";
     private string _atlasTargetGroupName = "";
     private string _atlasAddContentFilter = "";
+    private string _atlasContentSearch = "";
+    private bool _atlasContentPresentOnly;
     private string _atlasAddMapFilter = "";
     private readonly Dictionary<string, string> _atlasGroupMapBuffers = new(StringComparer.Ordinal);
     private readonly List<MapLabelCandidate> _atlasLabelScratch = new(256);
@@ -384,6 +386,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                     DrawWaystoneAlchemyHints(ImGui.GetForegroundDrawList(), ctx);
                     DrawPickupTargetHint(ImGui.GetForegroundDrawList(), ctx);
                     DrawStashValueLabels(ImGui.GetForegroundDrawList(), ctx);
+                    DrawLootValues(dl, ctx);
                     DrawSekhemaScreenOverlaySafe(ImGui.GetForegroundDrawList(), ctx);
                     DrawAmanamuWorldOverlay(ImGui.GetForegroundDrawList(), ctx);
                     nameplatesMs = Stopwatch.GetElapsedTime(t).TotalMilliseconds;
@@ -2879,6 +2882,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             case "Flask": DrawFlaskTab(s); break;
             case "Campaign Helper": DrawCampaignSettingsTab(s, ctx); break;
             case "Stash Value": DrawStashValueTab(s, ctx); break;
+            case "Loot Value": DrawLootValueTab(s); break;
             case "Stash Utility": DrawStashUtilityTab(s, ctx); break;
             case "Crafting Assistant": DrawWaystoneAlchemyTab(s, ctx); break;
             case "Pickup Helper": DrawPickupHelperTab(s, ctx); break;
@@ -5433,6 +5437,15 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             s.AtlasSearchQuery = q;
         ImGuiTheme.Tooltip(SettingHints.Atlas.SearchQuery);
         if (ImGui.Button("Clear search")) s.AtlasSearchQuery = "";
+        if (_ctx?.AtlasOpen == true)
+        {
+            if (!string.IsNullOrWhiteSpace(s.AtlasSearchQuery))
+            {
+                ImGui.SameLine();
+                AtlasFocusButton("search");
+            }
+            if (AtlasFocusStatus?.Invoke() is { Length: > 0 } where) ImGui.TextDisabled(where);
+        }
         ImGuiTheme.Tooltip("Clear search and show the full atlas evenly.");
 
         ImGui.Spacing();
@@ -5531,15 +5544,19 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                 var open = ImGui.TreeNodeEx($"{g.Name}##tree{gi}", ImGuiTreeNodeFlags.FramePadding);
                 if (open)
                 {
-                    var groupColor = ParseHexColor(g.Color);
-                    if (ImGui.ColorEdit3("Category color", ref groupColor, ImGuiColorEditFlags.NoInputs))
+                    var isContent = g.BuiltInKey == RadarSettings.AtlasContentGroupKey;
+                    if (!isContent)
                     {
-                        var colorHex = FormatHexColor3(groupColor);
-                        g.Color = colorHex;
-                        foreach (var entry in g.Entries)
-                            entry.Color = colorHex;
+                        var groupColor = ParseHexColor(g.Color);
+                        if (ImGui.ColorEdit3("Category color", ref groupColor, ImGuiColorEditFlags.NoInputs))
+                        {
+                            var colorHex = FormatHexColor3(groupColor);
+                            g.Color = colorHex;
+                            foreach (var entry in g.Entries)
+                                entry.Color = colorHex;
+                        }
+                        ImGuiTheme.Tooltip(SettingHints.Atlas.RouteGroupColor);
                     }
-                    ImGuiTheme.Tooltip(SettingHints.Atlas.RouteGroupColor);
 
                     float th = g.LineThickness;
                     ImGui.SetNextItemWidth(140f);
@@ -5551,24 +5568,9 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                     if (ImGui.SliderInt("Max hops", ref hops, 0, 200))
                         g.MaxHops = Math.Clamp(hops, 0, 500);
                     ImGuiTheme.Tooltip(SettingHints.Atlas.RouteMaxHops);
-                    for (var ei = 0; ei < g.Entries.Count; ei++)
-                    {
-                        var e = g.Entries[ei];
-                        ImGui.PushID(ei);
-                        bool ed = e.DrawPath;
-                        if (ImGui.Checkbox("##draw", ref ed))
-                            e.DrawPath = ed;
-                        ImGuiTheme.Tooltip(SettingHints.Atlas.RouteEntryDraw);
-                        ImGui.SameLine();
-                        var entryColor = ParseHexColor(e.Color);
-                        if (ImGui.ColorEdit3("##color", ref entryColor, ImGuiColorEditFlags.NoInputs))
-                            e.Color = FormatHexColor3(entryColor);
-                        ImGuiTheme.Tooltip(SettingHints.Atlas.RouteEntryColor);
-                        ImGui.SameLine();
-                        AtlasPictureInline(AtlasCatalog.Shared.ContentIconBasename(AtlasRouteEntryContentName(e)));
-                        ImGui.TextUnformatted(e.Name.Length > 0 ? e.Name : e.Match);
-                        ImGui.PopID();
-                    }
+                    if (isContent) DrawAtlasContentSections(s, g);
+                    else
+                        for (var ei = 0; ei < g.Entries.Count; ei++) DrawAtlasRouteEntry(s, g, ei, isContent: false);
                     ImGui.TreePop();
                 }
                 ImGui.PopID();
@@ -5654,6 +5656,111 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         ImGuiTheme.Tooltip(SettingHints.Atlas.Language);
     }
 
+
+    /// <summary>Moves the Atlas to a map matching a rule, or to a search match for "search".</summary>
+    internal Action<string>? FocusAtlas { get; set; }
+    internal Func<string>? AtlasFocusStatus { get; set; }
+
+    private void AtlasFocusButton(string rule)
+    {
+        if (ImGui.SmallButton($"Focus##{rule}") && FocusAtlas is { } focus) _enqueue(() => focus(rule));
+        ImGuiTheme.Tooltip("Drags the Atlas to the nearest one with your mouse. Click again for the next. Move the mouse or press Escape to stop.");
+    }
+
+    private int AtlasContentCount(string name)
+        => _ctx?.AtlasTagCatalog?.FirstOrDefault(c => c.Key.Equals(name, StringComparison.OrdinalIgnoreCase)).Count ?? 0;
+
+    private void DrawAtlasRouteEntry(RadarSettings s, AtlasRouteGroupSettings g, int ei, bool isContent)
+    {
+        var e = g.Entries[ei];
+        ImGui.PushID(ei);
+        bool ed = e.DrawPath;
+        if (ImGui.Checkbox("##draw", ref ed))
+            e.DrawPath = ed;
+        ImGuiTheme.Tooltip(SettingHints.Atlas.RouteEntryDraw);
+        ImGui.SameLine();
+        var entryColor = ParseHexColor(e.Color);
+        if (ImGui.ColorEdit3("##color", ref entryColor, ImGuiColorEditFlags.NoInputs))
+            e.Color = FormatHexColor3(entryColor);
+        ImGuiTheme.Tooltip(SettingHints.Atlas.RouteEntryColor);
+        ImGui.SameLine();
+        AtlasPictureInline(AtlasCatalog.Shared.ContentIconBasename(AtlasRouteEntryContentName(e)));
+        ImGui.TextUnformatted(isContent ? AtlasRouteEntryDisplayName(e) : e.Name.Length > 0 ? e.Name : e.Match);
+        if (isContent)
+        {
+            if (AtlasCatalog.Shared.LocalizedContentDescription(e.Name, s.AtlasLanguage) is { Length: > 0 } about) ImGuiTheme.Tooltip(about);
+            if (AtlasContentCount(e.Name) is > 0 and var onAtlas)
+            {
+                ImGui.SameLine();
+                ImGui.TextDisabled($"{onAtlas} on this Atlas");
+            }
+        }
+        if (AtlasContentCount(e.Name) > 0)
+        {
+            ImGui.SameLine();
+            AtlasFocusButton(string.IsNullOrWhiteSpace(e.Match) ? $"name:{e.Name}" : e.Match);
+        }
+        ImGui.PopID();
+    }
+
+    /// <summary>The content switches in sections (Breach, Ritual, Bosses...), each in its own color; what this Atlas has comes first.</summary>
+    private void DrawAtlasContentSections(RadarSettings s, AtlasRouteGroupSettings group)
+    {
+        ImGui.SetNextItemWidth(260f);
+        ImGui.InputTextWithHint("##contentSearch", "Find content...", ref _atlasContentSearch, 64);
+        ImGui.SameLine();
+        ImGui.Checkbox("Only on this Atlas", ref _atlasContentPresentOnly);
+        ImGui.SameLine();
+        if (ImGui.Button("All off"))
+            foreach (var entry in group.Entries) entry.DrawPath = false;
+        ImGui.SameLine();
+        var byName = AtlasCatalog.Shared.MapContents.ToDictionary(c => c.Name, StringComparer.OrdinalIgnoreCase);
+        if (ImGui.Button("Default colors"))
+            foreach (var entry in group.Entries)
+                if (byName.TryGetValue(entry.Name, out var original)) entry.Color = original.Color;
+
+        var wanted = _atlasContentSearch.Trim();
+        bool Listed(AtlasRouteEntrySettings e) =>
+            (!_atlasContentPresentOnly || AtlasContentCount(e.Name) > 0)
+            && (wanted.Length == 0
+                || e.Name.Contains(wanted, StringComparison.OrdinalIgnoreCase)
+                || AtlasRouteEntryDisplayName(e).Contains(wanted, StringComparison.OrdinalIgnoreCase)
+                || (byName.TryGetValue(e.Name, out var c) && c.Section.Contains(wanted, StringComparison.OrdinalIgnoreCase))
+                || (AtlasCatalog.Shared.LocalizedContentDescription(e.Name, s.AtlasLanguage) ?? "").Contains(wanted, StringComparison.OrdinalIgnoreCase));
+
+        var bySection = Enumerable.Range(0, group.Entries.Count).Where(i => Listed(group.Entries[i]))
+            .ToLookup(i => byName.TryGetValue(group.Entries[i].Name, out var c) ? c.Section : "Other");
+        foreach (var section in byName.Values.Select(c => c.Section).Append("Other").Distinct())
+        {
+            var rows = bySection[section].ToList();
+            if (rows.Count == 0) continue;
+            ImGui.PushID("contentSection_" + section);
+            var on = rows.Count(i => group.Entries[i].DrawPath);
+            var all = on == rows.Count;
+            if (ImGui.Checkbox("##all", ref all))
+                foreach (var i in rows) group.Entries[i].DrawPath = all;
+            ImGuiTheme.Tooltip("Switches everything listed in this section");
+            ImGui.SameLine();
+            // The section wears the color of its main content.
+            var main = AtlasCatalog.Shared.MapContents.FirstOrDefault(c => c.Section == section && c.IsSectionMain, AtlasCatalog.Shared.MapContents.First());
+            var picked = group.Entries.FirstOrDefault(e => e.Name.Equals(main.Name, StringComparison.OrdinalIgnoreCase))?.Color ?? main.Color;
+            AtlasPictureInline(AtlasCatalog.Shared.ContentIconBasename(main.Name));
+            var here = rows.Sum(i => AtlasContentCount(group.Entries[i].Name));
+            var title = section + (on > 0 ? $"  {on} on" : "") + (here > 0 ? $"  ({here} on this Atlas)" : "");
+            if (wanted.Length > 0) ImGui.SetNextItemOpen(true, ImGuiCond.Always);
+            ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(ParseHexColor(picked), 1f));
+            var open = ImGui.TreeNodeEx($"{title}###tree", ImGuiTreeNodeFlags.FramePadding);
+            ImGui.PopStyleColor();
+            if (open)
+            {
+                foreach (var i in rows.OrderByDescending(i => AtlasContentCount(group.Entries[i].Name) > 0)
+                    .ThenBy(i => group.Entries[i].Name, StringComparer.OrdinalIgnoreCase))
+                    DrawAtlasRouteEntry(s, group, i, isContent: true);
+                ImGui.TreePop();
+            }
+            ImGui.PopID();
+        }
+    }
 
     private void DrawAtlasTargetFarming(RadarSettings s)
     {

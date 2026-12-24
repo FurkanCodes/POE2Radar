@@ -65,6 +65,9 @@ public static class Poe2
         public static int LeftPanelPtr        = 0x710; // ✓ 2026-12-23: was 0x6D8; pointed at the open stash, zero while closed
         public static int RightPanelPtr       = 0x718; // ✓ 2026-12-23: was 0x6E0; pointed at the open inventory, zero while closed
         public static int SekhemaMapPtr       = 0x988; // ✓ 2026-12-23: parent of the Trial of the Sekhemas map panel (child 0)
+        public static int WorldMapPanelPtr    = 0x7C8; // ✓ 2026-12-24: the world map window (acts, Atlas), also while it is closed
+        public static int WorldMapPagesChild  = 0;     // ✓ 2026-12-24: its pages
+        public static int WorldMapAtlasPage   = 6;     // ✓ 2026-12-24: the page holding the Atlas nodes; the others are the acts
         public static int RitualWindowChild   = 80; // ✓ 2026-12-23: was 76; child index of the ritual reward window
         public static int RitualGridChild     = 13; // reward grid inside the ritual window
     }
@@ -600,7 +603,9 @@ public static class Poe2
         public static int Flags       = 0x357; // ✓ 2026-12-23: was 0x32F; u8: bit0 unlocked/accessible, bit1 visited/completed
         public static int GridPos     = 0x348; // ✓ 2026-12-23: was 0x320; StdTuple2D<int> atlas grid coord (X,Y), 886/886 distinct. Key for node-graph pathfinding.
         public static int Completion  = 0x361; // 2026-12-23: was 0x339; derived from the GridPos shift, meaning unconfirmed
-        public static int ContentVec  = 0x3A0; // 2026-12-23: was 0x350; now a vector of 1-byte ids, so the old u32 token reader finds none (names come from Content + badges)
+        public static int ContentVec  = 0x3A8; // ✓ 2026-12-24: was 0x3A0; vector of 1-byte rows of the content table (AtlasRow.ContentStride)
+        public static int StatVec     = 0x390; // ✓ 2026-12-24: vector of {int stat id (GameStatIds), int value}, what the map holds
+        public static int WorldArea   = 0x320; // ✓ 2026-12-24: -> world area row: map code, then its name at AtlasRow.AreaName
         public static int BadgeId     = 0x170; // ✓ 2026-12-23: was 0x188; on badge child elements — low 16 bits = EndgameMapContent id
         public const byte MaxBiome   = 15;    // ✓ 2026-12-23: was 12; highest biome index seen live (13-15 are new)
 
@@ -623,7 +628,9 @@ public static class Poe2
     {
         public static int Headline     = 0x38; // content -> headline row
         public static int HeadlineName = 0x30; // headline row -> UTF-16 name
-        public static int Stats        = 0x50; // content -> stats, "map_atlas_node_has_<mechanic>"
+        public static int ContentId    = 0x00; // ✓ 2026-12-24: content table row -> the game's id for it, "PowerfulMapBoss"
+        public static int ContentStride = 0x61; // ✓ 2026-12-24: size of a content table row; the headline row is one of them
+        public static int AreaName     = 0x08; // ✓ 2026-12-24: world area row -> name shown to players
         public static int MapCategory  = 0x7C; // map type: int, non-zero = no ritual line through it
     }
 
@@ -735,6 +742,16 @@ public static class Poe2
         public static int MapNodeHasRitual = 26618; // ✓ map_atlas_node_has_ritual
         public static int MapNodeHasBreach = 26620; // ✓ map_atlas_node_has_breach
 
+        // What an Atlas node holds (AtlasNode.StatVec).
+        public static int MapIsCorrupted = 2445; // ✓ map_is_corrupted
+        public static int MapHasPowerfulBoss = 19259; // ✓ map_contains_powerful_map_boss
+        public static int MapHasAbyssBoss = 23279; // ✓ map_contains_abyss_boss
+        public static int MapHasGrandMirror = 24717; // ✓ map_delirium_has_giga_mirror
+        public static int MapGivesAtlasPoint = 25971; // ✓ map_spawn_atlas_point_doodad_after_boss_kill
+        public static int MapIsGrandMirrorQuest = 26441; // ✓ map_is_deli_quest_giga_mirror
+        public static int MapNodeHasDelirium = 26616; // ✓ map_atlas_node_has_delirium
+        public static int MapNodeHasIncursion = 26619; // ✓ map_atlas_node_has_incursion
+
         /// <summary>The game's name for each id above.</summary>
         public static readonly IReadOnlyDictionary<string, string> Names = new Dictionary<string, string>
         {
@@ -762,6 +779,14 @@ public static class Poe2
             [nameof(MapNodeHasAbyss)] = "map_atlas_node_has_abyss",
             [nameof(MapNodeHasRitual)] = "map_atlas_node_has_ritual",
             [nameof(MapNodeHasBreach)] = "map_atlas_node_has_breach",
+            [nameof(MapIsCorrupted)] = "map_is_corrupted",
+            [nameof(MapHasPowerfulBoss)] = "map_contains_powerful_map_boss",
+            [nameof(MapHasAbyssBoss)] = "map_contains_abyss_boss",
+            [nameof(MapHasGrandMirror)] = "map_delirium_has_giga_mirror",
+            [nameof(MapGivesAtlasPoint)] = "map_spawn_atlas_point_doodad_after_boss_kill",
+            [nameof(MapIsGrandMirrorQuest)] = "map_is_deli_quest_giga_mirror",
+            [nameof(MapNodeHasDelirium)] = "map_atlas_node_has_delirium",
+            [nameof(MapNodeHasIncursion)] = "map_atlas_node_has_incursion",
         };
     }
 }
