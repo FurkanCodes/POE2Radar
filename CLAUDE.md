@@ -131,6 +131,8 @@ is rescaled by liveZoom/calibZoom each frame. See `resources/atlas-research-note
 - Smooth motion: `ImGuiRadarOverlay.Motion.cs` reads camera and player right before each frame and paces frames to the screen's refresh rate
   while the view moves (own limiter; VSync fell to 40 fps next to the game). Place labels with `SteadyLabels`, draw their text with
   `AddTextExact`, and smooth positions on the ground or map, never on the screen.
+- Stutter while the game uses the graphics card fully: any other program then gets a turn only about every 28 ms (measured with an empty window;
+  swap chain type, VSync, frame latency and GPU priority made no difference). Only a frame limit in the game can leave room. `/state` `perf.late` counts late frames.
 - Monsters: the server only sends those near the player, so `Overlay/MonsterMemory.cs` remembers the ones left behind (map and minimap
   only, never paths). Per-rarity switches: `RadarSettings.Show{Normal,Magic,Rare,Unique}Monsters`; `ImportantOnly` no longer hides enemies.
 - Prices: one shared list for stash, loot, ritual and runecraft (`RadarSettings.Pricing`, `RadarApp.Pricing.cs`); the league comes from the

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using ImGuiNET;
 using POE2Radar.Core.Game;
+using POE2Radar.Overlay.Config;
 using POE2Radar.Overlay.Native;
 using NumVec2 = System.Numerics.Vector2;
 
@@ -22,6 +23,9 @@ public sealed partial class ImGuiRadarOverlay
 
     /// <summary>Reads where a monster or player is now. The world is only read a few times a second, which looks like jumps.</summary>
     public Func<nint, nint, Poe2Live.LivePosition?>? ReadPosition { get; set; }
+
+    /// <summary>Reads how much health a monster has now.</summary>
+    public Func<nint, nint, Poe2Live.LiveHealth?>? ReadHealth { get; set; }
 
     private readonly SteadyLabels _labels = new();
     private float[] _lastCamera = [];
@@ -66,6 +70,27 @@ public sealed partial class ImGuiRadarOverlay
         => LiveNow(entity, render, new NumVec2(known.X, known.Y) / Poe2.WorldToGridRatio) is { } now
             ? new(now.World.X, now.World.Y, now.World.Z) : known;
 
+    private const float BarAboveHead = 11f;
+
+    /// <summary>Just above the head of a monster, in the world.</summary>
+    private System.Numerics.Vector3 BarPlace(in HpBarTarget t)
+        => LiveNow(t.Entity, t.Render, new NumVec2(t.World.X, t.World.Y) / Poe2.WorldToGridRatio) is { } now
+            ? new(now.World.X, now.World.Y, now.Head - BarAboveHead) : new(t.World.X, t.World.Y, t.World.Z - BarAboveHead);
+
+    /// <summary>The bar with the health of this frame, or null once the monster is dead.</summary>
+    private HpBarTarget? HealthNow(HpBarTarget t, HpBarSettings settings)
+    {
+        if (t.Life == 0 || ReadHealth?.Invoke(t.Entity, t.Life) is not { } now) return t;
+        if (now.Health <= 0) return null;
+        return t with
+        {
+            Frac = Math.Clamp((float)now.Health / now.MaxHealth, 0f, 1f),
+            Left = now.Health + now.Shield,
+            EsFrac = now.MaxShield > 0 ? Math.Clamp((float)now.Shield / now.MaxShield, 0f, 1f) : 0f,
+            CanCull = settings.CanCull(t.Rarity, now.Health + now.Shield, now.MaxHealth + now.MaxShield),
+        };
+    }
+
     private Poe2Live.LivePosition? LiveNow(nint entity, nint render, NumVec2 known)
     {
         if (render == 0 || ReadPosition?.Invoke(entity, render) is not { } now) return null;
@@ -76,12 +101,12 @@ public sealed partial class ImGuiRadarOverlay
     }
 
     /// <summary>
-    /// As many frames as the screen shows while the game view moves; fewer when nothing would change. VSync is not used
-    /// for this: waiting for the screen puts the overlay behind the game's own frames (measured while running: 40 fps with it, 200–300 without).
+    /// As many frames as the screen shows while the game view moves; fewer when nothing would change. VSync only counts while
+    /// nothing moves: waiting for the screen puts the overlay behind the game's own frames (measured while running: 40 to 150 fps, never steady).
     /// </summary>
     private void PaceFrames(bool drawing, bool groundPaths)
     {
-        VSync = _settings.OverlayVSync;
+        VSync = _settings.OverlayVSync && !(drawing && Moving);
         if (window is not null && Stopwatch.GetElapsedTime(_refreshStamp, _renderStamp).TotalSeconds > 5)
         {
             _refreshRate = RefreshRate.Of(window.Handle);

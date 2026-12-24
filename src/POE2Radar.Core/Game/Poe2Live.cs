@@ -1711,18 +1711,10 @@ public sealed partial class Poe2Live
     public bool TryLiveBar(nint entity, out Vector3 world, out int hpCur, out int hpMax, out int esCur, out int esMax)
     {
         world = default; hpCur = 0; hpMax = 0; esCur = 0; esMax = 0;
-        if (!_renderAddr.TryGetValue(entity, out var render))
-        {
-            render = ResolveComponent(entity, "Render");
-            _renderAddr[entity] = render;
-        }
+        var render = OwnComponent(_renderAddr, entity, "Render", Poe2.Render.Owner);
         if (render == 0) return false;
         if (!_reader.TryReadStruct<Vector3>(render + Poe2.Render.CurrentWorldPosition, out world)) return false;
-        if (!_lifeAddr.TryGetValue(entity, out var life))
-        {
-            life = ResolveComponent(entity, "Life");
-            _lifeAddr[entity] = life;
-        }
+        var life = OwnComponent(_lifeAddr, entity, "Life", Poe2.Life.Owner);
         if (life != 0 && _reader.TryReadStruct<VitalStruct>(life + _healthOff, out var v))
         {
             hpCur = v.Current;
@@ -1735,6 +1727,40 @@ public sealed partial class Poe2Live
             esMax = es.Max;
         }
         return true;
+    }
+
+    /// <summary>
+    /// A cached component, looked up again once it belongs to something else. The game reuses the memory of monsters that
+    /// are gone, and this reader does not walk the entity list, so nothing else would tell it.
+    /// </summary>
+    private nint OwnComponent(Dictionary<nint, nint> cache, nint entity, string name, int owner)
+    {
+        if (cache.TryGetValue(entity, out var component) && component != 0 && Ptr(component + owner) == entity) return component;
+        return cache[entity] = ResolveComponent(entity, name);
+    }
+
+    /// <summary>Health and energy shield of one monster now.</summary>
+    public readonly record struct LiveHealth(int Health, int MaxHealth, int Shield, int MaxShield);
+
+    /// <summary>Life component of an entity, for <see cref="ReadHealth"/>.</summary>
+    public nint LifeOf(nint entity) => entity == 0 ? 0 : OwnComponent(_lifeAddr, entity, "Life", Poe2.Life.Owner);
+
+    /// <summary>
+    /// Reads a monster's health with a single read and no shared state, so a drawing thread can call it every frame with its
+    /// own reader. Null when the component is not this entity's any more.
+    /// </summary>
+    public LiveHealth? ReadHealth(MemoryReader reader, nint entity, nint life)
+    {
+        if (entity == 0 || life == 0) return null;
+        var (health, shield) = (_healthOff, _esOffKnown ? _esOff : _healthOff);
+        var length = Math.Max(health, shield) + Math.Max(Poe2.Vital.Max, Poe2.Vital.Current) + 4;
+        if (length > 4096) return null;
+        Span<byte> bytes = stackalloc byte[length];
+        if (reader.TryReadBytes(life, bytes) != length || (nint)BitConverter.ToInt64(bytes[Poe2.Life.Owner..]) != entity) return null;
+        var (cur, max) = (BitConverter.ToInt32(bytes[(health + Poe2.Vital.Current)..]), BitConverter.ToInt32(bytes[(health + Poe2.Vital.Max)..]));
+        if (max is <= 0 or > 2_000_000_000) return null;
+        if (!_esOffKnown) return new(cur, max, 0, 0);
+        return new(cur, max, Math.Max(0, BitConverter.ToInt32(bytes[(shield + Poe2.Vital.Current)..])), Math.Max(0, BitConverter.ToInt32(bytes[(shield + Poe2.Vital.Max)..])));
     }
 
     private Vector3? EntityWorld(nint entity)
@@ -1756,7 +1782,8 @@ public sealed partial class Poe2Live
     }
 
     /// <summary>One entity as it is at one moment.</summary>
-    public readonly record struct LivePosition(Vector3 World, float TerrainHeight)
+    /// <param name="Head">World height of the top of the model.</param>
+    public readonly record struct LivePosition(Vector3 World, float TerrainHeight, float Head)
     {
         public System.Numerics.Vector2 Grid => new(World.X / Poe2.WorldToGridRatio, World.Y / Poe2.WorldToGridRatio);
     }
@@ -1786,7 +1813,7 @@ public sealed partial class Poe2Live
     public static LivePosition? ReadPosition(MemoryReader reader, nint entity, nint render)
     {
         if (entity == 0 || render == 0) return null;
-        var length = Math.Max(Poe2.Render.TerrainHeight + 4, Poe2.Render.CurrentWorldPosition + 12);
+        var length = Math.Max(Math.Max(Poe2.Render.TerrainHeight + 4, Poe2.Render.CurrentWorldPosition + 12), Poe2.Render.ModelBounds + 12);
         if (length > 4096) return null;
         Span<byte> bytes = stackalloc byte[length];
         if (reader.TryReadBytes(render, bytes) != length
@@ -1795,8 +1822,9 @@ public sealed partial class Poe2Live
         var y = BitConverter.ToSingle(bytes[(Poe2.Render.CurrentWorldPosition + 4)..]);
         var z = BitConverter.ToSingle(bytes[(Poe2.Render.CurrentWorldPosition + 8)..]);
         var height = BitConverter.ToSingle(bytes[Poe2.Render.TerrainHeight..]);
+        var half = BitConverter.ToSingle(bytes[(Poe2.Render.ModelBounds + 8)..]);
         return float.IsFinite(x + y + z) && MathF.Abs(height) < 100000f
-            ? new LivePosition(new Vector3 { X = x, Y = y, Z = z }, height) : null;
+            ? new LivePosition(new Vector3 { X = x, Y = y, Z = z }, height, half is > 0f and < 2000f ? z - half : z) : null;
     }
 
     private float? EntityTerrainHeight(nint entity)

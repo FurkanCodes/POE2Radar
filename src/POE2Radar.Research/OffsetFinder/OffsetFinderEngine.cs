@@ -194,8 +194,10 @@ internal sealed partial class OffsetFinderEngine(ProcessHandle process, MemoryRe
         if (info.Count > 0)
         {
             var level = Int(Ptr(_area + info[0]) + AreaRowLevel);
-            if (level is >= 1 and <= 100)
+            // A waystone raises the level of a map above the one in the table, so only other areas can be compared.
+            if (level is >= 1 and <= 100 && !Text(Ptr(Ptr(_area + info[0]))).StartsWith("Map", StringComparison.Ordinal))
                 Set("AreaInstance.CurrentAreaLevel", Scan(info[0], info[0] + 0x100, 4, o => Int(_area + o) == level), $"area level {level}");
+            Needs("scan in your hideout or a town", "AreaInstance.CurrentAreaLevel");
             Derive("AreaInstance.CurrentAreaHash", "AreaInstance.AreaInfoPtr");
             Derive("AreaInstance.MapStats", "AreaInstance.AreaInfoPtr");
             Derive("AreaInstance.AreaStats", "AreaInstance.AreaInfoPtr");

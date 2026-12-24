@@ -819,7 +819,7 @@ internal static class DashboardHtml
               <input class="numin" type="number" step="1" min="0" max="256" data-set="maxLiveHpBars"></div>
             <div class="row"><div class="rl" title="{{H.SmoothOverlayMotion}}">Smooth overlay motion<small>interpolate visual positions between memory samples</small></div>
               <label class="sw"><input type="checkbox" data-set="smoothOverlayMotion"><span class="track"></span><span class="knob"></span></label></div>
-            <div class="row"><div class="rl" title="{{H.OverlayVSync}}">Overlay VSync<small>saves CPU, less smooth while the game is busy</small></div>
+            <div class="row"><div class="rl" title="{{H.OverlayVSync}}">Overlay VSync<small>saves CPU while you stand still</small></div>
               <label class="sw"><input type="checkbox" data-set="overlayVSync"><span class="track"></span><span class="knob"></span></label></div>
             <div class="row"><div class="rl" title="{{H.CpuUsage}}">CPU usage<small>what this app uses, on the taskbar</small></div>
               <label class="sw"><input type="checkbox" data-set="showCpuUsage"><span class="track"></span><span class="knob"></span></label></div>
@@ -904,12 +904,21 @@ internal static class DashboardHtml
             </div>
             <div class="hpshared">
               <label title="{{H.HpUseTextures}}">Textures<input type="checkbox" data-hpcheck="useTextures"></label>
-              <label title="{{H.HpHeight}}">Height<input class="numin" type="number" step="1" min="1" max="30" data-hp="height"></label>
+              <label title="{{H.HpHeight}}">Height normal<input class="numin" type="number" step="1" min="1" max="30" data-hp="height"></label>
+              <label title="{{H.HpHeight}}">Height magic<input class="numin" type="number" step="1" min="1" max="30" data-hp="heightMagic"></label>
+              <label title="{{H.HpHeight}}">Height rare<input class="numin" type="number" step="1" min="1" max="30" data-hp="heightRare"></label>
+              <label title="{{H.HpHeight}}">Height unique<input class="numin" type="number" step="1" min="1" max="30" data-hp="heightUnique"></label>
+              <label>Color normal<input type="color" class="i-color" data-hpcolor="colorNormal"></label>
+              <label>Color magic<input type="color" class="i-color" data-hpcolor="colorMagic"></label>
+              <label>Color rare<input type="color" class="i-color" data-hpcolor="colorRare"></label>
+              <label>Color unique<input type="color" class="i-color" data-hpcolor="colorUnique"></label>
+              <label>Numbers<input type="checkbox" data-hpcheck="showText"></label>
+              <label>Marks<input type="checkbox" data-hpcheck="showMarks"></label>
               <label title="{{H.HpOffsetX}}">Offset X<input class="numin" type="number" step="1" data-hp="offsetX"></label>
               <label title="{{H.HpOffsetY}}">Offset Y<input class="numin" type="number" step="1" data-hp="offsetY"></label>
               <label>ES color<input type="color" class="i-color" data-hpcolor="energyShieldColor"></label>
             </div>
-            <p class="hint-oneline" style="margin-top:8px">Offset Y negative = above the mob; thickness 0 = no border.</p>
+            <p class="hint-oneline" style="margin-top:8px">Offset Y moves the bar up (negative) or down from above the head; thickness 0 = no border.</p>
           </div>
           </div>
           <div class="settings-section panel-grid" id="setTerrain" hidden>

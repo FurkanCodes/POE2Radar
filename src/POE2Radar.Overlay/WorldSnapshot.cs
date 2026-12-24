@@ -3,7 +3,7 @@ using POE2Radar.Overlay.Config;
 
 namespace POE2Radar.Overlay;
 
-public readonly record struct HpBarSpec(nint Entity, Poe2Live.Rarity Rarity, float Width, uint Fill, float BorderWidth, uint Border);
+public readonly record struct HpBarSpec(nint Entity, Poe2Live.Rarity Rarity, float Width, float Height, uint Fill, float BorderWidth, uint Border);
 
 public readonly record struct MapEntityRenderItem(
     string Key,

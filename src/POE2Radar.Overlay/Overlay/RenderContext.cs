@@ -94,7 +94,8 @@ public readonly record struct PerfSnapshot(
     float ProcessCpuPct = 0,
     float WorkingSetMb = 0,
     float GpuPercent = -1,
-    float GpuMemoryMb = -1)
+    float GpuMemoryMb = -1,
+    LateFrames Late = default)
 {
     public static readonly PerfSnapshot Empty = new();
 }
@@ -114,8 +115,8 @@ public readonly record struct MapFrame(
 /// (width + packed 0xAARRGGBB fill/border colors) was resolved once when the entity set was built; only
 /// <see cref="World"/> + <see cref="Frac"/> are refreshed live every render frame (cheap per-entity reads)
 /// so the bar tracks the moving monster smoothly. The renderer just projects + fills.</summary>
-public readonly record struct HpBarTarget(Vector3 World, float Frac, float EsFrac, float Width, uint Fill, float BorderWidth, uint Border,
-    nint Entity = 0, nint Render = 0, bool CanCull = false);
+public readonly record struct HpBarTarget(Vector3 World, float Frac, float EsFrac, float Width, float Height, uint Fill, float BorderWidth, uint Border,
+    nint Entity = 0, nint Render = 0, bool CanCull = false, nint Life = 0, Poe2Live.Rarity Rarity = Poe2Live.Rarity.Normal, int Left = 0);
 
 /// <summary>A ritual wisp whose range is drawn on the ground.</summary>
 public readonly record struct WispTarget(nint Entity, nint Render, System.Numerics.Vector3 World, float TerrainHeight);

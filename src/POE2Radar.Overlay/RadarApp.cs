@@ -587,6 +587,12 @@ public sealed partial class RadarApp : IDisposable
             _settings.Save();
             Console.WriteLine("Radar look updated: the game's own icons for each kind. Your own icons and colors were kept.");
         }
+        if (!_settings.HpBarLookMigrated)
+        {
+            _settings.HpBars.UseNewDefaults();
+            _settings.HpBarLookMigrated = true;
+            _settings.Save();
+        }
         LogMissingHpBarTextures();
         _displayRulesGen = _ruleEngine.Generation;
         // User-editable overlay on the baked curated landmark table (the "Landmarks" tab). Inject its
@@ -723,6 +729,7 @@ public sealed partial class RadarApp : IDisposable
         var viewReader = new MemoryReader(_process);   // drawn on its own thread
         overlay.ReadView = () => Poe2Live.ReadView(viewReader, _inGameStateForApi, _playerRender);
         overlay.ReadPosition = (entity, render) => Poe2Live.ReadPosition(viewReader, entity, render);
+        overlay.ReadHealth = (entity, life) => _live.ReadHealth(viewReader, entity, life);
         return overlay;
     }
 
@@ -1256,7 +1263,7 @@ public sealed partial class RadarApp : IDisposable
             processCpuPct: _processMetrics.CpuPercent,
             workingSetMb: _processMetrics.WorkingSetMb,
             gpuPercent: _processMetrics.GpuPercent,
-            gpuMemoryMb: _processMetrics.GpuMemoryMb);
+            gpuMemoryMb: _processMetrics.GpuMemoryMb) with { Late = _imguiOverlay?.GetRenderMetrics().Late ?? default };
     }
     private static double ElapsedMs(long start)
         => Stopwatch.GetElapsedTime(start).TotalMilliseconds;
@@ -1376,7 +1383,7 @@ public sealed partial class RadarApp : IDisposable
         return note;
     }
 
-    // Below this the health itself visibly drops in steps. Where the bar is comes from the overlay thread, every frame.
+    // Only decides which monsters have a bar. Where it is and how full comes from the overlay thread, every frame.
     private const int HpBarMinHz = 15;
 
     private void RefreshHpBars(WorldSnapshot snap)
@@ -1400,9 +1407,9 @@ public sealed partial class RadarApp : IDisposable
             if (!_live.TryLiveBar(spec.Entity, out var w, out var cur, out var max, out var esCur, out var esMax) || max <= 0 || cur <= 0)
                 continue;
             var esFrac = esMax > 0 && esCur > 0 ? Math.Clamp((float)esCur / esMax, 0f, 1f) : 0f;
-            hpFrame.Add(new HpBarTarget(w, Math.Clamp((float)cur / max, 0f, 1f), esFrac, spec.Width, spec.Fill, spec.BorderWidth, spec.Border,
+            hpFrame.Add(new HpBarTarget(w, Math.Clamp((float)cur / max, 0f, 1f), esFrac, spec.Width, spec.Height, spec.Fill, spec.BorderWidth, spec.Border,
                 spec.Entity, _live.RenderOf(spec.Entity),
-                _settings.HpBars.CanCull(spec.Rarity, cur + Math.Max(0, esCur), max + Math.Max(0, esMax))));
+                _settings.HpBars.CanCull(spec.Rarity, cur + Math.Max(0, esCur), max + Math.Max(0, esMax)), _live.LifeOf(spec.Entity), spec.Rarity, cur + Math.Max(0, esCur)));
         }
         _hpFrame = hpFrame.Count > 0 ? hpFrame.ToArray() : Array.Empty<HpBarTarget>();
     }
@@ -1509,7 +1516,6 @@ public sealed partial class RadarApp : IDisposable
     {
         var specs = new List<HpBarSpec>();
         var hb = _settings.HpBars;
-        var st = _settings.Styles;
         foreach (var e in entities)
         {
             if (e.Category != Poe2Live.EntityCategory.Monster) continue;
@@ -1527,41 +1533,23 @@ public sealed partial class RadarApp : IDisposable
             // trash here — magic/rare bars should show even when trash dots are curated off the map.
             var rule = _ruleEngine.ResolveGlobal(e, _entities);
             if (rule is { Hide: true }) continue;
-            var (bw, fillHex, borderW, borderHex) = HpBarStyleFor(e, rule, hb, st);
+            var (bw, bh, fillHex, borderW, borderHex) = HpBarStyleFor(e.Rarity, hb);
             if (bw <= 0f) continue;
-            specs.Add(new HpBarSpec(e.Address, e.Rarity, bw, PackColor(fillHex), borderW, PackColor(borderHex)));
+            specs.Add(new HpBarSpec(e.Address, e.Rarity, bw, bh, PackColor(fillHex), borderW, PackColor(borderHex)));
         }
         return specs;
     }
-    private static (float Width, string Fill, float BorderW, string BorderHex) HpBarStyleFor(
-        Poe2Live.EntityDot e, DisplayRule? rule, HpBarSettings hb, RadarStyles st)
-    {
-        var fill = rule?.Color ?? MonsterStyleColor(e, st);
-        switch (e.Rarity)
-        {
-            case Poe2Live.Rarity.Normal:
-                return (hb.WidthNormal, fill, hb.BorderNormal, hb.BorderColorNormal);
-            case Poe2Live.Rarity.Magic:
-                return (hb.WidthMagic, fill, hb.BorderMagic, hb.BorderColorMagic);
-            case Poe2Live.Rarity.Rare:
-                return (hb.WidthRare, fill, hb.BorderRare, hb.BorderColorRare);
-            case Poe2Live.Rarity.Unique:
-                return (hb.WidthUnique, fill, hb.BorderUnique, hb.BorderColorUnique);
-            default:
-                return (0f, fill, 0f, hb.BorderColorNormal);
-        }
-    }
 
-    private static string MonsterStyleColor(Poe2Live.EntityDot e, RadarStyles st)
-    {
-        switch (e.Rarity)
+    // The bars have colors of their own: the map's are white for "the icon's own colors".
+    private static (float Width, float Height, string Fill, float BorderW, string BorderHex) HpBarStyleFor(Poe2Live.Rarity rarity, HpBarSettings hb)
+        => rarity switch
         {
-            case Poe2Live.Rarity.Unique: return st.MonsterUnique.Color;
-            case Poe2Live.Rarity.Rare: return st.MonsterRare.Color;
-            case Poe2Live.Rarity.Magic: return st.MonsterMagic.Color;
-            default: return st.MonsterNormal.Color;
-        }
-    }
+            Poe2Live.Rarity.Normal => (hb.WidthNormal, hb.Height, hb.ColorNormal, hb.BorderNormal, hb.BorderColorNormal),
+            Poe2Live.Rarity.Magic => (hb.WidthMagic, hb.HeightMagic, hb.ColorMagic, hb.BorderMagic, hb.BorderColorMagic),
+            Poe2Live.Rarity.Rare => (hb.WidthRare, hb.HeightRare, hb.ColorRare, hb.BorderRare, hb.BorderColorRare),
+            Poe2Live.Rarity.Unique => (hb.WidthUnique, hb.HeightUnique, hb.ColorUnique, hb.BorderUnique, hb.BorderColorUnique),
+            _ => (0f, 0f, hb.ColorNormal, 0f, hb.BorderColorNormal),
+        };
 
     /// <summary>Parse a "#RRGGBB" hex colour to packed 0xFFRRGGBB once (opacity = 1, matching the old
     /// per-frame ParseColor(hex, 1f) for HP bars). Falls back to opaque white on a malformed string.</summary>

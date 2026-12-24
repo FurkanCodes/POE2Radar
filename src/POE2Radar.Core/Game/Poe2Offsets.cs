@@ -189,7 +189,7 @@ public static class Poe2
         public static int Owner                 = 0x008; // ComponentHeader.EntityPtr (back-pointer to entity)
         public static int TerrainHeight        = 0x1B0; // ✓ float; live ground Z, also while walking (0x150 is only the height where the object appeared)
         public static int CurrentWorldPosition = 0x138; // ✓ Vector3 (X,Y,Z); grid = XY / WorldToGridRatio
-        public const int ModelBounds          = 0x144; // candidate (3 floats right after world pos)
+        public static int ModelBounds          = 0x144; // ✓ Vector3, half the size of the model; world Z is its middle, so the head is at Z - ModelBounds.Z
     }
 
     /// <summary>Player component — character name + level. ✓ validated (name StdWString, level byte 27).</summary>

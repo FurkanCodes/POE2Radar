@@ -444,7 +444,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         {
             _renderMetrics.Record(
                 Stopwatch.GetElapsedTime(frameStart).TotalMilliseconds,
-                mapMs, pathsMs, nameplatesMs, navMenuMs, atlasMs);
+                mapMs, pathsMs, nameplatesMs, navMenuMs, atlasMs, FPSLimit, Moving);
         }
     }
 
@@ -921,15 +921,19 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         if (ctx.CameraMatrix is not { Length: >= 16 } m) return;
         if (ctx.HpBarTargets is not { Length: > 0 } bars) return;
         float W = ctx.WindowWidth, H = ctx.WindowHeight;
-        var bh = ctx.HpBars.Height;
+        var font = ImGui.GetFont();
+        var fontSize = ImGui.GetFontSize();
+        var background = ColorU32(0, 0, 0, 1f);
+        var shieldColor = ColorU32(ctx.HpBars.EnergyShieldColor, 1f);
         TextureRegistry.TextureHandle fullTex = default;
         TextureRegistry.TextureHandle hollowTex = default;
         var useFullTex = ctx.HpBars.UseTextures && _textures.TryGetOutputTexture(this, "full_bar.png", out fullTex);
         var useHollowTex = ctx.HpBars.UseTextures && _textures.TryGetOutputTexture(this, "hollow_bar.png", out hollowTex);
 
-        foreach (var t in bars)
+        foreach (var known in bars)
         {
-            var w = WorldNow(t.Entity, t.Render, new(t.World.X, t.World.Y, t.World.Z));
+            if (HealthNow(known, ctx.HpBars) is not { } t) continue;
+            var w = BarPlace(t);
             var cw = w.X * m[3] + w.Y * m[7] + w.Z * m[11] + m[15];
             if (cw <= 0.0001f) continue;
             var cx = w.X * m[0] + w.Y * m[4] + w.Z * m[8] + m[12];
@@ -938,22 +942,16 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             var sy = (0.5f - cy / cw / 2f) * H;
             if (sx < -120 || sx > W + 120 || sy < -120 || sy > H + 120) continue;
 
-            var bw = t.Width;
+            var (bw, bh) = (t.Width, t.Height);
             var bx = sx - bw / 2f + ctx.HpBars.OffsetX;
-            var by = sy + ctx.HpBars.OffsetY;
+            var by = sy - bh / 2f + ctx.HpBars.OffsetY;
             var barMax = new NumVec2(bx + bw, by + bh);
 
-            if (useHollowTex)
-                dl.AddImage(hollowTex.Id, new NumVec2(bx, by), barMax, new NumVec2(0, 0), new NumVec2(1, 1),
-                    ColorU32(255, 255, 255, 0.92f));
-            else
-                dl.AddRectFilled(new NumVec2(bx, by), barMax, ColorU32(13, 13, 13, 0.78f));
+            dl.AddRectFilled(new NumVec2(bx, by), barMax, background);
 
             uint fillCol;
             if (t.CanCull)
                 fillCol = ColorU32(ctx.HpBars.CullColor, 1f);
-            else if (t.Frac < 0.3f)
-                fillCol = ColorU32(255, 51, 51, 0.95f);
             else
                 fillCol = ColorU32((byte)((t.Fill >> 16) & 0xFF), (byte)((t.Fill >> 8) & 0xFF), (byte)(t.Fill & 0xFF), ((t.Fill >> 24) & 0xFF) / 255f);
 
@@ -966,16 +964,23 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             var esFrac = Math.Clamp(t.EsFrac, 0f, 1f);
             if (esFrac > 0.005f)
             {
-                var esCol = ColorU32(ctx.HpBars.EnergyShieldColor, 0.86f);
+                var esCol = shieldColor;
                 if (useHollowTex)
                     DrawPartialImage(dl, hollowTex, bx, by, bw, bh, esFrac, esCol);
                 else
                     dl.AddRect(new NumVec2(bx, by), new NumVec2(bx + bw * esFrac, by + bh), esCol, 0, 0, 1.5f);
             }
 
-            if (t.CanCull) // so little life is left that the fill alone is easy to miss
-                dl.AddRect(new NumVec2(bx - 1, by - 1), new NumVec2(bx + bw + 1, by + bh + 1), ColorU32(ctx.HpBars.CullColor, 1f), 0, 0, 3f);
-            else if (t.BorderWidth > 0f)
+            if (t.Rarity is Poe2Live.Rarity.Rare or Poe2Live.Rarity.Unique)
+            {
+                if (ctx.HpBars.ShowMarks)
+                    for (var i = 1; i < 10; i++)
+                        dl.AddLine(new NumVec2(bx + bw * i / 10f, by), new NumVec2(bx + bw * i / 10f, by + bh), background, fontSize / 9f);
+                if (ctx.HpBars.ShowText)
+                    AddTextExact(dl, font, fontSize, new NumVec2(bx, by - fontSize), shieldColor, HpBarSettings.ShortNumber(t.Left));
+            }
+
+            if (t.BorderWidth > 0f)
             {
                 uint borderCol = ColorU32((byte)((t.Border >> 16) & 0xFF), (byte)((t.Border >> 8) & 0xFF), (byte)(t.Border & 0xFF), ((t.Border >> 24) & 0xFF) / 255f);
                 dl.AddRect(new NumVec2(bx, by), new NumVec2(bx + bw, by + bh), borderCol, 0, 0, t.BorderWidth);
@@ -3978,17 +3983,32 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
         ImGuiTheme.EndAccordionSection(rarityOpen);
         DrawCullSettings(s.HpBars);
 
-        bool texOpen = ImGuiTheme.BeginAccordionSection("HpTextures", "Textures",
-            "Gradient bar textures from Overlay/Textures.");
+        bool texOpen = ImGuiTheme.BeginAccordionSection("HpTextures", "Look",
+            "Colors, numbers and marks.");
         if (texOpen)
         {
             var hb = s.HpBars;
+            hb.ColorNormal = BarColor("Normal##bar", hb.ColorNormal);
+            ImGui.SameLine(); hb.ColorMagic = BarColor("Magic##bar", hb.ColorMagic);
+            ImGui.SameLine(); hb.ColorRare = BarColor("Rare##bar", hb.ColorRare);
+            ImGui.SameLine(); hb.ColorUnique = BarColor("Unique##bar", hb.ColorUnique);
+            ImGui.SameLine(); hb.EnergyShieldColor = BarColor("Energy shield##bar", hb.EnergyShieldColor);
+            bool text = hb.ShowText; ImGui.Checkbox("Show life left as a number", ref text); hb.ShowText = text;
+            ImGuiTheme.Tooltip(SettingHints.HpBars.ShowText);
+            bool marks = hb.ShowMarks; ImGui.Checkbox("Show a mark every 10%", ref marks); hb.ShowMarks = marks;
+            ImGuiTheme.Tooltip(SettingHints.HpBars.ShowMarks);
             bool textures = hb.UseTextures;
             if (ImGui.Checkbox("Use bar textures", ref textures))
                 hb.UseTextures = textures;
             ImGuiTheme.Tooltip(SettingHints.HpBars.UseTextures);
         }
         ImGuiTheme.EndAccordionSection(texOpen);
+
+        static string BarColor(string label, string hex)
+        {
+            var color = ParseHexColor(hex);
+            return ImGui.ColorEdit3(label, ref color, ImGuiColorEditFlags.NoInputs) ? FormatHexColor3(color) : hex;
+        }
 
         bool geomOpen = ImGuiTheme.BeginAccordionSection("HpGeometry", "Bar geometry",
             "Width, height, and screen offset per rarity.");
@@ -4010,8 +4030,10 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             ImGuiTheme.Tooltip(SettingHints.HpBars.WidthUnique);
 
             ImGui.Separator();
-            float h = hb.Height; ImGui.SliderFloat("Bar Height", ref h, 2f, 12f); hb.Height = h;
-            ImGuiTheme.Tooltip(SettingHints.HpBars.BarHeight);
+            hb.Height = Height("Height Normal", hb.Height);
+            hb.HeightMagic = Height("Height Magic", hb.HeightMagic);
+            hb.HeightRare = Height("Height Rare", hb.HeightRare);
+            hb.HeightUnique = Height("Height Unique", hb.HeightUnique);
 
             float ox = hb.OffsetX; ImGui.SliderFloat("Offset X", ref ox, -50f, 50f); hb.OffsetX = ox;
             ImGuiTheme.Tooltip(SettingHints.HpBars.OffsetX);
@@ -4020,6 +4042,13 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             ImGuiTheme.Tooltip(SettingHints.HpBars.OffsetY);
         }
         ImGuiTheme.EndAccordionSection(geomOpen);
+
+        static float Height(string label, float value)
+        {
+            ImGui.SliderFloat(label, ref value, 2f, 30f);
+            ImGuiTheme.Tooltip(SettingHints.HpBars.BarHeight);
+            return value;
+        }
     }
 
     private void DrawCullSettings(HpBarSettings hb)

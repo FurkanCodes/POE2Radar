@@ -1097,6 +1097,13 @@ public sealed class ApiServer : IDisposable
             var parsed = JsonSerializer.Deserialize<HpBarSettings>(el.GetRawText(), Json);
             if (parsed == null) return false;
             parsed.Height = Math.Clamp(parsed.Height, 1f, 30f);
+            parsed.HeightMagic = Math.Clamp(parsed.HeightMagic, 1f, 30f);
+            parsed.HeightRare = Math.Clamp(parsed.HeightRare, 1f, 30f);
+            parsed.HeightUnique = Math.Clamp(parsed.HeightUnique, 1f, 30f);
+            parsed.ColorNormal = ValidHexOr(parsed.ColorNormal, "#800000");
+            parsed.ColorMagic = ValidHexOr(parsed.ColorMagic, "#0080FF");
+            parsed.ColorRare = ValidHexOr(parsed.ColorRare, "#FFFF00");
+            parsed.ColorUnique = ValidHexOr(parsed.ColorUnique, "#FF8000");
             parsed.OffsetX = Math.Clamp(parsed.OffsetX, -200f, 200f);
             parsed.OffsetY = Math.Clamp(parsed.OffsetY, -200f, 200f);
             parsed.WidthNormal = Math.Clamp(parsed.WidthNormal, 4f, 400f);
@@ -1111,7 +1118,7 @@ public sealed class ApiServer : IDisposable
             parsed.BorderColorMagic = ValidHexOr(parsed.BorderColorMagic, "#73A6FF");
             parsed.BorderColorRare = ValidHexOr(parsed.BorderColorRare, "#FFD926");
             parsed.BorderColorUnique = ValidHexOr(parsed.BorderColorUnique, "#FF7300");
-            parsed.EnergyShieldColor = ValidHexOr(parsed.EnergyShieldColor, "#73E6FF");
+            parsed.EnergyShieldColor = ValidHexOr(parsed.EnergyShieldColor, "#00FFFF");
             parsed.CullColor = ValidHexOr(parsed.CullColor, "#FFFFFF");
             parsed.CullPercentNormal = Math.Clamp(parsed.CullPercentNormal, 0f, 100f);
             parsed.CullPercentMagic = Math.Clamp(parsed.CullPercentMagic, 0f, 100f);

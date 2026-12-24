@@ -385,6 +385,9 @@ public sealed class RadarSettings
     /// <summary>One-time: icons use their own colors, one icon per kind, grey terrain outline.</summary>
     public int RadarLookVersion { get; set; }
 
+    /// <summary>One-time: health bars as big as GameHelper's. Values changed by hand stay.</summary>
+    public bool HpBarLookMigrated { get; set; }
+
     /// <summary>One-time: enable monolith rewards window (controller-friendly recipe list).</summary>
     public bool RunecraftMonolithWindowMigrated { get; set; }
 
@@ -1416,24 +1419,35 @@ public sealed class MechanicStyle
 public sealed class HpBarSettings
 {
     public bool UseTextures { get; set; } = true;
-    public float Height { get; set; } = 5f;
+    // Sizes, colors and place are those of GameHelper's HealthBars plugin.
+    public float Height { get; set; } = 8f; // normal monsters
+    public float HeightMagic { get; set; } = 10f;
+    public float HeightRare { get; set; } = 16f;
+    public float HeightUnique { get; set; } = 16f;
     public float OffsetX { get; set; } = 0f;
-    public float OffsetY { get; set; } = -30f; // px relative to the mob's screen position (neg = up)
-    public float WidthNormal { get; set; } = 30f;
-    public float WidthMagic { get; set; } = 38f;
-    public float WidthRare { get; set; } = 50f;
-    public float WidthUnique { get; set; } = 64f;
+    public float OffsetY { get; set; } = 0f; // px from just above the monster's head (neg = up)
+    public float WidthNormal { get; set; } = 128f;
+    public float WidthMagic { get; set; } = 128f;
+    public float WidthRare { get; set; } = 128f;
+    public float WidthUnique { get; set; } = 128f;
+    public string ColorNormal { get; set; } = "#800000";
+    public string ColorMagic { get; set; } = "#0080FF";
+    public string ColorRare { get; set; } = "#FFFF00";
+    public string ColorUnique { get; set; } = "#FF8000";
+    /// <summary>Life and energy shield left as a number above the bar, and a mark every tenth; rare and unique monsters only.</summary>
+    public bool ShowText { get; set; } = true;
+    public bool ShowMarks { get; set; } = true;
     // Border thickness in px (0 = no border).
     public float BorderNormal { get; set; } = 0f;
-    public float BorderMagic { get; set; } = 1f;
-    public float BorderRare { get; set; } = 2f;
-    public float BorderUnique { get; set; } = 2f;
+    public float BorderMagic { get; set; } = 0f;
+    public float BorderRare { get; set; } = 0f;
+    public float BorderUnique { get; set; } = 0f;
     // Border color (#RRGGBB); defaults mirror the per-rarity monster icon colors.
     public string BorderColorNormal { get; set; } = "#FF3333";
     public string BorderColorMagic { get; set; } = "#73A6FF";
     public string BorderColorRare { get; set; } = "#FFD926";
     public string BorderColorUnique { get; set; } = "#FF7300";
-    public string EnergyShieldColor { get; set; } = "#73E6FF";
+    public string EnergyShieldColor { get; set; } = "#00FFFF";
     /// <summary>Another bar color once a Culling Strike would kill, by share of life and energy shield left.</summary>
     public bool ShowCull { get; set; } = true;
     public string CullColor { get; set; } = "#FFFFFF";
@@ -1441,6 +1455,30 @@ public sealed class HpBarSettings
     public float CullPercentMagic { get; set; } = 20f;
     public float CullPercentRare { get; set; } = 10f;
     public float CullPercentUnique { get; set; } = 5f;
+
+    /// <summary>Gives a config from before the bigger bars the new sizes; anything set by hand stays.</summary>
+    public void UseNewDefaults()
+    {
+        var now = new HpBarSettings();
+        if (Height == 5f) Height = now.Height;
+        if (OffsetY == -30f) OffsetY = now.OffsetY;
+        if (WidthNormal == 30f) WidthNormal = now.WidthNormal;
+        if (WidthMagic == 38f) WidthMagic = now.WidthMagic;
+        if (WidthRare == 50f) WidthRare = now.WidthRare;
+        if (WidthUnique == 64f) WidthUnique = now.WidthUnique;
+        if (BorderMagic == 1f) BorderMagic = now.BorderMagic;
+        if (BorderRare == 2f) BorderRare = now.BorderRare;
+        if (BorderUnique == 2f) BorderUnique = now.BorderUnique;
+        if (EnergyShieldColor == "#73E6FF") EnergyShieldColor = now.EnergyShieldColor;
+    }
+
+    /// <summary>A short number: 950, 12.3K, 4.56M.</summary>
+    public static string ShortNumber(int value) => value switch
+    {
+        >= 1_000_000 => FormattableString.Invariant($"{value / 1_000_000f:0.00}M"),
+        >= 1_000 => FormattableString.Invariant($"{value / 1_000f:0.0}K"),
+        _ => FormattableString.Invariant($"{value}"),
+    };
 
     public bool CanCull(Core.Game.Poe2Live.Rarity rarity, int pool, int poolMax)
         => ShowCull && poolMax > 0 && pool > 0 && 100f * pool / poolMax <= rarity switch

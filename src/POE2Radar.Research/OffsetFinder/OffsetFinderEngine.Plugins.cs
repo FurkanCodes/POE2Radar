@@ -335,7 +335,8 @@ internal sealed partial class OffsetFinderEngine
 
         var animated = Each(Of("Animated"), 0x100, 0x800, 8, 0.7, (b, o) =>
             WideString(Ptr((nint)At<long>(b, o) + Poe2.Animated.ModelFile) + Poe2.Animated.FileName).Contains(".ao", StringComparison.OrdinalIgnoreCase));
-        SetOrNeed("Animated.Model", animated, "model file name", "stand near some objects");
+        // In maps, objects hold names of other models as well. In the hideout only the right place is left.
+        Unsure("Animated.Model", animated, "model file name", "scan in your hideout, near its decorations");
         CheckOrNeed(animated.Count > 0, "model file name", "stand near some objects", "Animated.ModelFile", "Animated.FileName");
 
         var buffs = Each(Of("Buffs"), 0x80, 0x400, 8, 0.01, (b, o) => IsBuffList(b, o));
@@ -363,12 +364,20 @@ internal sealed partial class OffsetFinderEngine
             placed.Count(p => Math.Abs(Int(p.At + o) - p.X) <= 1.5f && Math.Abs(Int(p.At + o + 4) - p.Y) <= 1.5f) >= placed.Count * 0.7),
             "same place as the drawn position", "stand near some objects");
 
+        // Half the size of the model: the same to both sides, and the middle of what stands on the ground is that far above it.
+        var models = _entities.Select(Components).Where(c => c.ContainsKey("Render")).Take(200).Select(c => c["Render"])
+            .Where(c => Float(c + Poe2.Render.CurrentWorldPosition + 8) is var z && float.IsFinite(z) && z != 0f).ToList();
+        SetOrNeed("Render.ModelBounds", models.Count < 5 || !IsUsable("Render.CurrentWorldPosition") || !IsUsable("Render.TerrainHeight") ? [] : Scan(0x100, 0x300, 4, o =>
+            models.Count(c => Float(c + o) is > 1f and < 1000f && Float(c + o) == Float(c + o + 4)
+                && Math.Abs(Float(c + Poe2.Render.TerrainHeight) - Float(c + Poe2.Render.CurrentWorldPosition + 8) - Float(c + o + 8)) < 8f) >= models.Count * 0.5),
+            "size of the models around you", "stand near some objects");
+
         var chests = Of("Chest");
         Unsure("ChestComponent.OpenState", Each(chests, 0x20, 0x300, 1, 1, (b, o) => b[o] <= 1).Where(o => chests.Any(c => Byte(c + o) == 1) && chests.Any(c => Byte(c + o) == 0)),
-            "opened and closed chests differ", "stand near an opened and a closed chest");
+            "opened and closed chests differ", "stand near an opened and a closed chest", takeMoved: false);
         var doors = Of("TriggerableBlockage");
         Unsure("TriggerableBlockage.IsBlocked", Each(doors, 0x10, 0x80, 1, 1, (b, o) => b[o] <= 1).Where(o => doors.Any(c => Byte(c + o) == 1) && doors.Any(c => Byte(c + o) == 0)),
-            "opened and closed doors differ", "stand near an opened and a closed door");
+            "opened and closed doors differ", "stand near an opened and a closed door", takeMoved: false);
         SetOrNeed("WorldItemComponent.ItemEntity", Each(Of("WorldItem"), 0x10, 0x100, 8, 0.95, (b, o) => Metadata((nint)At<long>(b, o)).StartsWith("Metadata/Items", StringComparison.Ordinal)),
             "item lying on the ground", "drop an item on the ground");
 
@@ -452,7 +461,7 @@ internal sealed partial class OffsetFinderEngine
         foreach (var (host, hostObject) in Pointers(_inGameState, 0x200, 0x500))
             foreach (var (sub, subObject) in Pointers(hostObject, 0x300, 0x500))
                 foreach (var (at, entity) in Pointers(subObject, 0x40, 0x120))
-                    if (known.Contains(entity)) hits.Add((host, sub, at));
+                    if (known.Contains(entity) && CanBePointedAt(Metadata(entity))) hits.Add((host, sub, at));
         var pick = hits.Contains((_builtIn[fields[0]], _builtIn[fields[1]], _builtIn[fields[2]]))
             ? (_builtIn[fields[0]], _builtIn[fields[1]], _builtIn[fields[2]])
             : hits.Count == 1 ? hits[0] : default((int Host, int Sub, int Entity)?);
@@ -464,6 +473,11 @@ internal sealed partial class OffsetFinderEngine
         }
         Needs("point at a monster, item or NPC during the scan", fields);
     }
+
+    /// <summary>Only what the user is asked to point at: the game always keeps a pointer to the map device in a similar place.</summary>
+    internal static bool CanBePointedAt(string metadata)
+        => metadata.StartsWith("Metadata/Monsters/", StringComparison.Ordinal) || metadata.StartsWith("Metadata/NPC/", StringComparison.Ordinal)
+            || metadata.Contains("WorldItem", StringComparison.Ordinal);
 
     // ── windows ─────────────────────────────────────────────────────────────
 
@@ -532,6 +546,10 @@ internal sealed partial class OffsetFinderEngine
             Ptr(root + o) is var p && p != 0 && tileWindows[Poe2.RitualUi.TileItemEntity].Any(i => windows[i] == p));
         // The window list further down always holds them; the two "open on this side" fields are empty while closed.
         var right = open.Where(o => o < Poe2.ImportantUi.MapParentPtr).ToList();
+        // Several fields lead to the inventory. Only this one has the window open on the other side right before it.
+        if (!right.Contains(_builtIn["UiRootStruct.RightPanelPtr"]))
+            right = right.Where(o => Ptr(root + o - 8) is var left && left != Ptr(root + o)
+                && tileWindows[Poe2.RitualUi.TileItemEntity].Any(i => windows[i] == left) && IsShown(left) && IsShown(Ptr(root + o))).ToList();
         Unsure("UiRootStruct.RightPanelPtr", right, "leads to the open inventory", side);
         if (IsUsable("UiRootStruct.RightPanelPtr")) Derive("UiRootStruct.LeftPanelPtr", "UiRootStruct.RightPanelPtr");
         Needs(side, "UiRootStruct.LeftPanelPtr");
@@ -636,14 +654,21 @@ internal sealed partial class OffsetFinderEngine
         Needs(scene, name);
     }
 
-    /// <summary>For signatures that also match by chance: only the usual place or a single hit counts.</summary>
-    private void Unsure(string name, IEnumerable<int> hits, string evidence, string scene)
+    private bool IsShown(nint element) => element != 0 && (Int(element + Poe2.UiElement.Flags) & (1 << Poe2.UiElement.FlagVisibleBit)) != 0;
+
+    /// <summary>
+    /// For signatures that also match by chance: only the usual place or a single hit counts. With <paramref name="takeMoved"/>
+    /// = false a single hit somewhere else does not count either, because other fields look just the same.
+    /// </summary>
+    private void Unsure(string name, IEnumerable<int> hits, string evidence, string scene, bool takeMoved = true)
     {
         var list = hits.ToList();
-        if (list.Contains(_builtIn[name])) Set(name, [_builtIn[name]], evidence, certain: list.Count == 1);
-        else if (list.Count == 1) Set(name, list, evidence, certain: false);
+        if (Choose(list, _builtIn[name], takeMoved) is { } value) Set(name, [value], evidence, certain: value == _builtIn[name] && list.Count == 1);
         Needs(scene, name);
     }
+
+    internal static int? Choose(IReadOnlyList<int> hits, int usual, bool takeMoved)
+        => hits.Contains(usual) ? usual : takeMoved && hits.Count == 1 ? hits[0] : null;
 
     private static IEnumerable<string> Names(string type) => OffsetOverrides.Names.Where(n => n.StartsWith(type + ".", StringComparison.Ordinal));
 

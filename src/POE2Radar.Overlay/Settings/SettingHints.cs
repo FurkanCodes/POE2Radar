@@ -95,7 +95,7 @@ internal static class SettingHints
         public const string FpsCap = "Overlay present rate — lower = less GPU load.";
         public const string MaxLiveHpBars = "Cap how many HP nameplates are read each tick (0 = unlimited).";
         public const string SmoothOverlayMotion = "Smooth paths, map transform, and label movement between reads.";
-        public const string OverlayVSync = "Saves CPU, but the overlay moves less smoothly while the game is busy. Off: follows your screen's refresh rate while you move.";
+        public const string OverlayVSync = "Saves CPU while you stand still. While you or monsters move, the overlay aims for your screen's refresh rate. If it stutters, limit the frame rate in the game so the graphics card is not fully busy.";
         public const string HideFromScreenCapture = "Keep the overlay out of screenshots, OBS, and Windows share-screen. Turn off only when you need to record the overlay.";
         public const string FpsResourceOverlay = "Tick + render FPS and app CPU/GPU/RAM under the nav button.";
         public const string CpuUsage = "Share of your processor this app uses, on the taskbar.";
@@ -129,9 +129,11 @@ internal static class SettingHints
         public const string WidthMagic = "HP bar width in pixels for magic monsters.";
         public const string WidthRare = "HP bar width in pixels for rare monsters.";
         public const string WidthUnique = "HP bar width in pixels for unique monsters and bosses.";
-        public const string BarHeight = "HP bar height in pixels — applies to all rarities.";
+        public const string BarHeight = "HP bar height in pixels for this rarity.";
+        public const string ShowText = "Life and energy shield left, as a number above the bar. Rare and unique monsters only.";
+        public const string ShowMarks = "Thin lines that split the bar into tenths. Rare and unique monsters only.";
         public const string OffsetX = "Horizontal offset from the monster's position in pixels.";
-        public const string OffsetY = "Vertical offset from the monster — negative = above, positive = below.";
+        public const string OffsetY = "Moves the bar up (negative) or down (positive) from its place above the monster's head.";
         public const string ColumnOn = "Draw HP bars for this rarity.";
         public const string ColumnWidth = "Bar width in pixels for this rarity.";
         public const string ColumnBorder = "Border color around the bar.";

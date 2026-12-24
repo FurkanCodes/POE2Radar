@@ -52,6 +52,8 @@ quality-of-life feature.
   markers, world labels, circles, and off-screen arrows. Discovery reads are Abyss-gated and bounded.
 - **Map content** — icons for what a map holds as soon as you enter it (Breach, Abyss, Ritual, Runestones,
   Essences, Azmeri spirits, supplies), and the Breach and Abyss pits on the map with paths before you are near.
+- **Monster health bars** — above each monster's head, updated every frame, with the life left as a number on rare and
+  unique monsters. Sizes and colors can be changed.
 - **Ritual wisp range and culling** — a circle on the ground around each ritual wisp, and marked health bars on
   monsters that a Culling Strike would kill.
 - **Web dashboard** (`http://localhost:7777`, or **F12** in-game) — a local control panel: a
@@ -107,7 +109,7 @@ Use `-c Release` for a local optimized build in `bin\Release\...`. Dev output is
 ```
 ./release.ps1
 # or pin an explicit version:
-./release.ps1 -Version 0.16.1
+./release.ps1 -Version 0.16.2
 ```
 
 On Windows, double-click **`release.bat`** instead of `release.ps1` — the console stays open so you can read errors. From a terminal, either command works.
@@ -132,7 +134,7 @@ when you want new installs to start with different defaults. `publish.ps1` is a 
 `release.ps1` for backward compatibility.
 
 To publish: set `<Version>` in `POE2Radar.Overlay.csproj`, commit, and push the matching tag
-(`v0.16.1` for version `0.16.1`). GitHub Actions runs the same script and creates the release only if
+(`v0.16.2` for version `0.16.2`). GitHub Actions runs the same script and creates the release only if
 the tag matches and every check passes. Pushes to `main` and pull requests get the same checks.
 
 Reading another process generally requires running the overlay **as Administrator**.
