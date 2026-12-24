@@ -5,8 +5,10 @@ namespace POE2Radar.Core.Game;
 
 /// <summary>What a map holds, known before it is found. Counts are 0 when there is none.</summary>
 public readonly record struct MapContentSummary(
-    int Breaches, int Strongholds, bool Abyss, bool Ritual, bool Runestones, bool Essence, bool Spirit, int Supplies = 0)
+    int Breaches, int Strongholds, bool Abyss, bool Ritual, bool Runestones, bool Essence, bool Spirit, int Supplies = 0,
+    bool Delirium = false, bool Incursion = false, bool Corrupted = false, bool PowerfulBoss = false)
 {
+    /// <summary>Something the content bar has an icon for.</summary>
     public bool Any => Breaches > 0 || Abyss || Ritual || Runestones || Essence || Spirit || Supplies > 0;
 }
 
@@ -64,6 +66,7 @@ public sealed class MapContentFinder
     private uint _nextId = FirstId;
     private bool _scatterChanged, _wallsChanged, _campChanged;
     private bool _breach, _stronghold, _abyss, _ritual, _runestones, _essence, _spirit;
+    private bool _delirium, _incursion, _corrupted, _powerfulBoss;
     private int _additionalBreaches;
 
     public IReadOnlyList<Place> Places => _places;
@@ -76,7 +79,8 @@ public sealed class MapContentFinder
             var strongholds = Math.Max(_stronghold ? 1 : 0, _places.Count(p => p is { Kind: Kind.Stronghold, Seen: true }));
             var breaches = Math.Max((_breach ? 1 : 0) + _additionalBreaches,
                 strongholds + _places.Count(p => p is { Kind: Kind.Breach, Seen: true }));
-            return new(breaches, strongholds, _abyss, _ritual, _runestones, _essence, _spirit);
+            return new(breaches, strongholds, _abyss, _ritual, _runestones, _essence, _spirit,
+                Delirium: _delirium, Incursion: _incursion, Corrupted: _corrupted, PowerfulBoss: _powerfulBoss);
         }
     }
 
@@ -110,6 +114,10 @@ public sealed class MapContentFinder
             else if (id == Poe2.GameStatIds.MapNoEssences) noEssence = true;
             else if (id == Poe2.GameStatIds.MapExtraSpirits || id == Poe2.GameStatIds.MapHiddenExtraSpirits) spirit = true;
             else if (id == Poe2.GameStatIds.MapNoSpirits) noSpirit = true;
+            else if (id == Poe2.GameStatIds.MapNodeHasDelirium || id == Poe2.GameStatIds.MapHasGrandMirror) _delirium = true;
+            else if (id == Poe2.GameStatIds.MapNodeHasIncursion) _incursion = true;
+            else if (id == Poe2.GameStatIds.MapIsCorrupted) _corrupted = true;
+            else if (id == Poe2.GameStatIds.MapHasPowerfulBoss) _powerfulBoss = true;
         }
         _essence |= essence && !noEssence;
         _spirit |= spirit && !noSpirit;

@@ -149,6 +149,7 @@ public sealed class RadarSettings
     public SekhemaSettings Sekhema { get; set; } = new();
     public StashValueSettings StashValue { get; set; } = new();
     public LootValueSettings LootValue { get; set; } = new();
+    public ConquerorsSettings Conquerors { get; set; } = new();
     public StashUtilitySettings StashUtility { get; set; } = new();
     public WaystoneAlchemySettings WaystoneAlchemy { get; set; } = new();
     public PickupHelperSettings PickupHelper { get; set; } = new();
@@ -1182,6 +1183,14 @@ public sealed class SekhemaProfileSettings
     };
 }
 
+/// <summary>Army suggestions for the Conquerors battles on the world map.</summary>
+public sealed class ConquerorsSettings
+{
+    public bool Enabled { get; set; } = true;
+    public bool MarkCards { get; set; } = true;
+    public bool ShowRatings { get; set; } = true;
+}
+
 /// <summary>Prices next to the names of dropped items.</summary>
 public sealed class LootValueSettings
 {
@@ -1362,6 +1371,8 @@ public sealed class LootTrackerSettings
     public bool Enabled { get; set; } = true;
     public bool KeepVisibleAfterRun { get; set; } = true;
     public int HistorySize { get; set; } = 50;
+    /// <summary>Keep every finished map for the farming statistics (config/farm_runs.jsonl).</summary>
+    public bool SaveHistory { get; set; } = true;
     public int MaxSessions { get; set; } = 30;
     public float BarBottomOffset { get; set; } = 5f;
     public bool BarOnRight { get; set; } = true;

@@ -157,6 +157,10 @@ is rescaled by liveZoom/calibZoom each frame. See `resources/atlas-research-note
   drag, game in front only, and it stops when the user moves the mouse or presses Escape. A press must never land on a map (`AtlasPan`).
 - Loot Value (`RadarApp.LootValue.cs`): the price belongs to the game's own label on the ground, matched by name and place; labels sit in one shared
   list and hidden ones (loot filter) stay in it without the visible bit. The label's place is read right before each frame.
+- Farming statistics (`Farming/FarmHistory.cs`, `RadarApp.FarmStats.cs`): one JSON line per endgame map in `config/farm_runs.jsonl`, written every 30 s and on
+  leaving; the last line of an id counts. The zone list gives endgame maps an act number too, so campaign areas are told by their code (`G1_`, `C_G1_`, `P1_`).
+- Conquerors battle planner: `Poe2Live.Conquerors.cs` reads the battle on the world map, `Game/Conquerors/` rates and searches formations (ported from
+  GameHelper, GPL-3.0). Battles on the Atlas are read from the map's details panel (`ReadAtlasBattle`, not in GameHelper) and have no mission row. Front row is slots 0..3, back row 4..7. The reserves only load once the army window was opened.
 - **Still TBD:** friendly area Name string.
 
 ## Dependencies

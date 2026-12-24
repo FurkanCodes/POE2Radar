@@ -203,7 +203,8 @@ under GPL-3.0, pinned to commit `554e8123d4997c4a5acbc8a4b19e1b585fe8b2d0`. Its 
 with the overlay output under `Radar/`.
 
 The map content bar, the early Breach and Abyss locations and the ritual wisp range are ported from the Radar
-and RitualWispAlert plugins of the same project under GPL-3.0, commit `45aa181`. The notice under `Radar/` covers them.
+and RitualWispAlert plugins of the same project under GPL-3.0, commit `45aa181`. The notice under `Radar/` covers them. So does it for the Conquerors battle planner, ported from the
+Conquerors plugin at the same commit; much of its look comes from Arsenic's plugin for OriathHub.
 
 The Amanamu identifiers and user-facing behavior are informed by
 [MordWraith/AmanamuVoidAlert](https://github.com/MordWraith/AmanamuVoidAlert), originally by

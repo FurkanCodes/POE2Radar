@@ -31,6 +31,8 @@ public sealed partial class ImGuiRadarOverlay
             new("Crafting Assistant", "CraftingBench", "Helps to craft waystones."),
             new("Pickup Helper", "RewardGenericItems", "Picks up what your loot filter shows."),
             new("Loot Tracker", "RewardCurrency", "What you earned in this session."),
+            new("Farming Stats", "atlas:ItemQuantity", "Which maps and content pay best, over all sessions."),
+            new("Conquerors", "ConquerorsEncounter", "Suggests an army for the battles on the world map."),
             new("Amanamu Alert", "AbyssPitActive", "Warns about Amanamu's void clouds."),
             new("Ritual", "atlas:AtlasIconContentRitual", "Prices and alerts in the ritual window."),
             new("Runecraft", "Expedition2RemnantActive", "Rune prices, monoliths and expedition routes."),

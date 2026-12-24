@@ -38,6 +38,8 @@ public sealed partial class RadarApp
             _state = RadarState.Empty;
             _worldTickMs = 0;
             if (_atlasOpen) CloseAtlasSession();
+            ClearConquerors();
+            _armyOpen = false;
             _lootValueLabels = LootValueLabels.Empty;
             return;
         }
@@ -72,6 +74,7 @@ public sealed partial class RadarApp
 
         var atlasStart = System.Diagnostics.Stopwatch.GetTimestamp();
         UpdateAtlas(inGameState);
+        RefreshConquerors(inGameState);
         _atlasUpdateMs = (float)System.Diagnostics.Stopwatch.GetElapsedTime(atlasStart).TotalMilliseconds;
 
         var entities = new List<Poe2Live.EntityDot>();

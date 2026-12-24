@@ -68,8 +68,39 @@ public static class Poe2
         public static int WorldMapPanelPtr    = 0x7C8; // ✓ 2026-12-24: the world map window (acts, Atlas), also while it is closed
         public static int WorldMapPagesChild  = 0;     // ✓ 2026-12-24: its pages
         public static int WorldMapAtlasPage   = 6;     // ✓ 2026-12-24: the page holding the Atlas nodes; the others are the acts
+        public static int ArmyPanelPtr        = 0xA10; // (GameHelper) the army window of the Conquerors battles, also while it is closed
         public static int RitualWindowChild   = 80; // ✓ 2026-12-23: was 76; child index of the ritual reward window
         public static int RitualGridChild     = 13; // reward grid inside the ritual window
+    }
+
+    /// <summary>Conquerors battles on the world map (GameHelper's Conquerors plugin). The rows of game tables have no padding.</summary>
+    public static class Conquerors
+    {
+        public static int PortraitTroop = 0x2D8;        // ✓ troop card -> its row in ConquerorsTroopTypes
+        public static int PortraitCount = 0x2E8;        // ✓ int, how many
+        public static int SelectedMission = 0x3F0;      // mission window -> its row in ConquerorsMissions
+        public static int TooltipChild = 20;            // ✓ child of the world map window: tooltip of a mission icon
+        public static int TooltipMissionChild = 2;
+        public static int TooltipAtlasChild = 1;        // ✓ details of a map on the Atlas, with the battle in it
+
+        public static int MissionName = 0x18;
+        public static int MissionRequiresSiege = 0x28;  // byte
+        public static int MissionRequiredPower = 0x29;
+        public static int MissionRows = 0x41;
+        public static int MissionColumns = 0x45;
+
+        public static int TroopName = 0x1D;             // ✓
+        public static int TroopProperties = 0x2D;       // ✓ list of rows; so are the tags and resistances
+        public static int TroopUnit = 0x3D;             // ✓ -> ConquerorsUnitTypes
+        public static int TroopPower = 0x4D;            // ✓
+        public static int TroopTags = 0xDD;             // ✓
+        public static int TroopResistances = 0x101;     // ✓
+
+        public static int UnitMonster = 0x08;           // ✓ -> MonsterVarieties
+        public static int UnitPower = 0x18;             // ✓
+        public static int UnitLife = 0x1C;              // ✓
+        public static int UnitDamage = 0x20;            // ✓
+        public static int MonsterAttackDuration = 0x120; // ✓ int, milliseconds
     }
 
     public static class MouseOver

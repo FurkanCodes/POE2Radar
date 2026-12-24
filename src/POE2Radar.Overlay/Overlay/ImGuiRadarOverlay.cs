@@ -333,7 +333,13 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
 
             var dl = ImGui.GetBackgroundDrawList();
 
-            if (drawOverlay)
+            var armyOpen = ReadArmyOpen?.Invoke() == true;
+            if (drawOverlay && armyOpen)
+            {
+                IconAtlas.EnsureInitialized(this);
+                DrawConquerors(ctx!);
+            }
+            else if (drawOverlay)
             {
                 IconAtlas.EnsureInitialized(this);
 
@@ -392,6 +398,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                     nameplatesMs = Stopwatch.GetElapsedTime(t).TotalMilliseconds;
                 }
 
+                DrawConquerors(ctx);
                 DrawCursorInspect(dl, ctx);
             }
 
@@ -403,7 +410,7 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             {
                 var navT = Stopwatch.GetTimestamp();
                 DrawNavMenu(ctx!);
-                if (ctx is { Active: true })
+                if (ctx is { Active: true } && !armyOpen)
                 {
                     DrawCampaignWidget(ctx);
                     DrawCampaignGuideBrowser(ctx);
@@ -411,23 +418,26 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
                 navMenuMs = Stopwatch.GetElapsedTime(navT).TotalMilliseconds;
             }
 
-            if (ctx is { Active: true, RunecraftShowMonolithWindow: true })
-                DrawRunecraftMonolithWindow(ctx);
+            if (!armyOpen)
+            {
+                if (ctx is { Active: true, RunecraftShowMonolithWindow: true })
+                    DrawRunecraftMonolithWindow(ctx);
 
-            if (ctx is { Active: true, RunecraftShowMonolithDebugWindow: true })
-                DrawRunecraftMonolithDebugWindow(ctx);
+                if (ctx is { Active: true, RunecraftShowMonolithDebugWindow: true })
+                    DrawRunecraftMonolithDebugWindow(ctx);
 
-            if (ctx is { Active: true, ExpeditionPlanner.Active: true })
-                DrawExpeditionPlannerWindow(ctx);
+                if (ctx is { Active: true, ExpeditionPlanner.Active: true })
+                    DrawExpeditionPlannerWindow(ctx);
 
-            if (ctx is { Active: true, RitualShowPricesWindow: true })
-                DrawRitualPricesWindow(ctx);
+                if (ctx is { Active: true, RitualShowPricesWindow: true })
+                    DrawRitualPricesWindow(ctx);
 
-            if (ctx is { Active: true } && _settings.StashValue.ShowDebugInfo)
-                DrawStashValueDebugWindow(ctx);
+                if (ctx is { Active: true } && _settings.StashValue.ShowDebugInfo)
+                    DrawStashValueDebugWindow(ctx);
 
-            if (ctx is { Active: true })
-                DrawLootTracker(ctx);
+                if (ctx is { Active: true })
+                    DrawLootTracker(ctx);
+            }
 
             if (_settingsOpen && inGame)
                 DrawSettingsPanel(ctx);
@@ -2887,6 +2897,8 @@ public sealed partial class ImGuiRadarOverlay : ClickableTransparentOverlay.Over
             case "Crafting Assistant": DrawWaystoneAlchemyTab(s, ctx); break;
             case "Pickup Helper": DrawPickupHelperTab(s, ctx); break;
             case "Loot Tracker": DrawLootTrackerTab(s, ctx); break;
+            case "Conquerors": DrawConquerorsTab(s); break;
+            case "Farming Stats": DrawFarmStatsTab(s); break;
             case "Amanamu Alert": DrawAmanamuTab(s, ctx); break;
             case "Ritual": DrawRitualTab(s, ctx); break;
             case "Runecraft": DrawRunecraftTab(s, ctx); break;

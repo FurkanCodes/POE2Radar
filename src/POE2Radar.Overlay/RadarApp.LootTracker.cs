@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using POE2Radar.Core.Game;
 using POE2Radar.Overlay.Config;
+using POE2Radar.Overlay.Farming;
 using POE2Radar.Overlay.Pricing;
 
 namespace POE2Radar.Overlay;
@@ -44,6 +45,11 @@ public sealed partial class RadarApp
     {
         public string Name { get; set; } = "";
         public string Hash { get; set; } = "";
+        public string Code { get; set; } = "";
+        public DateTime StartedUtc { get; set; }
+        /// <summary>What the history already holds for this map from an earlier visit.</summary>
+        public FarmRun? Before { get; set; }
+        public HashSet<string> Content { get; } = new(StringComparer.Ordinal);
         public int AreaLevel { get; set; }
         public TimeSpan ActiveTime { get; set; }
         public long GoldGained { get; set; }
@@ -113,6 +119,7 @@ public sealed partial class RadarApp
 
         if (_lootCurrent != null)
             BankLootActiveTime(now);
+        UpdateFarmRun(snap, now);
 
         ScanLootKills(snap);
         if (_lootGoldLabelCadence.IsDue(LootGoldLabelScanHz))
@@ -133,6 +140,7 @@ public sealed partial class RadarApp
 
     private void StartNewLootTrackerSession()
     {
+        SaveFarmRun();
         _lootCompleted.Clear();
         _lootCurrent = null;
         _lootBaseline = null;
@@ -149,6 +157,7 @@ public sealed partial class RadarApp
     private void PauseLootTracker()
     {
         BankLootActiveTime(DateTime.UtcNow);
+        SaveFarmRun();
         if (_lootCurrent != null && !_lootCompleted.Contains(_lootCurrent))
             _lootCompleted.Add(_lootCurrent);
         _lootCurrent = null;
@@ -188,6 +197,7 @@ public sealed partial class RadarApp
                 Hash = hash,
                 AreaLevel = snap.AreaLevel,
             };
+            StartFarmRun(_lootCurrent, snap, now);
         }
 
         _lootBaselinePending = true;
@@ -684,9 +694,12 @@ public sealed partial class RadarApp
     }
 
     private string FormatLootValue(double ex, bool signed = false, int? modeOverride = null)
+        => FormatLootValue(_settings.LootTracker, ex, signed, modeOverride);
+
+    internal static string FormatLootValue(LootTrackerSettings settings, double ex, bool signed = false, int? modeOverride = null)
     {
         var prefix = signed && ex > 0 ? "+" : "";
-        var mode = modeOverride ?? EffectiveLootDisplayCurrency(ex);
+        var mode = modeOverride ?? EffectiveLootDisplayCurrency(settings, ex);
         if (mode == LootTrackerSettings.CurrencyDivine)
         {
             var rate = PoeNinjaPriceFetcher.DivineToExaltedRate;
@@ -701,15 +714,17 @@ public sealed partial class RadarApp
         return Math.Abs(ex) >= 100 ? $"{prefix}{ex:0} ex" : $"{prefix}{ex:0.#} ex";
     }
 
-    private int EffectiveLootDisplayCurrency(double ex)
+    private int EffectiveLootDisplayCurrency(double ex) => EffectiveLootDisplayCurrency(_settings.LootTracker, ex);
+
+    private static int EffectiveLootDisplayCurrency(LootTrackerSettings settings, double ex)
     {
         var selected = Math.Clamp(
-            _settings.LootTracker.DisplayCurrency,
+            settings.DisplayCurrency,
             LootTrackerSettings.CurrencyAuto,
             LootTrackerSettings.CurrencyChaos);
 
         // Backward compatibility for configs written before DisplayCurrency existed.
-        if (_settings.LootTracker.ShowPricesInDivineOnly &&
+        if (settings.ShowPricesInDivineOnly &&
             selected == LootTrackerSettings.CurrencyExalted)
         {
             return LootTrackerSettings.CurrencyDivine;
@@ -804,7 +819,7 @@ public sealed partial class RadarApp
     private static string FriendlyLootAreaName(string areaCode)
     {
         var name = ZoneGuide.Shared.FriendlyName(areaCode);
-        return string.IsNullOrWhiteSpace(name) ? areaCode : name;
+        return string.IsNullOrWhiteSpace(name) || name == areaCode ? AtlasCatalog.Shared.MapName(areaCode) : name;
     }
 
     private static string FormatLootDuration(TimeSpan t)

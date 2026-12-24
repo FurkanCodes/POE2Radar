@@ -605,6 +605,77 @@ internal sealed partial class OffsetFinderEngine
         }
     }
 
+    /// <summary>Needs a battle selected on the world map, with the army window open.</summary>
+    private void FindConquerors(nint root)
+    {
+        const string need = "open the world map and your Conquerors army";
+        var map = root == 0 || !IsUsable("UiRootStruct.WorldMapPanelPtr") ? 0 : Ptr(root + Poe2.UiRootStruct.WorldMapPanelPtr);
+        var missions = !IsElement(map) || !IsShown(map) ? 0 : Children(map, 128).FirstOrDefault(l => IsShown(l) && IsFormation(Path(l, 3, 1)));
+        if (missions != 0)
+        {
+            Set("UiRootStruct.ArmyPanelPtr", Scan(0x300, 0x1000, 8, o => IsElement(Ptr(root + o)) && IsFormation(Path(Ptr(root + o), 0, 0, 1, 0, 0, 0, 1, 1, 1))), "window with the army's slots");
+            var cards = Children(Path(missions, 3, 1), 8).Concat(IsUsable("UiRootStruct.ArmyPanelPtr") ? Children(Path(Ptr(root + Poe2.UiRootStruct.ArmyPanelPtr), 0, 0, 1, 0, 0, 0, 1, 1, 1), 8) : [])
+                .Where(slot => ChildCount(slot) >= 2).Select(slot => Path(slot, 0)).ToList();
+            bool IsTroop(nint row) => row != 0 && Text(Ptr(row)).Length > 2 && Text(Ptr(row + Poe2.Conquerors.TroopName)).Length > 2
+                && Int(row + Poe2.Conquerors.TroopPower) is > 0 and <= 10_000;
+            if (cards.Count > 0)
+            {
+                Set("Conquerors.PortraitTroop", Scan(0x200, 0x500, 8, o => cards.All(c => Ptr(c + o) is var r && r != 0
+                    && Text(Ptr(r)) is { Length: > 2 } id && id.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '_' or '/') && Int(c + o + 0x10) is > 0 and <= 100_000)), "troops of your army");
+                if (IsUsable("Conquerors.PortraitTroop"))
+                {
+                    Derive("Conquerors.PortraitCount", "Conquerors.PortraitTroop");
+                    var rows = cards.Select(c => Ptr(c + Poe2.Conquerors.PortraitTroop)).ToList();
+                    if (!rows.All(IsTroop))
+                        Set("Conquerors.TroopName", Scan(8, 0x80, 1, o => rows.All(r => Text(Ptr(r + o)) is { Length: > 2 } n && n.All(ch => ch is >= ' ' and < (char)0x3000) && n != Text(Ptr(r)))).Take(1), "names of your troops", certain: false);
+                    Check(rows.All(IsTroop), "names of your troops", "Conquerors.TroopName");
+                    Check(rows.All(r => new[] { Poe2.Conquerors.TroopTags, Poe2.Conquerors.TroopProperties, Poe2.Conquerors.TroopResistances }.All(o =>
+                        Long(r + o) is var n && (n == 0 || (n is > 0 and <= 32 && Text(Ptr(Ptr(Ptr(r + o + 8)))).Length > 2)))), "traits of your troops",
+                        "Conquerors.TroopTags", "Conquerors.TroopProperties", "Conquerors.TroopResistances");
+                    var units = rows.Select(r => (Unit: Ptr(r + Poe2.Conquerors.TroopUnit), Power: Int(r + Poe2.Conquerors.TroopPower))).ToList();
+                    Check(units.All(u => u.Unit != 0 && Int(u.Unit + Poe2.Conquerors.UnitPower) == u.Power && Int(u.Unit + Poe2.Conquerors.UnitLife) > 0
+                        && Int(u.Unit + Poe2.Conquerors.UnitDamage) > 0), "the unit has the same power", "Conquerors.TroopPower", "Conquerors.TroopUnit", "Conquerors.UnitPower", "Conquerors.UnitLife", "Conquerors.UnitDamage");
+                    Check(units.All(u => Int(Ptr(u.Unit + Poe2.Conquerors.UnitMonster) + Poe2.Conquerors.MonsterAttackDuration) is >= 250 and <= 5000),
+                        "attack times of your troops", "Conquerors.UnitMonster", "Conquerors.MonsterAttackDuration");
+                }
+            }
+            var mission = Path(missions, 0);
+            if (mission != 0 && IsShown(mission))
+            {
+                Set("Conquerors.SelectedMission", Scan(0x300, 0x600, 8, o => Text(Ptr(Ptr(mission + o))).StartsWith("Conquerors_", StringComparison.Ordinal)), "the selected battle");
+                var row = IsUsable("Conquerors.SelectedMission") ? Ptr(mission + Poe2.Conquerors.SelectedMission) : 0;
+                if (row != 0)
+                    Check(Int(row + Poe2.Conquerors.MissionRows) == 2 && Int(row + Poe2.Conquerors.MissionColumns) is >= 2 and <= 4
+                        && Text(Ptr(row + Poe2.Conquerors.MissionName)).Length > 2 && Int(row + Poe2.Conquerors.MissionRequiredPower) is >= 0 and <= 100_000,
+                        "size and name of the selected battle", "Conquerors.MissionName", "Conquerors.MissionRequiresSiege", "Conquerors.MissionRequiredPower",
+                        "Conquerors.MissionRows", "Conquerors.MissionColumns");
+            }
+        }
+        // On the Atlas the battle is part of the map's details.
+        bool HasBattle(nint details) => details != 0 && IsShown(details)
+            && Children(details, 64).Any(p => IsShown(p) && Children(p, 8).Any(s => ChildCount(s) == 1 && IsFormation(Path(s, 0))));
+        var places = missions == 0 ? [] : Children(map, 128).SelectMany((window, i) => !IsShown(window) || window == missions ? []
+            : Children(window, 8).Select((page, j) => (Page: page, Window: i, Index: j))).Where(p => HasBattle(p.Page)).ToList();
+        if (places.Count == 1)
+        {
+            Set("Conquerors.TooltipChild", [places[0].Window], "the battle in the map's details");
+            Set("Conquerors.TooltipAtlasChild", [places[0].Index], "the battle in the map's details");
+        }
+        Needs("select a Conquerors battle on the Atlas", "Conquerors.TooltipChild", "Conquerors.TooltipAtlasChild");
+        Needs("only used for finished battles; not checked", "Conquerors.TooltipMissionChild");
+        Needs("select a Conquerors battle on an act map", [.. OffsetOverrides.Names.Where(n => n.StartsWith("Conquerors.Mission", StringComparison.Ordinal)), "Conquerors.SelectedMission"]);
+        Needs(IsUsable("Conquerors.PortraitTroop") ? "your troops were found, but this part of their data was not" : need, [.. OffsetOverrides.Names.Where(n => n.StartsWith("Conquerors.", StringComparison.Ordinal)), "UiRootStruct.ArmyPanelPtr"]);
+
+        bool IsFormation(nint grid) => IsElement(grid) && ChildCount(grid) is 4 or 6 or 8;
+        nint Path(nint element, params int[] path)
+        {
+            foreach (var index in path) element = element == 0 ? 0 : Children(element, 256).ElementAtOrDefault(index);
+            return element;
+        }
+        string Text(nint at) => at == 0 ? "" : reader.ReadStringUtf16(at, 96).TrimEnd('\0');
+        long Long(nint at) => reader.TryReadStruct<long>(at, out var v) ? v : -1;
+    }
+
     private void FindAtlasContent(List<nint> nodes)
     {
         byte[] Vector(byte[] b, int o)

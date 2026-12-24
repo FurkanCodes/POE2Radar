@@ -343,6 +343,7 @@ internal sealed partial class OffsetFinderEngine(ProcessHandle process, MemoryRe
         string[] fields = [.. OffsetOverrides.Names.Where(n => n.StartsWith("Atlas", StringComparison.Ordinal))];
         fields = [.. fields, "UiRootStruct.WorldMapPanelPtr", "UiRootStruct.WorldMapPagesChild", "UiRootStruct.WorldMapAtlasPage"];
         FindAtlasPage(root);
+        FindConquerors(root);
         if (root == 0 || !AtlasPanelLocator.IsAtlasOpen(reader, _inGameState)
             || !AtlasPanelLocator.TryResolveNodeList(reader, _inGameState, out var canvas, out _))
         {

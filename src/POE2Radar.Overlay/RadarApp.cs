@@ -730,6 +730,9 @@ public sealed partial class RadarApp : IDisposable
         overlay.AtlasFocusStatus = () => _atlasFocusStatus;
         var viewReader = new MemoryReader(_process);   // drawn on its own thread
         var labelReader = new Poe2Live(viewReader, 0);   // only for reading labels it is given
+        overlay.ReadConquerors = () => _conquerorsView;
+        overlay.ReadArmyOpen = () => _armyOpen;
+        overlay.LockConquerors = locked => _conquerorsLocked = locked;
         overlay.ReadLabel = (label, screen, parents) => labelReader.TryUiElementRect(label.Element, screen.X, screen.Y,
             out var x, out var y, out var w, out var h, label.FirstLine, parents) ? new Poe2Live.UiRect(x, y, w, h) : null;
         overlay.ReadView = () => Poe2Live.ReadView(viewReader, _inGameStateForApi, _playerRender);
@@ -3712,6 +3715,7 @@ public sealed partial class RadarApp : IDisposable
     {
         _shutdown = true;
         try { _worldThread?.Join(2000); } catch { }
+        PauseLootTracker(); // keeps the map that is being played in the history
         _replanner.Dispose();
         _api.Dispose();
         _processMetrics.Dispose();
