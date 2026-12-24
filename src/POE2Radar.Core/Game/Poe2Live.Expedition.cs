@@ -75,8 +75,8 @@ public sealed partial class Poe2Live
         {
             foreach (var stat in _reader.ReadArray<StatArrayStruct>(vec.First, (int)count))
             {
-                if (stat.Key == Poe2.ExpeditionStats.PlacementRangePercent) placement += stat.Value;
-                else if (stat.Key == Poe2.ExpeditionStats.ExplosiveRadiusPercent) radius += stat.Value;
+                if (stat.Key == Poe2.GameStatIds.ExpeditionPlacementDistancePercent) placement += stat.Value;
+                else if (stat.Key == Poe2.GameStatIds.ExpeditionExplosionRadiusPercent) radius += stat.Value;
             }
         }
         catch { return default; }

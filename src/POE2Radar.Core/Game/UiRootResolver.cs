@@ -7,6 +7,7 @@ internal static class UiRootResolver
 {
     private static nint _cachedForIgs;
     private static nint _cachedRoot;
+    private static int _offsetsVersion;
     private static int _cachedOffset = Poe2.InGameState.KeyboardUiRootStructPtr;
 
     public static int CachedOffset => _cachedOffset;
@@ -14,7 +15,7 @@ internal static class UiRootResolver
     public static nint Resolve(MemoryReader reader, nint inGameState)
     {
         if (inGameState == 0) return 0;
-        if (_cachedForIgs == inGameState && _cachedRoot != 0)
+        if (_cachedForIgs == inGameState && _cachedRoot != 0 && _offsetsVersion == OffsetOverrides.Version)
             return _cachedRoot;
 
         var kbStruct = SafePtr(reader, inGameState + Poe2.InGameState.KeyboardUiRootStructPtr);
@@ -72,6 +73,7 @@ internal static class UiRootResolver
     private static void Cache(nint inGameState, nint root, int offset)
     {
         _cachedForIgs = inGameState;
+        _offsetsVersion = OffsetOverrides.Version;
         _cachedRoot = root;
         _cachedOffset = offset;
     }

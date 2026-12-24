@@ -23,11 +23,29 @@ public static class OffsetOverrides
 
     private static readonly Dictionary<string, int> BuiltIn = Snapshot();
 
-    public sealed record OffsetFile(string GameBuild, long GameStateSlotRva, Dictionary<string, int> Offsets);
+    /// <param name="Table">Which built-in table the file was made with (<see cref="TableId"/>).</param>
+    /// <param name="Unchecked">Offsets the finder could not check; the file holds the built-in value for them.</param>
+    /// <param name="StatRows">Rows of the game's stats table by stat name, for lists that use many of them.</param>
+    public sealed record OffsetFile(string GameBuild, long GameStateSlotRva, Dictionary<string, int> Offsets)
+    {
+        public string Table { get; init; } = "";
+        public HashSet<string> Unchecked { get; init; } = [];
+        public Dictionary<string, int> StatRows { get; init; } = [];
+    }
 
-    public enum LoadStatus { NoFile, Applied, DifferentGameBuild, Invalid }
+    public enum LoadStatus { NoFile, Applied, DifferentGameBuild, BuiltInIsNewer, Invalid }
 
     public readonly record struct LoadResult(LoadStatus Status, int Count, string Detail);
+
+    /// <summary>Goes up when the table changed. Anything cached that was found with offsets is then stale.</summary>
+    public static int Version { get; private set; }
+
+    /// <summary>Rows of the stats table by name from the applied file; empty = the built-in ones hold.</summary>
+    public static IReadOnlyDictionary<string, int> StatRows { get; private set; } = new Dictionary<string, int>();
+
+    /// <summary>Changes whenever a built-in offset does.</summary>
+    public static string TableId { get; } = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(
+        string.Join('\n', BuiltIn.OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => $"{x.Key}={x.Value}")))))[..12];
 
     /// <summary>Module-relative GameState slot from the applied file; 0 = use the built-in pattern.</summary>
     public static long GameStateSlotRva { get; private set; }
@@ -51,10 +69,20 @@ public static class OffsetOverrides
         foreach (var (name, value) in values) Set(name, value);
     }
 
-    public static void ResetToBuiltIn()
+    public static void ResetToBuiltIn() => Apply(BuiltIn, 0, new Dictionary<string, int>());
+
+    /// <summary>Only touches what differs: the overlay may be reading while a new file comes in.</summary>
+    private static void Apply(IReadOnlyDictionary<string, int> table, long slotRva, IReadOnlyDictionary<string, int> statRows)
     {
-        Restore(BuiltIn);
-        GameStateSlotRva = 0;
+        var changed = GameStateSlotRva != slotRva || StatRows.Count != statRows.Count || StatRows.Except(statRows).Any();
+        foreach (var (name, value) in table)
+        {
+            if (Get(name) == value) continue;
+            Set(name, value);
+            changed = true;
+        }
+        (GameStateSlotRva, StatRows) = (slotRva, statRows);
+        if (changed) Version++;
     }
 
     /// <summary>Identifies the running client from its PE header, e.g. "6B246B56-053E7000". Empty if unreadable.</summary>
@@ -68,26 +96,37 @@ public static class OffsetOverrides
             : "";
     }
 
-    /// <summary>Start from the built-in table, then apply <paramref name="path"/> if it matches this game build.</summary>
+    /// <summary>Use the built-in table with <paramref name="path"/> on top if it matches this game build.</summary>
     public static LoadResult Load(string path, string gameBuild)
     {
-        ResetToBuiltIn();
-        if (!File.Exists(path)) return new(LoadStatus.NoFile, 0, "Using built-in offsets.");
         try
         {
+            if (!File.Exists(path)) return BuiltInOnly(LoadStatus.NoFile, "Using built-in offsets.");
             var file = Parse(File.ReadAllText(path));
             if (gameBuild.Length == 0 || !string.Equals(file.GameBuild, gameBuild, StringComparison.OrdinalIgnoreCase))
-                return new(LoadStatus.DifferentGameBuild, 0, $"{FileName} is for game build {file.GameBuild}; running {gameBuild}.");
+                return BuiltInOnly(LoadStatus.DifferentGameBuild, $"{FileName} is for game build {file.GameBuild}; running {gameBuild}.");
+            var sameTable = file.Table == TableId;
+            // A radar version made for this very build knows better than a file from an older version.
+            if (!sameTable && string.Equals(gameBuild, Poe2.ValidatedGameBuild, StringComparison.OrdinalIgnoreCase))
+                return BuiltInOnly(LoadStatus.BuiltInIsNewer, $"This version already has the offsets for this game build; {FileName} is older and not used.");
 
-            Restore(file.Offsets);
-            GameStateSlotRva = file.GameStateSlotRva;
-            return new(LoadStatus.Applied, file.Offsets.Count, $"Applied {file.Offsets.Count} offsets from {FileName}.");
+            var table = new Dictionary<string, int>(BuiltIn, StringComparer.Ordinal);
+            foreach (var (name, value) in file.Offsets)
+                if (sameTable || !file.Unchecked.Contains(name)) table[name] = value;
+            Apply(table, file.GameStateSlotRva, file.StatRows);
+            var found = file.Offsets.Count - file.Unchecked.Count;
+            return new(LoadStatus.Applied, found, $"Applied {found} offsets from {FileName}.");
         }
         catch (Exception ex) when (ex is JsonException or FormatException or IOException or UnauthorizedAccessException
                                        or KeyNotFoundException or InvalidOperationException or OverflowException)
         {
+            return BuiltInOnly(LoadStatus.Invalid, $"{FileName} ignored: {ex.Message}");
+        }
+
+        static LoadResult BuiltInOnly(LoadStatus status, string detail)
+        {
             ResetToBuiltIn();
-            return new(LoadStatus.Invalid, 0, $"{FileName} ignored: {ex.Message}");
+            return new(status, 0, detail);
         }
     }
 
@@ -97,9 +136,12 @@ public static class OffsetOverrides
         var json = JsonSerializer.Serialize(new
         {
             gameBuild = file.GameBuild,
+            table = file.Table,
             gameStateSlotRva = $"0x{file.GameStateSlotRva:X}",
             offsets = file.Offsets.OrderBy(x => x.Key, StringComparer.Ordinal).ToDictionary(x => x.Key, x => $"0x{x.Value:X}"),
-        }, new JsonSerializerOptions { WriteIndented = true });
+            @unchecked = file.Unchecked.Order(StringComparer.Ordinal),
+            statRows = file.StatRows.OrderBy(x => x.Value).ToDictionary(x => x.Key, x => x.Value),
+        }, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
         var temp = path + ".tmp";
         File.WriteAllText(temp, json);
         File.Move(temp, path, overwrite: true);
@@ -120,7 +162,13 @@ public static class OffsetOverrides
         }
         var rva = Hex(root.GetProperty("gameStateSlotRva").GetString());
         if (rva is < 0 or > uint.MaxValue) throw new FormatException("gameStateSlotRva is out of range");
-        return new(root.GetProperty("gameBuild").GetString() ?? "", rva, offsets);
+        return new(root.GetProperty("gameBuild").GetString() ?? "", rva, offsets)
+        {
+            Table = root.TryGetProperty("table", out var table) ? table.GetString() ?? "" : "",
+            Unchecked = root.TryGetProperty("unchecked", out var names) ? [.. names.EnumerateArray().Select(n => n.GetString() ?? "")] : [],
+            StatRows = root.TryGetProperty("statRows", out var rows)
+                ? rows.EnumerateObject().ToDictionary(r => r.Name, r => r.Value.GetInt32(), StringComparer.Ordinal) : [],
+        };
     }
 
     private static long Hex(string? s)

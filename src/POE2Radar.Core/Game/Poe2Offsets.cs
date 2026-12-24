@@ -32,9 +32,9 @@ public static class Poe2
     /// </summary>
     public static class GameState
     {
-        public const int CurrentStatePtr = 0x08;  // (GH2) StdVector — current state
-        public const int States          = 0x48;  // (GH2) inline array of 12 × StdTuple2D<IntPtr> (16 bytes each)
-        public const int StateSlotStride = 0x10;   // each slot is StdTuple2D<IntPtr> (ptr + extra)
+        public static int CurrentStatePtr = 0x08;  // (GH2) StdVector — current state
+        public static int States          = 0x48;  // (GH2) inline array of 12 × StdTuple2D<IntPtr> (16 bytes each)
+        public static int StateSlotStride = 0x10;   // each slot is StdTuple2D<IntPtr> (ptr + extra)
         public const int StateSlotCount  = 12;
     }
 
@@ -50,7 +50,7 @@ public static class Poe2
         /// outer UiElement tree.</summary>
         public static int KeyboardUiRootStructPtr = 0x318; // ✓ 2026-12-23 drift: was 0x300; self-ref UiRoot/GameUi manager (MapParent hangs off it)
         public static int GamepadUiRootStructPtr  = 0x320; // 2026-12-23: was 0x328; self-ref element, empty on KBM — controller role unconfirmed
-        public const int MouseOverHostPtr        = 0x300; // ✓ 2026-12-23: was 0x310; read monsters, a dropped item and a monolith while hovering them
+        public static int MouseOverHostPtr        = 0x300; // ✓ 2026-12-23: was 0x310; read monsters, a dropped item and a monolith while hovering them
         public static int UiRoot => KeyboardUiRootStructPtr; // legacy alias — prefer <see cref="UiRootResolver"/>
         public static int UiRootStructPtr => KeyboardUiRootStructPtr; // legacy name
         public static int Camera           = 0x338; // ✓ 2026-12-23 drift: was 0x378; → Camera object (projects player to screen center)
@@ -59,20 +59,20 @@ public static class Poe2
 
     public static class UiRootStruct
     {
-        public const int UiRootPtr           = 0x340; // ✓ live 0.5.x (was GH2 0x5A8)
-        public const int GameUiPtr           = 0xBE0; // (GH2) inner HUD branch inside the manager
-        public const int GameUiControllerPtr = 0xBE8; // (GH2) controller HUD branch
-        public const int LeftPanelPtr        = 0x710; // ✓ 2026-12-23: was 0x6D8; pointed at the open stash, zero while closed
-        public const int RightPanelPtr       = 0x718; // ✓ 2026-12-23: was 0x6E0; pointed at the open inventory, zero while closed
-        public const int SekhemaMapPtr       = 0x988; // ✓ 2026-12-23: parent of the Trial of the Sekhemas map panel (child 0)
-        public const int RitualWindowChild   = 80; // ✓ 2026-12-23: was 76; child index of the ritual reward window
-        public const int RitualGridChild     = 13; // reward grid inside the ritual window
+        public static int UiRootPtr           = 0x340; // ✓ live 0.5.x (was GH2 0x5A8)
+        public static int GameUiPtr           = 0xBE0; // (GH2) inner HUD branch inside the manager
+        public static int GameUiControllerPtr = 0xBE8; // (GH2) controller HUD branch
+        public static int LeftPanelPtr        = 0x710; // ✓ 2026-12-23: was 0x6D8; pointed at the open stash, zero while closed
+        public static int RightPanelPtr       = 0x718; // ✓ 2026-12-23: was 0x6E0; pointed at the open inventory, zero while closed
+        public static int SekhemaMapPtr       = 0x988; // ✓ 2026-12-23: parent of the Trial of the Sekhemas map panel (child 0)
+        public static int RitualWindowChild   = 80; // ✓ 2026-12-23: was 76; child index of the ritual reward window
+        public static int RitualGridChild     = 13; // reward grid inside the ritual window
     }
 
     public static class MouseOver
     {
-        public const int HostSubPtr = 0x3F0; // ✓ GameHelper PoE2 v0.5.4
-        public const int SubEntityPtr = 0xA8; // ✓ 0 when nothing is hovered
+        public static int HostSubPtr = 0x3F0; // ✓ GameHelper PoE2 v0.5.4
+        public static int SubEntityPtr = 0xA8; // ✓ 0 when nothing is hovered
     }
 
     /// <summary>
@@ -98,25 +98,19 @@ public static class Poe2
     /// <summary>Expedition encounter controller reached through ServerData.</summary>
     public static class ExpeditionController
     {
-        public const int ServerDataPointer = 0x2618;
-        public const int PlacedExplosives  = 0x220; // StdVector&lt;pointer&gt;
-        public const int TotalExplosives   = 0x2B0; // low byte is the usable count
-    }
-
-    public static class ExpeditionStats
-    {
-        public const int PlacementRangePercent = GameStatIds.ExpeditionPlacementDistancePercent;
-        public const int ExplosiveRadiusPercent = GameStatIds.ExpeditionExplosionRadiusPercent;
+        public static int ServerDataPointer = 0x2618;
+        public static int PlacedExplosives  = 0x220; // StdVector&lt;pointer&gt;
+        public static int TotalExplosives   = 0x2B0; // low byte is the usable count
     }
 
     /// <summary>Server-side minimap icons stored inside ServerData (scanned dynamically).</summary>
     public static class ServerIcon
     {
-        public const int Stride    = 0xC0;    // ✓ inline array element size
-        public const int RowPtr    = 0x00;    // ✓ -> row; *(row+0x00) -> UTF-16 name
-        public const int ID        = 0x10;    // ✓
-        public const int GridX     = 0x14;    // ✓
-        public const int GridY     = 0x18;    // ✓
+        public static int Stride    = 0xC0;    // ✓ inline array element size
+        public static int RowPtr    = 0x00;    // ✓ -> row; *(row+0x00) -> UTF-16 name
+        public static int ID        = 0x10;    // ✓
+        public static int GridX     = 0x14;    // ✓
+        public static int GridY     = 0x18;    // ✓
         public const int ScanSpan  = 0x28000; // ✓ scan range within ServerData for the vector
         public const int GridLimit = 5000;    // ✓ plausible grid upper bound
     }
@@ -144,23 +138,23 @@ public static class Poe2
     /// <summary>An Entity object.</summary>
     public static class Entity
     {
-        public const int EntityDetailsPtr = 0x08; // ✓ → EntityDetails
-        public const int ComponentList    = 0x10; // ✓ StdVector of component pointers (8-byte elems)
-        public const int Id               = 0x80; // (GH2) uint  (read 0 for local player — revisit)
+        public static int EntityDetailsPtr = 0x08; // ✓ → EntityDetails
+        public static int ComponentList    = 0x10; // ✓ StdVector of component pointers (8-byte elems)
+        public static int Id               = 0x088; // ✓ 2026-12-24 Offset Finder: was 0x80; same id as in the entity list
         public const int IsValid          = 0x84; // (GH2) byte; valid when bit0 clear
     }
 
     public static class EntityDetails
     {
-        public const int Name              = 0x08; // ✓ StdWString — metadata path (e.g. Metadata/Characters/<Class>/<Variant>)
-        public const int ComponentLookUpPtr = 0x28; // ✓ → ComponentLookUp
+        public static int Name              = 0x08; // ✓ StdWString — metadata path (e.g. Metadata/Characters/<Class>/<Variant>)
+        public static int ComponentLookUpPtr = 0x28; // ✓ → ComponentLookUp
     }
 
     /// <summary>ComponentLookUp: a StdBucket of (NamePtr, Index) at +0x28; index → ComponentList[index].</summary>
     public static class ComponentLookUp
     {
-        public const int NameAndIndexBucket = 0x28; // ✓ StdBucket; its Data StdVector starts here
-        public const int EntryStride        = 0x10; // ✓ {IntPtr NamePtr; int Index; int pad}
+        public static int NameAndIndexBucket = 0x28; // ✓ StdBucket; its Data StdVector starts here
+        public static int EntryStride        = 0x10; // ✓ {IntPtr NamePtr; int Index; int pad}
     }
 
     // ── Components (offsets from the component object base) ───────────────────
@@ -171,7 +165,7 @@ public static class Poe2
     /// per-vital offsets moved. (Prior build: 442/442 HP, 271 mana, 186/186 ES at 0x1A8/0x1F8/0x230.)</summary>
     public static class Life
     {
-        public const int Owner        = 0x008; // ComponentHeader.EntityPtr (back-pointer to entity)
+        public static int Owner        = 0x008; // ComponentHeader.EntityPtr (back-pointer to entity)
         public static int Health       = 0x1B0; // ✓ VitalStruct (was 0x1A8 pre-patch)
         public static int Mana         = 0x208; // ✓ VitalStruct (was 0x1F8 pre-patch)
         public static int EnergyShield = 0x248; // ✓ VitalStruct (was 0x230 pre-patch)
@@ -182,14 +176,14 @@ public static class Poe2
     {
         public const int ReservedFlat = 0x10;
         public const int Regen        = 0x28;
-        public const int Max          = 0x2C; // ✓
-        public const int Current      = 0x30; // ✓
+        public static int Max          = 0x2C; // ✓
+        public static int Current      = 0x30; // ✓
     }
 
     /// <summary>Render component.</summary>
     public static class Render
     {
-        public const int Owner                 = 0x008; // ComponentHeader.EntityPtr (back-pointer to entity)
+        public static int Owner                 = 0x008; // ComponentHeader.EntityPtr (back-pointer to entity)
         public static int TerrainHeight        = 0x1B0; // ✓ float; live ground Z, also while walking (0x150 is only the height where the object appeared)
         public static int CurrentWorldPosition = 0x138; // ✓ Vector3 (X,Y,Z); grid = XY / WorldToGridRatio
         public const int ModelBounds          = 0x144; // candidate (3 floats right after world pos)
@@ -218,42 +212,42 @@ public static class Poe2
     /// was claimed. Read it live (don't cache the value): the component stays put; only the flag flips.</summary>
     public static class MinimapIcon
     {
-        public const int CompletedState = 0x10; // ✓ int — 0 = active/shown, non-zero = completed/faded
-        public const int IconRow         = 0x20; // -> row; *(row) -> UTF-16 icon id
+        public static int CompletedState = 0x10; // ✓ int — 0 = active/shown, non-zero = completed/faded
+        public static int IconRow         = 0x20; // -> row; *(row) -> UTF-16 icon id
     }
 
     /// <summary>Animated component: which model an object shows. The only thing that tells decorations apart.</summary>
     public static class Animated
     {
-        public const int Model     = 0x440; // ✓ -> loaded model
-        public const int ModelFile = 0x18;  // ✓ model -> file record
-        public const int FileName  = 0x08;  // ✓ file record -> StdWString path (.ao)
+        public static int Model     = 0x440; // ✓ -> loaded model
+        public static int ModelFile = 0x18;  // ✓ model -> file record
+        public static int FileName  = 0x08;  // ✓ file record -> StdWString path (.ao)
     }
 
     public static class TriggerableBlockage
     {
-        public const int IsBlocked = 0x30;
+        public static int IsBlocked = 0x30;
     }
 
     /// <summary>ObjectMagicProperties component — monster/chest rarity.</summary>
     public static class ObjectMagicProperties
     {
         // ✓ validated live across 21 monsters (values 0 and 2 seen). Enum: 0=Normal,1=Magic,2=Rare,3=Unique.
-        public const int Rarity = 0x144;
-        public const int Mods = 0x150; // GH2: Details1.Mods vectors
+        public static int Rarity = 0x144;
+        public static int Mods = 0x150; // GH2: Details1.Mods vectors
     }
 
     /// <summary>Buffs component. GameHelper2-sourced; validate with a Research probe after patches.</summary>
     public static class Buffs
     {
-        public const int StatusEffects = 0x160; // GH2 BuffsOffsets.StatusEffectPtr, vector&lt;nint&gt;
+        public static int StatusEffects = 0x160; // GH2 BuffsOffsets.StatusEffectPtr, vector&lt;nint&gt;
     }
 
     /// <summary>One active status-effect object and its BuffDefinitions.dat row.</summary>
     public static class StatusEffect
     {
-        public const int BuffDefinition = 0x08; // GH2 StatusEffectStruct.BuffDefinationPtr
-        public const int BuffDefinitionName = 0x00; // GH2 BuffDefinitionsOffset.Name -> UTF-16
+        public static int BuffDefinition = 0x08; // GH2 StatusEffectStruct.BuffDefinationPtr
+        public static int BuffDefinitionName = 0x00; // GH2 BuffDefinitionsOffset.Name -> UTF-16
         public const int PointerStride = 0x08;
         public const int MaxCount = 256;
     }
@@ -264,7 +258,7 @@ public static class Poe2
     /// flipped 0→1). The fork's extra sub-offsets did NOT survive validation on our build.</summary>
     public static class ChestComponent
     {
-        public const int OpenState       = 0x168; // ✓ 0 = closed/openable, non-zero = opened/used (polarity flipped 2026-06-06)
+        public static int OpenState       = 0x168; // ✓ 0 = closed/openable, non-zero = opened/used (polarity flipped 2026-06-06)
         // ⚠ INVALID on our build (live 2026-06-03, G3_3): 0x20/0x21/0x25 read 184/7/127 — identical
         // across a magic AND a normal chest, sitting inside pointer bytes (component header). The
         // fork's IDA offsets drifted; the real Locked/Large flags need rediscovery (--validate).
@@ -313,7 +307,7 @@ public static class Poe2
     {
         // ✓ validated live: player (friendly) = 0x01, hostile MastodonBoss = 0x00.
         // GameHelper2 rule: IsFriendly = (Reaction & 0x7F) == 1.
-        public const int Reaction = 0x1E0;
+        public static int Reaction = 0x1E0;
 
         // ✓ validated live (presence buff on/off sweep, Research --presence): the presence
         // area-of-effect scalar. Float, defaults to 1.0; a "+20% Presence AoE" buff drove it to
@@ -330,14 +324,14 @@ public static class Poe2
     /// </summary>
     public static class Terrain
     {
-        public const int TotalTiles        = 0x18;  // ✓ StdTuple2D<long> (tilesX, tilesY)
-        public const int TileDetailsPtr    = 0x28;  // ✓ StdVector of TileStructure (0x38 bytes)
-        public const int GridWalkableData  = 0xD0;  // ✓ StdVector — packed walkable grid bytes
+        public static int TotalTiles        = 0x18;  // ✓ StdTuple2D<long> (tilesX, tilesY)
+        public static int TileDetailsPtr    = 0x28;  // ✓ StdVector of TileStructure (0x38 bytes)
+        public static int GridWalkableData  = 0xD0;  // ✓ StdVector — packed walkable grid bytes
         public const int GridLandscapeData = 0xE8;  // ✓ StdVector
         public const int GridLayer3        = 0x100; // ✓ StdVector (extra PoE2 layer)
         public const int GridLayer4        = 0x118; // ✓ StdVector (extra PoE2 layer)
-        public const int BytesPerRow       = 0x130; // ✓ int (621 live) — cellsPerRow = ×2
-        public const int TileHeightMultiplier = 0x134; // ✓ short; scales TileStructure.TileHeight
+        public static int BytesPerRow       = 0x130; // ✓ int (621 live) — cellsPerRow = ×2
+        public static int TileHeightMultiplier = 0x134; // ✓ short; scales TileStructure.TileHeight
         public const int TileGridCells     = 23;    // tile = 23×23 grid cells
     }
 
@@ -345,15 +339,15 @@ public static class Poe2
     public const int TileStructureSize = 0x38;
     public static class TileStructure
     {
-        public const int SubTileDetailsPtr = 0x00; // ✓ → StdVector of packed heights (see TerrainHeights)
-        public const int TgtFilePtr        = 0x08; // ✓ → TgtFileStruct
-        public const int TileHeight        = 0x30; // ✓ short
-        public const int RotationSelector  = 0x36; // ✓ byte 0–7
+        public static int SubTileDetailsPtr = 0x00; // ✓ → StdVector of packed heights (see TerrainHeights)
+        public static int TgtFilePtr        = 0x08; // ✓ → TgtFileStruct
+        public static int TileHeight        = 0x30; // ✓ short
+        public static int RotationSelector  = 0x36; // ✓ byte 0–7
     }
 
     public static class TgtFileStruct
     {
-        public const int TgtPath = 0x08; // ✓ StdWString — full tile .tdt path (e.g. .../Feature/arena_01.tdt)
+        public static int TgtPath = 0x08; // ✓ StdWString — full tile .tdt path (e.g. .../Feature/arena_01.tdt)
     }
 
     // ── Map UI — validated live against the standalone client ──
@@ -366,8 +360,8 @@ public static class Poe2
     {
         // The legacy names are retained for callers, but these are not two MapUiElements:
         // +0x28 is shared map content (Shift/Zoom + live anchor); +0x30 is the corner frame UiElement.
-        public const int LargeMapPtr = 0x28; // ✓ shared map-content MapUiElement, live standalone 2026-07-23
-        public const int MiniMapPtr  = 0x30; // ✓ 402x402 corner-minimap frame UiElement, live standalone 2026-07-23
+        public static int LargeMapPtr = 0x28; // ✓ shared map-content MapUiElement, live standalone 2026-07-23
+        public static int MiniMapPtr  = 0x30; // ✓ 402x402 corner-minimap frame UiElement, live standalone 2026-07-23
     }
 
     /// <summary>
@@ -385,11 +379,12 @@ public static class Poe2
     /// <summary>StateMachine component — drives stateful devices (runeshape monoliths).</summary>
     public static class StateMachine
     {
-        public const int ListenerVec = 0x20; // ✓ StdVector of listener-node ptrs
-        public const int StatesPtr = 0x158; // ✓ ptr to state-name table
-        public const int StatesValues = 0x160; // ✓ StdVector<long> parallel to state names
-        public const int Used = 0x10; // terminal-state byte: 0 active, non-zero finished
-        public const int StateStructSize = 0xC0;
+        public static int ListenerVec = 0x20; // ✓ StdVector of listener-node ptrs
+        public static int StatesPtr = 0x158; // ✓ ptr to state-name table
+        public static int StatesTable = 0x10; // state-name table -> first state
+        public static int StatesValues = 0x160; // ✓ StdVector<long> parallel to state names
+        public static int Used = 0x10; // terminal-state byte: 0 active, non-zero finished
+        public static int StateStructSize = 0xC0;
     }
 
     /// <summary>RuneStation heap object behind a runeshape monolith device. ✓ validated 2026-06-20.</summary>
@@ -399,23 +394,23 @@ public static class Poe2
     /// </summary>
     public static class Sekhema
     {
-        public const int GameUiPanelChild = 90; // ✓ 2026-12-23: was 84; only used when UiRootStruct.SekhemaMapPtr is empty
+        public static int GameUiPanelChild = 90; // ✓ 2026-12-23: was 84; only used when UiRootStruct.SekhemaMapPtr is empty
         public const int PanelChild = 0;
 
-        public const int PanelFloorObject = 0x3A8; // ✓ 2026-12-23: was 0x3B8; on the panel's parent, read 8 layers and 30 rooms in a trial
-        public const int FloorObjectVariantFlag = 0x25A;
-        public const int FloorDataActive = 0x1F8;
-        public const int FloorDataAlternate = 0x1B0;
+        public static int PanelFloorObject = 0x3A8; // ✓ 2026-12-23: was 0x3B8; on the panel's parent, read 8 layers and 30 rooms in a trial
+        public static int FloorObjectVariantFlag = 0x25A;
+        public static int FloorDataActive = 0x1F8;
+        public static int FloorDataAlternate = 0x1B0;
 
-        public const int FloorLayers = 0x00;
-        public const int FloorClassifications = 0x18;
-        public const int FloorChoices = 0x38;
-        public const int FloorCounter = 0x40;
-        public const int LayerStride = 0x20;
-        public const int RoomStride = 0x38;
-        public const int ClassificationStride = 0x40;
+        public static int FloorLayers = 0x00;
+        public static int FloorClassifications = 0x18;
+        public static int FloorChoices = 0x38;
+        public static int FloorCounter = 0x40;
+        public static int LayerStride = 0x20;
+        public static int RoomStride = 0x38;
+        public static int ClassificationStride = 0x40;
         public const int WidgetContentForeignKey = 0x4D8;
-        public const int ResourceText = 0x490; // ✓ 2026-12-23: was 0x4C0; reads the water text and "Honour: 0/0"
+        public static int ResourceText = 0x490; // ✓ 2026-12-23: was 0x4C0; reads the water text and "Honour: 0/0"
 
         // UI role fingerprints, with UiElement visible bit (0x800) masked before comparison.
         // These are the patch-resistant fallback when a child index moves.
@@ -427,110 +422,122 @@ public static class Poe2
         public const uint HonourFp1 = 0x00502EF1;
         public const uint HonourFp2 = 0x00502EF7;
 
-        public const int StatsChangedByItemsPtr = 0x160;
-        public const int StatsChangedByBuffsPtr = 0x1C8;
-        public const int StatsVectorInContainer = 0xF8;
+        public static int StatsChangedByItemsPtr = 0x160;
+        public static int StatsChangedByBuffsPtr = 0x1C8;
+        public static int StatsVectorInContainer = 0xF8;
         public const int StatEntryStride = 0x08;
     }
 
     public static class RuneStation
     {
-        public const int Owner = 0x10;
-        public const int AnchorRef = 0x28;
-        public const int AnchorHolder = 0x30;
-        public const int HoleCount = 0x38;
-        public const int AnchorPos = 0x3C;
-        public const int SelectedRecipe = 0x60; // ✓ locked/selected recipe row ptr (sealed monolith)
-        public const int PanelOpenListener = 0xB8; // ✓ in-module vtable while combinations panel open
-        public const int ListenerSub = 0xA0; // ✓ listener node ptr = station + 0xA0 (2026-06-25 patch shifted +0x08, was 0x98; re-validated live: N=4 Tidal @ hole 3)
-        public const int RuneStride = 0x68; // ✓ Expedition2Runes row stride (anchorIdx = (rowPtr-base)/stride). 2026-06-25 patch: 0x6C→0x68 (re-validated: delta 0x5B0/0x68 = 14 = Tidal)
+        public static int Owner = 0x10;
+        public static int AnchorRef = 0x28;
+        public static int AnchorHolder = 0x30;
+        public static int HoleCount = 0x38;
+        public static int AnchorPos = 0x3C;
+        public static int SelectedRecipe = 0x60; // ✓ locked/selected recipe row ptr (sealed monolith)
+        public static int PanelOpenListener = 0xB8; // ✓ in-module vtable while combinations panel open
+        public static int ListenerSub = 0xA0; // ✓ listener node ptr = station + 0xA0 (2026-06-25 patch shifted +0x08, was 0x98; re-validated live: N=4 Tidal @ hole 3)
+        public static int RuneStride = 0x68; // ✓ Expedition2Runes row stride (anchorIdx = (rowPtr-base)/stride). 2026-06-25 patch: 0x6C→0x68 (re-validated: delta 0x5B0/0x68 = 14 = Tidal)
+        public static int AnchorTable = 0x28; // AnchorHolder -> {first row}
         public const int RuneCount = 34;
+    }
+
+    /// <summary>Row of the Expedition recipe list's item table (BaseItemTypes), used to match reward names to prices.</summary>
+    public static class BaseItemRow
+    {
+        public static int TableRows = 0x28;  // table -> {first row, end}
+        public static int Stride    = 0x16D; // ✓ 2026-12-24 Offset Finder: was 0x168; 5957 base items in a row
+        public static int Metadata  = 0x00;  // -> UTF-16 metadata path
+        public static int Name      = 0x20;  // -> UTF-16 name
+        public static int Art       = 0x07C; // ✓ 2026-12-24 Offset Finder: was 0x78; base item art
+        public static int ArtPath   = 0x08;  // art row -> UTF-16 .dds path
     }
 
     /// <summary>WorldItem component on dropped item containers.</summary>
     public static class WorldItemComponent
     {
-        public const int ItemEntity = 0x28; // ⚠ → inner item entity
+        public static int ItemEntity = 0x28; // ⚠ → inner item entity
     }
 
     /// <summary>RenderItem component — 2D art path on the inner item entity.</summary>
     public static class RenderItemComponent
     {
-        public const int ResourcePath = 0x28; // ⚠ → UTF-16 .dds art path
+        public static int ResourcePath = 0x28; // ⚠ → UTF-16 .dds art path
     }
 
     /// <summary>Base component — rendered display name for non-unique price lookup.</summary>
     public static class BaseComponent
     {
-        public const int NameRow = 0x10;
-        public const int RowDisplayName = 0x30;
+        public static int NameRow = 0x10;
+        public static int RowDisplayName = 0x30;
     }
 
     /// <summary>Mods component on items — rarity/identified at different offsets than OMP.</summary>
     public static class ModsComponent
     {
-        public const int Identified = 0x90;
-        public const int Rarity = 0x94;
-        public const int Mods = 0xA0; // GH2: Details0.Mods vectors
-        public const int StatsFromMods = 0x148; // GH2: vector<StatArrayStruct>
+        public static int Identified = 0x90;
+        public static int Rarity = 0x94;
+        public static int Mods = 0xA0; // GH2: Details0.Mods vectors
+        public static int StatsFromMods = 0x148; // GH2: vector<StatArrayStruct>
     }
 
     public static class QualityComponent
     {
-        public const int Value = 0x18; // GH2 QualityOffsets.ItemQuality
+        public static int Value = 0x18; // GH2 QualityOffsets.ItemQuality
     }
 
     public static class StackComponent
     {
-        public const int Count = 0x18; // GH2 StackOffsets.Count
+        public static int Count = 0x18; // GH2 StackOffsets.Count
     }
 
     /// <summary>Ritual Favours UI item slot.</summary>
     public static class RitualUi
     {
-        public const int TileItemEntity = 0x4E0; // ✓ 2026-12-23: was 0x4F8; item entity pointer on item-tile UiElement (validated on equipped gear)
+        public static int TileItemEntity = 0x4E0; // ✓ 2026-12-23: was 0x4F8; item entity pointer on item-tile UiElement (validated on equipped gear)
     }
 
     public static class ModVectors
     {
-        public const int Implicit = 0x00;
-        public const int Explicit = 0x18;
-        public const int Enchant = 0x30;
-        public const int Hellscape = 0x48;
-        public const int Crucible = 0x60;
-        public const int EntryStride = 0x40;
+        public static int Implicit = 0x00;
+        public static int Explicit = 0x18;
+        public static int Enchant = 0x30;
+        public static int Hellscape = 0x48;
+        public static int Crucible = 0x60;
+        public static int EntryStride = 0x40;
     }
 
     /// <summary>ServerData league name for price auto-detect. ✓ validated 2026-06-22.</summary>
     public static class ServerData
     {
-        public const int PlayerDataVector = 0x48; // GH LootTracker: vector<IntPtr>, [0] -> local player server data
+        public static int PlayerDataVector = 0x48; // GH LootTracker: vector<IntPtr>, [0] -> local player server data
         public static int League = 0x22E0; // ✓ 2026-12-23: was 0x21E0
     }
 
     /// <summary>MainInventory1 chain used by LootTracker-style inventory diffs.</summary>
     public static class PlayerData
     {
-        public const int Inventories = 0x320; // vector<InventoryArrayStruct>
+        public static int Inventories = 0x320; // vector<InventoryArrayStruct>
     }
 
     public static class InventoryArrayEntry
     {
-        public const int Stride = 0x18;
-        public const int Id = 0x00;
-        public const int InventoryPtr = 0x08;
+        public static int Stride = 0x18;
+        public static int Id = 0x00;
+        public static int InventoryPtr = 0x08;
         public const int MainInventory1Id = 1;
     }
 
     public static class InventoryStruct
     {
-        public const int TotalBoxes = 0x150; // int X, int Y
-        public const int ItemList = 0x170;   // vector<IntPtr invItem>
+        public static int TotalBoxes = 0x150; // int X, int Y
+        public static int ItemList = 0x170;   // vector<IntPtr invItem>
     }
 
     public static class InventoryItemStruct
     {
-        public const int ItemEntity = 0x00;
+        public static int ItemEntity = 0x00;
     }
 
     /// <summary>UiElement base — ✓ validated live (GH2's offsets drifted: Self 0x30→0x8, Flags 0x1B8→0x180).
@@ -538,19 +545,19 @@ public static class Poe2
     /// Position + Size confirmed live on the atlas-node class (size = 40×40 icons, positions vary per node).</summary>
     public static class UiElement
     {
-        public const int Self           = 0x08;  // ✓ self pointer
-        public const int Children       = 0x10;  // ✓ StdVector begin (child UiElement ptrs); End @ +0x18
-        public const int ChildrenEnd    = 0x18;  // ✓ StdVector end
+        public static int Self           = 0x08;  // ✓ self pointer
+        public static int Children       = 0x10;  // ✓ StdVector begin (child UiElement ptrs); End @ +0x18
+        public static int ChildrenEnd    = 0x18;  // ✓ StdVector end
         public static int Parent         = 0xB8;  // (community) parent UiElement; true UI root = *(UiRoot+0xB8)
-        public const int PositionModifier = 0x0E0; // (GH2) parent position modifier, used when flags bit 0x0A is set (map path)
-        public const int UiPositionModifier = 0x0D8; // screen-rect path; derived from the -0x18 base shrink (0xF0 reads garbage), not observed non-zero
+        public static int PositionModifier = 0x0E0; // (GH2) parent position modifier, used when flags bit 0x0A is set (map path)
+        public static int UiPositionModifier = 0x0D8; // screen-rect path; derived from the -0x18 base shrink (0xF0 reads garbage), not observed non-zero
         public static int RelativePos    = 0x100; // ✓ StdTuple2D<float> (2026-09-04 drift: was 0x118)
         public static int ScrollOffset   = 0x108; // ✓ StdTuple2D<float> (2026-09-04 drift: was 0x120)
         public static int LocalScaleMultiplier => LocalScaleMul; // ✓ float (2026-09-04 drift: was 0x12C)
         public static int LocalScaleMul = 0x118; // ✓ float (2026-12-23: was 0x130); screen-rect path scale multiplier / atlas zoom
         public static int ScaleIndex      => LocalScaleMul; // low byte read by the map path (reads 0 for scale 1.0, as before; was 0x130)
-        public const int UiScaleIndex = 0x172; // ✓ byte selecting UI scale row (2026-09-04 drift: was 0x18A)
-        public const int Text = 0x358; // ✓ std::wstring displayed text (2026-12-23: was 0x390)
+        public static int UiScaleIndex = 0x172; // ✓ byte selecting UI scale row (2026-09-04 drift: was 0x18A)
+        public static int Text = 0x358; // ✓ std::wstring displayed text (2026-12-23: was 0x390)
         public static int Flags          = 0x168; // ✓ uint; 2026-09-04 drift: was 0x180; visible = bit 0x0B
         public const int FlagModifyPositionBit = 0x0A; // (GH2) add parent PositionModifier while resolving position
         public const int FlagModifyPosBit = 0x0A;
@@ -587,7 +594,7 @@ public static class Poe2
         public static int GridPos     = 0x348; // ✓ 2026-12-23: was 0x320; StdTuple2D<int> atlas grid coord (X,Y), 886/886 distinct. Key for node-graph pathfinding.
         public static int Completion  = 0x361; // 2026-12-23: was 0x339; derived from the GridPos shift, meaning unconfirmed
         public static int ContentVec  = 0x3A0; // 2026-12-23: was 0x350; now a vector of 1-byte ids, so the old u32 token reader finds none (names come from Content + badges)
-        public const int BadgeId     = 0x170; // ✓ 2026-12-23: was 0x188; on badge child elements — low 16 bits = EndgameMapContent id
+        public static int BadgeId     = 0x170; // ✓ 2026-12-23: was 0x188; on badge child elements — low 16 bits = EndgameMapContent id
         public const byte MaxBiome   = 15;    // ✓ 2026-12-23: was 12; highest biome index seen live (13-15 are new)
 
         /// <summary>Alternate node-DATA model (GameHelper2): <c>*(*(node+0x10)+0x20)</c> → a struct with
@@ -596,11 +603,21 @@ public static class Poe2
         /// element's own <see cref="Biome"/> 200/200). POE2Radar reads biome/mapId DIRECTLY off the
         /// element (<see cref="Biome"/>, <see cref="MapNodeId"/> + the +0x310 EndgameMaps row), so this
         /// deeper model is an alternate source, not required.</summary>
-        public const int DataStorage = 0x10;   // *(node+0x10) → storage
-        public const int DataModel   = 0x20;   // *(storage+0x20) → nodeData
+        public static int DataStorage = 0x10;   // *(node+0x10) → storage
+        public static int DataModel   = 0x20;   // *(storage+0x20) → nodeData
         public static int DataBiome   = 0x2F6; // ✓ 2026-12-23: was 0x2CE; u8 within nodeData (nodeData == node + 0x60)
         public static int DataStatus  = 0x2F7; // ✓ 2026-12-23: was 0x2CF; u8 within nodeData: bit0 accessible, bit1 completed
         public static int DataMapId   = 0x2B0; // ✓ 2026-12-23: was 0x2A0; ptr chain → UTF-16 "MapXxx"
+    }
+
+    /// <summary>Rows behind a node: its rolled content (<see cref="AtlasNode.Content"/>) and its map type
+    /// (<see cref="AtlasNode.MapNodeId"/>).</summary>
+    public static class AtlasRow
+    {
+        public static int Headline     = 0x38; // content -> headline row
+        public static int HeadlineName = 0x30; // headline row -> UTF-16 name
+        public static int Stats        = 0x50; // content -> stats, "map_atlas_node_has_<mechanic>"
+        public static int MapCategory  = 0x7C; // map type: int, non-zero = no ritual line through it
     }
 
     /// <summary>Atlas CONNECTION GRAPH (✓ live 2026-06-08, GameHelper2-sourced). The node canvas (the
@@ -614,9 +631,9 @@ public static class Poe2
     public static class AtlasGraph
     {
         public static int ConnectionsVec = 0x648; // ✓ 2026-12-24: was 0x5F8; on the node canvas: StdVector<edge> (1259 edges); End @ +0x650
-        public const int EdgeStride     = 20;
-        public const int EdgeSourceOff  = 0x04;  // StdTuple2D<int>
-        public const int EdgeTargetOff  = 0x0C;  // StdTuple2D<int>
+        public static int EdgeStride     = 20;
+        public static int EdgeSourceOff  = 0x04;  // StdTuple2D<int>
+        public static int EdgeTargetOff  = 0x0C;  // StdTuple2D<int>
 
         /// <summary>Current-location ("player icon") marker: the SINGLE non-node UiElement in the atlas
         /// UI subtree whose <c>+0x300</c> field points at a node-class element. That target node is the map
@@ -624,7 +641,7 @@ public static class Poe2
         /// accessor is structural, not vtable-keyed (the marker's class drifts per patch), so it's found by
         /// "the lone non-node element whose +0x300 ∈ node set". <c>currentNode = *(marker + 0x300)</c>, then
         /// read the node's <see cref="AtlasNode.GridPos"/>. Re-discover with <c>--atlas-marker</c>.</summary>
-        public const int CurrentMarkerNodePtr = 0x300; // ⚠ STALE 2026-12-23: marker no longer holds a direct node ptr; CurrentMarkerCenter (screen position) is the live path
+        public static int CurrentMarkerNodePtr = 0x300; // ⚠ STALE 2026-12-23: marker no longer holds a direct node ptr; CurrentMarkerCenter (screen position) is the live path
 
         // Ritual atlas line (Atlas2 / yokkenUA) — fields on the node-list / panel container.
         // Re-validate with Research after patches; values from GameHelper Atlas2 RitualFeatures.
@@ -634,20 +651,20 @@ public static class Poe2
         public static int RitualPanelCommittedVec = 0x700; // 2026-12-24: was 0x6B0; +0x50 canvas shift, confirm
         public static int RitualCandTableBegin = 0x630; // ✓ 2026-12-24: was 0x5E0; 897 entries, exact 0x44 stride
         public static int RitualCandTableEnd = 0x638; // ✓ 2026-12-24: was 0x5E8
-        public const int RitualCandEntryStride = 0x44;
-        public const int RitualStatsRoot = 0x310; // ✓ 2026-12-23: was 0x320; chain reads 207 ascending stat ids
-        public const int RitualStatsRootNext = 0x1B0;
+        public static int RitualCandEntryStride = 0x44;
+        public static int RitualStatsRoot = 0x310; // ✓ 2026-12-23: was 0x320; chain reads 207 ascending stat ids
+        public static int RitualStatsRootNext = 0x1B0;
         public static int RitualStatsHolder = 0x3D28; // ✓ 2026-12-24: was 0x3CA8; leads to 209 ascending stat ids
-        public const int RitualStatsVec = 0x418; // ✓ 2026-12-23: was 0x408
-        public const int RitualStatsEntryStride = 0x28;
-        public const int RitualStatsId = 0x00;
-        public const int RitualStatsValue = 0x08;
+        public static int RitualStatsVec = 0x418; // ✓ 2026-12-23: was 0x408
+        public static int RitualStatsEntryStride = 0x28;
+        public static int RitualStatsId = 0x00;
+        public static int RitualStatsValue = 0x08;
 
         // Atlas region buttons (GameHelper ImportantUiElements). These are non-node children of the
         // node canvas. Ocean row 2 drives the Uncharted Waters ship/leyline overlay.
-        public const int RegionButtonRowPtr = 0x310; // ✓ 2026-12-23: was 0x320; → region button row (e.g. "Tower_Reveal")
-        public const int RegionButtonGrid = 0x320; // ✓ 2026-12-23: was 0x330
-        public const int RegionButtonRowIndex = 0x308; // ✓ 2026-12-23: was 0x338; ocean buttons read 2 ("Ocean_Reveal")
+        public static int RegionButtonRowPtr = 0x310; // ✓ 2026-12-23: was 0x320; → region button row (e.g. "Tower_Reveal")
+        public static int RegionButtonGrid = 0x320; // ✓ 2026-12-23: was 0x330
+        public static int RegionButtonRowIndex = 0x308; // ✓ 2026-12-23: was 0x338; ocean buttons read 2 ("Ocean_Reveal")
         public const int OceanRegionButtonRow = 2;
     }
 
@@ -665,8 +682,8 @@ public static class Poe2
     /// the map opens). <see cref="ExpectedChildCount"/> is a secondary signature (~8 direct children).</summary>
     public static class AtlasPanel
     {
-        public const int UiRootChildIndex  = 23; // ✓ 2026-12-23: was 17; visible bit toggles with the atlas
-        public const int ExpectedChildCount = 21; // ✓ 2026-12-23: was 8
+        public static int UiRootChildIndex  = 23; // ✓ 2026-12-23: was 17; visible bit toggles with the atlas
+        public static int ExpectedChildCount = 21; // ✓ 2026-12-23: was 8
     }
 
     /// <summary>World hover tracker (community, 2026-06-07): <c>*(UiRoot+0x7D8)+0x630</c>; hovered entity
@@ -676,5 +693,36 @@ public static class Poe2
         public const int FromUiRoot   = 0x7D8; // *(UiRoot + 0x7D8) → tracker container
         public const int WorldTracker = 0x630; // + 0x630 → world hover tracker
         public const int HoveredEntity = 0x18; // + 0x18 → hovered entity/element
+    }
+
+    /// <summary>
+    /// Ids of the game's stats: the row in its stats table + 1. A patch that adds stats moves every id after them, so
+    /// the Offset Finder looks them up by name (<see cref="Names"/>) in the table the game keeps in memory.
+    /// </summary>
+    public static class GameStatIds
+    {
+        public static int Armour = 236; // ✓ armour
+        public static int MaximumLife = 240; // ✓ maximum_life
+        public static int MaximumEnergyShield = 242; // ✓ maximum_energy_shield
+        public static int EvasionRating = 277; // ✓ evasion_rating
+        public static int MovementSpeedOnlyFromEvasion = 9338; // ✓ Queen of the Forest
+        public static int ExpeditionExplosionRadiusPercent = 13235; // ✓ map_expedition_explosion_radius_+%
+        public static int ExpeditionPlacementDistancePercent = 13449; // ✓ map_expedition_maximum_placement_distance_+%
+        public static int RitualRiteAdditionalMaps = 26249; // ✓ map_ritual_rite_additional_maps
+        public static int RitualRiteSecondModChancePercent = 26250; // ✓ map_ritual_rite_additional_modifier_chance_%
+
+        /// <summary>The game's name for each id above.</summary>
+        public static readonly IReadOnlyDictionary<string, string> Names = new Dictionary<string, string>
+        {
+            [nameof(Armour)] = "armour",
+            [nameof(MaximumLife)] = "maximum_life",
+            [nameof(MaximumEnergyShield)] = "maximum_energy_shield",
+            [nameof(EvasionRating)] = "evasion_rating",
+            [nameof(MovementSpeedOnlyFromEvasion)] = "movement_speed_is_only_base_+1%_per_x_evasion_rating",
+            [nameof(ExpeditionExplosionRadiusPercent)] = "map_expedition_explosion_radius_+%",
+            [nameof(ExpeditionPlacementDistancePercent)] = "map_expedition_maximum_placement_distance_+%",
+            [nameof(RitualRiteAdditionalMaps)] = "map_ritual_rite_additional_maps",
+            [nameof(RitualRiteSecondModChancePercent)] = "map_ritual_rite_additional_modifier_chance_%",
+        };
     }
 }

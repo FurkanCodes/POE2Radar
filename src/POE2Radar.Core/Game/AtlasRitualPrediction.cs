@@ -11,14 +11,24 @@ public static class AtlasRitualPrediction
 {
     public readonly record struct RitualMod(int Row, int Weight, int Cond, int Stat, string Text);
 
-    public const int StatAdditionalMaps = GameStatIds.RitualRiteAdditionalMaps;
-    public const int StatSecondModChance = GameStatIds.RitualRiteSecondModChancePercent;
+    public static int StatAdditionalMaps => Poe2.GameStatIds.RitualRiteAdditionalMaps;
+    public static int StatSecondModChance => Poe2.GameStatIds.RitualRiteSecondModChancePercent;
     public const int BaseLineLength = 5;
     private const uint SecondModCoinSalt = 0x91DA3AD9;
 
-    private static readonly Lazy<IReadOnlyList<RitualMod>> Pool = new(LoadPool);
+    private static (int Version, IReadOnlyList<RitualMod> Mods)? _pool;
 
-    public static IReadOnlyList<RitualMod> Mods => Pool.Value;
+    public static IReadOnlyList<RitualMod> Mods
+    {
+        get
+        {
+            var version = OffsetOverrides.Version;
+            if (_pool is { } pool && pool.Version == version) return pool.Mods;
+            var mods = LoadPool();
+            _pool = (version, mods);
+            return mods;
+        }
+    }
 
     /// <summary>
     /// The Atlas panel uses zero for normal navigation and a nonzero page state while the Rite line
@@ -222,13 +232,30 @@ public static class AtlasRitualPrediction
         return selected;
     }
 
+    /// <summary>By name from offsets.json when the game moved it, else the row it had when this version was made.</summary>
+    private static int StatRow(JsonElement row, string field)
+        => row.TryGetProperty(field + "Name", out var name) && OffsetOverrides.StatRows.TryGetValue(name.GetString() ?? "", out var moved) ? moved
+            : row.TryGetProperty(field, out var known) ? known.GetInt32() : 0;
+
+    /// <summary>Names of all stats the list uses, for the Offset Finder.</summary>
+    public static IReadOnlyCollection<string> StatNames()
+    {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(ResourceName()!)!;
+        using var doc = JsonDocument.Parse(stream);
+        return doc.RootElement.GetProperty("rows").EnumerateArray()
+            .SelectMany(r => new[] { "condName", "statName" }.Where(f => r.TryGetProperty(f, out _)).Select(f => r.GetProperty(f).GetString()!))
+            .ToHashSet(StringComparer.Ordinal);
+    }
+
+    private static string? ResourceName() => Assembly.GetExecutingAssembly().GetManifestResourceNames()
+        .FirstOrDefault(n => n.Contains("atlas2_ritualmods", StringComparison.OrdinalIgnoreCase));
+
     private static IReadOnlyList<RitualMod> LoadPool()
     {
         try
         {
             var asm = Assembly.GetExecutingAssembly();
-            var name = asm.GetManifestResourceNames().FirstOrDefault(n =>
-                n.Contains("atlas2_ritualmods", StringComparison.OrdinalIgnoreCase));
+            var name = ResourceName();
             if (name is null) return Array.Empty<RitualMod>();
             using var stream = asm.GetManifestResourceStream(name);
             if (stream is null) return Array.Empty<RitualMod>();
@@ -240,8 +267,8 @@ public static class AtlasRitualPrediction
                 list.Add(new RitualMod(
                     row.TryGetProperty("row", out var index) ? index.GetInt32() : list.Count,
                     row.TryGetProperty("w", out var weight) ? weight.GetInt32() : 0,
-                    row.TryGetProperty("cond", out var condition) ? condition.GetInt32() : 0,
-                    row.TryGetProperty("stat", out var stat) ? stat.GetInt32() : 0,
+                    StatRow(row, "cond"),
+                    StatRow(row, "stat"),
                     row.TryGetProperty("text", out var text) ? text.GetString() ?? "" : ""));
             }
             return list;

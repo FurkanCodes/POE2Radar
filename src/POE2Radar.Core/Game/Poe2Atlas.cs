@@ -379,12 +379,20 @@ public sealed class Poe2Atlas
         }
     }
 
+    private int _offsetsVersion = OffsetOverrides.Version;
+
     public List<AtlasNodeLive> ReadNodes(nint inGameState, AtlasNodeReadMode mode = AtlasNodeReadMode.Full, float winW = 0, float winH = 0)
     {
         if (inGameState == 0) return new List<AtlasNodeLive>();
 
         lock (_nodeLock) // called from both the tick thread (BuildAtlasMarks) and the API thread (AtlasJson)
         {
+            if (_offsetsVersion != OffsetOverrides.Version)
+            {
+                _offsetsVersion = OffsetOverrides.Version;
+                Invalidate();
+                AtlasPanelResolver.Invalidate();
+            }
             // Panel closed → drop snapshot immediately (don't hold stale nodes for hiddenTicks self-heal).
             if (!AtlasPanelOpen(inGameState))
             {
@@ -1231,16 +1239,16 @@ public sealed class Poe2Atlas
 
         // Headline content: row+0x38 → content row; +0x30 is a pointer to the (NUL-terminated UTF-16)
         // display name, e.g. "Powerful Map Boss" / "Trialmaster's Trainee".
-        var contentRow = Ptr(row + 0x38);
+        var contentRow = Ptr(row + Poe2.AtlasRow.Headline);
         if (contentRow != 0)
         {
-            var np = Ptr(contentRow + 0x30);
+            var np = Ptr(contentRow + Poe2.AtlasRow.HeadlineName);
             var nm = np != 0 ? _reader.ReadStringUtf16(np, 64) : "";
             if (LooksLikeName(nm)) AddUnique(tags, nm.Trim());
         }
 
         // League mechanics: row+0x50 → stats sub-struct; harvest "map_atlas_node_has_<mechanic>" stat ids.
-        var stats = Ptr(row + 0x50);
+        var stats = Ptr(row + Poe2.AtlasRow.Stats);
         if (stats != 0)
         {
             Span<byte> sb = stackalloc byte[0x100];

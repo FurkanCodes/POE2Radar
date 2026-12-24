@@ -59,23 +59,46 @@ internal static partial class OffsetFinderApp
     }
 
     /// <summary>
-    /// Save for the overlay. Atlas values found by an earlier scan of the same game build are kept when
-    /// the Atlas was closed this time.
+    /// Save for the overlay, which picks it up within a second. What an earlier scan of the same game build found stays
+    /// when it was not on screen this time, so several scans add up. Returns what is now in the file.
     /// </summary>
-    public static void Save(FindReport report, string path)
+    public static OffsetOverrides.OffsetFile Save(FindReport report, string path)
     {
         var file = report.ToFile();
         try
         {
-            if (File.Exists(path) && OffsetOverrides.Parse(File.ReadAllText(path)) is var old && old.GameBuild == file.GameBuild)
-                foreach (var o in report.Offsets.Where(o => o.State == FindState.NeedsAtlas))
-                    if (old.Offsets.TryGetValue(o.Name, out var value)) file.Offsets[o.Name] = value;
+            if (File.Exists(path) && OffsetOverrides.Parse(File.ReadAllText(path)) is var old && old.GameBuild == file.GameBuild && old.Table == file.Table)
+            {
+                foreach (var name in file.Unchecked.Where(n => old.Offsets.ContainsKey(n) && !old.Unchecked.Contains(n)).ToList())
+                {
+                    file.Offsets[name] = old.Offsets[name];
+                    file.Unchecked.Remove(name);
+                }
+                foreach (var (name, row) in old.StatRows) file.StatRows.TryAdd(name, row);
+            }
         }
         catch (Exception ex) when (ex is System.Text.Json.JsonException or FormatException or KeyNotFoundException or InvalidOperationException)
         {
             // The old file is damaged; replace it.
         }
         OffsetOverrides.Save(path, file);
+        return file;
+    }
+
+    /// <summary>Next to this app, and next to an overlay that runs from another folder.</summary>
+    public static IReadOnlyList<string> SavePaths()
+    {
+        var folders = new List<string> { AppContext.BaseDirectory };
+        foreach (var process in System.Diagnostics.Process.GetProcesses())
+            using (process)
+            {
+                try
+                {
+                    if (Path.GetDirectoryName(process.MainModule?.FileName) is { } folder && File.Exists(Path.Combine(folder, "AppHost.exe"))) folders.Add(folder);
+                }
+                catch (Exception ex) when (ex is Win32Exception or InvalidOperationException) { } // system process, or it just ended
+            }
+        return [.. folders.Select(f => Path.TrimEndingDirectorySeparator(Path.GetFullPath(f))).Distinct(StringComparer.OrdinalIgnoreCase).Select(OffsetOverrides.PathIn)];
     }
 
     public static string Describe(FindReport report)
@@ -92,10 +115,14 @@ internal static partial class OffsetFinderApp
         if (report.Error is not null) return report.Error;
         int Count(FindState s) => report.Offsets.Count(o => o.State == s);
         var text = $"{Count(FindState.Found)} found, {Count(FindState.Likely)} likely, {Count(FindState.NotFound)} not found, {report.Offsets.Count(o => o.Changed)} moved.";
-        if (Count(FindState.NeedsAtlas) > 0) text += $" Open the Atlas and scan again for {Count(FindState.NeedsAtlas)} more.";
         if (!report.CanSave) text += " Not enough was found to save.";
         return text;
     }
+
+    /// <summary>What to open or stand near to have the missing ones checked too.</summary>
+    public static IReadOnlyList<(string Scene, int Count)> Missing(FindReport report, OffsetOverrides.OffsetFile? file)
+        => [.. report.Offsets.Where(o => o.State == FindState.NeedsScene && !o.Evidence.StartsWith("not used", StringComparison.Ordinal) && file?.Unchecked.Contains(o.Name) != false)
+            .GroupBy(o => o.Evidence).Select(g => (g.Key, g.Count())).OrderByDescending(g => g.Item2)];
 
     private static int RunConsole(string[] args)
     {
@@ -103,6 +130,7 @@ internal static partial class OffsetFinderApp
 
         var report = Scan(Console.WriteLine);
         Console.WriteLine(Describe(report));
+        foreach (var (scene, count) in Missing(report, null)) Console.WriteLine($"  {count,3} more: {scene}");
         if (!report.CanSave) return 1;
 
         if (ValueAfter(args, "--write-source") is { } source)
@@ -112,9 +140,11 @@ internal static partial class OffsetFinderApp
         }
         if (args.Contains("--save"))
         {
-            var path = ValueAfter(args, "--save") ?? OffsetOverrides.PathIn(AppContext.BaseDirectory);
-            Save(report, path);
-            Console.WriteLine($"Saved {path}");
+            foreach (var path in ValueAfter(args, "--save") is { } chosen ? [chosen] : SavePaths())
+            {
+                Save(report, path);
+                Console.WriteLine($"Saved {path}");
+            }
         }
         return 0;
     }
@@ -126,7 +156,7 @@ internal static partial class OffsetFinderApp
     private static int SimulatePatch(bool skipPattern)
     {
         var real = OffsetOverrides.Snapshot();
-        var old = real.ToDictionary(x => x.Key, x => x.Value + 8 * (3 + Math.Abs(StableHash(x.Key[..x.Key.IndexOf('.')])) % 9));
+        var old = real.ToDictionary(x => x.Key, x => OffsetFinderEngine.IsCheckedOnly(x.Key) ? x.Value : x.Value + 8 * (3 + Math.Abs(StableHash(ObjectOf(x.Key))) % 9));
         OffsetOverrides.Restore(old);
         FindReport report;
         try { report = Scan(Console.WriteLine, old, skipPattern); }
@@ -141,9 +171,13 @@ internal static partial class OffsetFinderApp
             Console.WriteLine($"{(ok ? "RECOVERED" : o.Usable ? "WRONG" : o.State.ToString()),-10} {o.State,-10} {o.Name,-38} real 0x{real[o.Name]:X} got 0x{o.Value:X}  {o.Evidence}");
         }
         var recovered = report.Offsets.Count(o => o.Usable) - wrong;
+        var lostStats = AtlasRitualPrediction.StatNames().Count - report.StatRows.Count;
+        Console.WriteLine($"{report.StatRows.Count} ritual stats by name, {lostStats} missing");
         Console.WriteLine($"{recovered} recovered, {wrong} wrong, {report.Offsets.Count - recovered - wrong} not available");
-        return wrong == 0 && report.CanSave ? 0 : 1;
+        return wrong == 0 && lostStats == 0 && report.CanSave ? 0 : 1;
 
+        // A badge is a UI element, so its field moves with those.
+        static string ObjectOf(string name) => name == "AtlasNode.BadgeId" ? "UiElement" : name[..name.IndexOf('.')];
         static int StableHash(string s) => s.Aggregate(17, (h, c) => unchecked(h * 31 + c));
     }
 
@@ -162,12 +196,17 @@ internal static partial class OffsetFinderApp
             if (!match.Success) throw new InvalidDataException($"{o.Name} not found in {path}");
             var mark = o.State == FindState.Found ? "✓ " : "";
             text = text[..match.Index]
-                + $"{match.Groups[1].Value}0x{o.Value:X3}; // {mark}{DateTime.Today:yyyy-MM-dd} Offset Finder: was {match.Groups[2].Value}; {o.Evidence}"
+                + $"{match.Groups[1].Value}{(match.Groups[2].Value.StartsWith("0x", StringComparison.Ordinal) ? $"0x{o.Value:X3}" : o.Value)}; // {mark}{DateTime.Today:yyyy-MM-dd} Offset Finder: was {match.Groups[2].Value}; {o.Evidence}"
                 + text[(match.Index + match.Length)..];
             changed++;
         }
         text = Regex.Replace(text, @"(ValidatedGameBuild = "")[^""]*", "${1}" + report.GameBuild);
         File.WriteAllText(path, text);
+
+        var mods = Path.Combine(Path.GetDirectoryName(path)!, "Resources", "atlas2_ritualmods.json");
+        if (report.StatRows.Count > 0 && File.Exists(mods))
+            File.WriteAllText(mods, Regex.Replace(File.ReadAllText(mods), """("(?:stat|cond)": )\d+(,\s*"(?:stat|cond)Name": "([^"]+)")""",
+                m => report.StatRows.TryGetValue(m.Groups[3].Value, out var row) ? $"{m.Groups[1].Value}{row}{m.Groups[2].Value}" : m.Value));
         return changed;
     }
 

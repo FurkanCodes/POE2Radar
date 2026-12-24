@@ -177,6 +177,7 @@ public sealed partial class RadarApp : IDisposable
     // selected id. The tick thread does only CHEAP per-tick maintenance (cursor advance) and rebuilds
     // _selectedPaths from the trackers; the worker does all planning. See BackgroundReplanner / RouteTracker.
     private readonly ConcurrentQueue<Action> _commandQueue = new();
+    private readonly OffsetFileWatcher _offsetFile;
     private readonly BackgroundReplanner _replanner = new();
     private readonly Dictionary<string, RouteTracker> _trackers = new(); // one per selected id; OWNED by the tick thread
     private RouteTracker _campaignRouteTracker = new();
@@ -244,10 +245,27 @@ public sealed partial class RadarApp : IDisposable
 
     public void RequestShutdown() => _shutdown = true;
 
+    private DateTime _nextOffsetFilePoll;
+    private volatile bool _rereadTerrain;
+
+    /// <summary>The Offset Finder saved a new result: use it right away.</summary>
+    private void PollOffsetFile()
+    {
+        var now = DateTime.UtcNow;
+        if (now < _nextOffsetFilePoll) return;
+        _nextOffsetFilePoll = now.AddSeconds(1);
+        if (_offsetFile.Poll() is not { } result) return;
+        _atlasRitualSpecialCache.Clear();
+        _rereadTerrain = true;
+        Console.WriteLine($"Offsets: {result.Detail}");
+        CrashLog.Write("Offsets", result.Detail);
+    }
+
     public RadarApp(ProcessHandle process, MemoryReader reader, nint gameStateSlot)
     {
         _process = process;
         _reader = reader;
+        _offsetFile = new OffsetFileWatcher(OffsetOverrides.PathIn(AppContext.BaseDirectory), OffsetOverrides.ReadGameBuild(process, reader));
         _processMetrics = ProcessMetricsSampler.ForOverlay();
         _settings = RadarSettings.Load();
         _campaignSession = new CampaignSession(
@@ -895,6 +913,7 @@ public sealed partial class RadarApp : IDisposable
 
         while (_commandQueue.TryDequeue(out var action)) action();
 
+        PollOffsetFile();
         HandleHotkeys();
         RefreshRunecraftMonolithWindowGate();
 

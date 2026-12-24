@@ -478,12 +478,12 @@ public sealed partial class Poe2Live
 
         var items = ReadSekhemaStatsMap(Ptr(stats + Poe2.Sekhema.StatsChangedByItemsPtr));
         var buffs = ReadSekhemaStatsMap(Ptr(stats + Poe2.Sekhema.StatsChangedByBuffsPtr));
-        var evasion = GetStat(items, GameStatIds.EvasionRating);
-        var energyShield = GetStat(items, GameStatIds.MaximumEnergyShield);
-        var armour = GetStat(items, GameStatIds.Armour);
-        var life = GetStat(items, GameStatIds.MaximumLife);
-        var qotf = GetStat(items, GameStatIds.MovementSpeedOnlyFromEvasion)
-            + GetStat(buffs, GameStatIds.MovementSpeedOnlyFromEvasion) > 0;
+        var evasion = GetStat(items, Poe2.GameStatIds.EvasionRating);
+        var energyShield = GetStat(items, Poe2.GameStatIds.MaximumEnergyShield);
+        var armour = GetStat(items, Poe2.GameStatIds.Armour);
+        var life = GetStat(items, Poe2.GameStatIds.MaximumLife);
+        var qotf = GetStat(items, Poe2.GameStatIds.MovementSpeedOnlyFromEvasion)
+            + GetStat(buffs, Poe2.GameStatIds.MovementSpeedOnlyFromEvasion) > 0;
         return new SekhemaPlayerStats(evasion, energyShield, armour, life, qotf);
     }
 

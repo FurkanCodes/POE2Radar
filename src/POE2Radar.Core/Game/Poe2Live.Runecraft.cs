@@ -355,7 +355,7 @@ public sealed partial class Poe2Live
         Buffer.BlockCopy(valueBytes, 0, values, 0, valueBytes.Length);
 
         var namesPtr = Ptr(stateMachine + Poe2.StateMachine.StatesPtr);
-        var tablePtr = namesPtr == 0 ? 0 : Ptr(namesPtr + 0x10);
+        var tablePtr = namesPtr == 0 ? 0 : Ptr(namesPtr + Poe2.StateMachine.StatesTable);
         if (tablePtr == 0) return [];
 
         var list = new List<RunecraftStateValue>(valueCount);
@@ -812,22 +812,22 @@ public sealed partial class Poe2Live
         var bitTable = FindDatHandle(panel, recipeHandle, s => s.EndsWith("Balance/BaseItemTypes.dat", StringComparison.Ordinal));
         if (bitTable == 0) return;
 
-        var bitVec = Ptr(bitTable + 0x28);
+        var bitVec = Ptr(bitTable + Poe2.BaseItemRow.TableRows);
         var bitBegin = Ptr(bitVec);
         var bitEnd = Ptr(bitVec + 8);
         if (bitBegin == 0 || bitEnd <= bitBegin) return;
-        var bitCount = (bitEnd - bitBegin) / 0x168;
+        var bitCount = (bitEnd - bitBegin) / Poe2.BaseItemRow.Stride;
         if (bitCount <= 0 || bitCount > 200_000) return;
 
         var dict = new Dictionary<string, (string, string)>(StringComparer.Ordinal);
         for (long j = 0; j < bitCount; j++)
         {
-            var row = bitBegin + (nint)(j * 0x168);
-            var name = ReadUtf16Z(Ptr(row + 0x20), 64);
+            var row = bitBegin + (nint)(j * Poe2.BaseItemRow.Stride);
+            var name = ReadUtf16Z(Ptr(row + Poe2.BaseItemRow.Name), 64);
             if (name.Length < 2) continue;
-            var metaId = RunecraftParse.LastMetaSegment(ReadUtf16Z(Ptr(row + 0x00), 128));
-            var artSub = Ptr(row + 0x78);
-            var ddsArt = artSub == 0 ? "" : RunecraftParse.ArtIdFromDdsPath(ReadUtf16Z(Ptr(artSub + 0x08), 128));
+            var metaId = RunecraftParse.LastMetaSegment(ReadUtf16Z(Ptr(row + Poe2.BaseItemRow.Metadata), 128));
+            var artSub = Ptr(row + Poe2.BaseItemRow.Art);
+            var ddsArt = artSub == 0 ? "" : RunecraftParse.ArtIdFromDdsPath(ReadUtf16Z(Ptr(artSub + Poe2.BaseItemRow.ArtPath), 128));
             if (metaId.Length == 0 && ddsArt.Length == 0) continue;
             dict[name.Trim()] = (metaId, ddsArt);
         }
@@ -927,7 +927,7 @@ public sealed partial class Poe2Live
 
         var holder = Ptr(station + Poe2.RuneStation.AnchorHolder);
         if (holder == 0) return false;
-        var p1 = Ptr(holder + 0x28);
+        var p1 = Ptr(holder + Poe2.RuneStation.AnchorTable);
         if (p1 == 0) return false;
         var tableBase = Ptr(p1);
         if (tableBase == 0) return false;

@@ -28,11 +28,14 @@ state before releasing the virtual device.
 **Offset discovery lives in Research.** The overlay just reads; reverse-engineering/probes live in
 `POE2Radar.Research`. When a patch breaks reads, run the Research probes, re-validate, commit.
 
-**Runtime offsets.** The main offsets in `Poe2Offsets.cs` are `static int`, not `const`, so
-`Game/OffsetOverrides.cs` can load `config/offsets.json` over them (only for the exact game build it was
-made on). The Offset Finder (`Research/OffsetFinder/`, shipped as `OffsetFinder.exe`) writes that file;
-`--offset-finder --simulate-patch` checks the finder against the live game. Update `ValidatedGameBuild`
-when re-validating the table.
+**Runtime offsets.** Every offset a feature uses is a `static int` in `Poe2Offsets.cs`, not a `const`, so
+`Game/OffsetOverrides.cs` can load `config/offsets.json` over it (only for the exact game build it was
+made on). This includes the stat ids (`Poe2.GameStatIds`). A new offset goes in that table as `static int`,
+never as a number in the code, and gets a signature in the finder. The Offset Finder (`Research/OffsetFinder/`,
+shipped as `OffsetFinder.exe`) scans, saves the file and merges scans of the same build; `OffsetFileWatcher`
+loads it into the running overlay. Anything cached that was found with offsets must be dropped when
+`OffsetOverrides.Version` changes. `--offset-finder --simulate-patch` checks the finder against the live
+game. Update `ValidatedGameBuild` when re-validating the table (`--write-source` does it).
 
 **Releases.** `release.ps1` tests, packages, and starts both apps from the finished zip. Never modify a
 published exe: the single-file bundle finds its assemblies by name.

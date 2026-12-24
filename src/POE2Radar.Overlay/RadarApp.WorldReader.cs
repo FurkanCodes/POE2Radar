@@ -41,6 +41,11 @@ public sealed partial class RadarApp
             return;
         }
 
+        if (_rereadTerrain)
+        {
+            _rereadTerrain = false;
+            _worldTerrain = null;
+        }
         if (areaInstance != _lastAreaInstance)
         {
             _worldTerrain = null;

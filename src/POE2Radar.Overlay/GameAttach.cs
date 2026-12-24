@@ -57,14 +57,14 @@ internal sealed class AttachResult : IDisposable
             if (bootstrap.Slot == 0)
             {
                 process.Dispose();
-                var knownBuild = offsets.Status == OffsetOverrides.LoadStatus.Applied || gameBuild == Poe2.ValidatedGameBuild;
+                var knownBuild = offsets.Status is OffsetOverrides.LoadStatus.Applied or OffsetOverrides.LoadStatus.BuiltInIsNewer || gameBuild == Poe2.ValidatedGameBuild;
                 if (!knownBuild)
                 {
                     return new AttachResult
                     {
                         Status = AttachStatus.NotInZone,
                         StatusTitle = "The game has updated since this version was made.",
-                        StatusDetail = "Load into a zone. If nothing happens, run OffsetFinder.exe there, save the result, and this window will pick it up.",
+                        StatusDetail = "Load into a zone. If nothing happens, run OffsetFinder.exe there; this window picks up the result by itself.",
                     };
                 }
                 return new AttachResult

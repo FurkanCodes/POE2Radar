@@ -6,6 +6,7 @@
    "w": 65000,
    "cond": 0,
    "stat": 25863,
+   "statName": "other_rite_maps_gain_ritual_tribute_+%",
    "text": "Monsters Sacrificed grant 25% increased Tribute"
   },
   {
@@ -13,6 +14,7 @@
    "w": 48750,
    "cond": 0,
    "stat": 25864,
+   "statName": "other_rite_maps_gain_ritual_number_of_free_rerolls",
    "text": "Rerolling Favours has no Cost the first time"
   },
   {
@@ -20,6 +22,7 @@
    "w": 65000,
    "cond": 0,
    "stat": 25865,
+   "statName": "other_rite_maps_gain_ritual_rewards_reroll_cost_+%_final",
    "text": "Rerolling Favours costs 20% reduced Tribute"
   },
   {
@@ -27,6 +30,7 @@
    "w": 0,
    "cond": 0,
    "stat": 25866,
+   "statName": "other_rite_maps_gain_ritual_additional_reward_rerolls",
    "text": "An additional Favour reroll"
   },
   {
@@ -34,6 +38,7 @@
    "w": 65000,
    "cond": 0,
    "stat": 26612,
+   "statName": "other_rite_maps_gain_ritual_additional_wildwood_packs",
    "text": "Rituals contain an additional pack of Wildwood Monsters"
   },
   {
@@ -41,6 +46,7 @@
    "w": 65000,
    "cond": 0,
    "stat": 26613,
+   "statName": "other_rite_maps_gain_ritual_offered_rewards_amount_+%",
    "text": "20% increased number of Favours"
   },
   {
@@ -48,76 +54,97 @@
    "w": 1800,
    "cond": 0,
    "stat": 26528,
+   "statName": "map_ritual_contains_very_rare_unique",
    "text": "Contains a very rare Unique"
   },
   {
    "row": 7,
    "w": 30,
    "cond": 25811,
+   "condName": "map_ritual_rite_enable_better_specific_item_rewards",
    "stat": 25868,
+   "statName": "map_ritual_contains_mageblood",
    "text": "Contains Mageblood"
   },
   {
    "row": 8,
    "w": 30,
    "cond": 25811,
+   "condName": "map_ritual_rite_enable_better_specific_item_rewards",
    "stat": 26519,
+   "statName": "map_ritual_contains_headhunter",
    "text": "Contains Headhunter"
   },
   {
    "row": 9,
    "w": 30,
    "cond": 25811,
+   "condName": "map_ritual_rite_enable_better_specific_item_rewards",
    "stat": 26520,
+   "statName": "map_ritual_contains_kalandras_touch",
    "text": "Contains Kalandra's Touch"
   },
   {
    "row": 10,
    "w": 120,
    "cond": 25811,
+   "condName": "map_ritual_rite_enable_better_specific_item_rewards",
    "stat": 26521,
+   "statName": "map_ritual_contains_queen_of_the_forest",
    "text": "Contains Queen of the Forest"
   },
   {
    "row": 11,
    "w": 120,
    "cond": 25811,
+   "condName": "map_ritual_rite_enable_better_specific_item_rewards",
    "stat": 26522,
+   "statName": "map_ritual_contains_alphas_howl",
    "text": "Contains Alpha's Howl"
   },
   {
    "row": 12,
    "w": 120,
    "cond": 25811,
+   "condName": "map_ritual_rite_enable_better_specific_item_rewards",
    "stat": 26523,
+   "statName": "map_ritual_contains_defiance_of_destiny",
    "text": "Contains Defiance of Destiny"
   },
   {
    "row": 13,
    "w": 120,
    "cond": 25811,
+   "condName": "map_ritual_rite_enable_better_specific_item_rewards",
    "stat": 26524,
+   "statName": "map_ritual_contains_yoke_of_suffering",
    "text": "Contains Yoke of Suffering"
   },
   {
    "row": 14,
    "w": 120,
    "cond": 25811,
+   "condName": "map_ritual_rite_enable_better_specific_item_rewards",
    "stat": 26525,
+   "statName": "map_ritual_contains_astramentis",
    "text": "Contains Astramentis"
   },
   {
    "row": 15,
    "w": 120,
    "cond": 25811,
+   "condName": "map_ritual_rite_enable_better_specific_item_rewards",
    "stat": 26526,
+   "statName": "map_ritual_contains_dream_fragments",
    "text": "Contains Dream Fragments"
   },
   {
    "row": 16,
    "w": 120,
    "cond": 25811,
+   "condName": "map_ritual_rite_enable_better_specific_item_rewards",
    "stat": 26527,
+   "statName": "map_ritual_contains_original_sin",
    "text": "Contains Original Sin"
   },
   {
@@ -125,6 +152,7 @@
    "w": 0,
    "cond": 0,
    "stat": 25869,
+   "statName": "map_ritual_contains_greater_omen_annulment",
    "text": "Omen of Greater Annulment"
   },
   {
@@ -132,6 +160,7 @@
    "w": 18900,
    "cond": 0,
    "stat": 26541,
+   "statName": "map_ritual_contains_omen_amelioration",
    "text": "Omen of Amelioration"
   },
   {
@@ -139,6 +168,7 @@
    "w": 3500,
    "cond": 0,
    "stat": 26542,
+   "statName": "map_ritual_contains_omen_whittling",
    "text": "Omen of Whittling"
   },
   {
@@ -146,6 +176,7 @@
    "w": 700,
    "cond": 0,
    "stat": 26543,
+   "statName": "map_ritual_contains_omen_sinistral_erasure",
    "text": "Omen of Sinistral Erasure"
   },
   {
@@ -153,6 +184,7 @@
    "w": 700,
    "cond": 0,
    "stat": 26544,
+   "statName": "map_ritual_contains_omen_dextral_erasure",
    "text": "Omen of Dextral Erasure"
   },
   {
@@ -160,6 +192,7 @@
    "w": 0,
    "cond": 0,
    "stat": 26545,
+   "statName": "map_ritual_contains_omen_corruption",
    "text": "Omen of Corruption"
   },
   {
@@ -167,6 +200,7 @@
    "w": 28350,
    "cond": 0,
    "stat": 26546,
+   "statName": "map_ritual_contains_omen_sinistral_exaltation",
    "text": "Omen of Sinistral Exaltation"
   },
   {
@@ -174,6 +208,7 @@
    "w": 28350,
    "cond": 0,
    "stat": 26547,
+   "statName": "map_ritual_contains_omen_dextral_exaltation",
    "text": "Omen of Dextral Exaltation"
   },
   {
@@ -181,6 +216,7 @@
    "w": 700,
    "cond": 0,
    "stat": 26548,
+   "statName": "map_ritual_contains_omen_sinistral_annulment",
    "text": "Omen of Sinistral Annulment"
   },
   {
@@ -188,6 +224,7 @@
    "w": 700,
    "cond": 0,
    "stat": 26549,
+   "statName": "map_ritual_contains_omen_dextral_annulment",
    "text": "Omen of Dextral Annulment"
   },
   {
@@ -195,6 +232,7 @@
    "w": 3500,
    "cond": 0,
    "stat": 26567,
+   "statName": "map_ritual_contains_omen_blessed",
    "text": "Omen of the Blessed"
   },
   {
@@ -202,6 +240,7 @@
    "w": 140,
    "cond": 0,
    "stat": 26568,
+   "statName": "map_ritual_contains_omen_chance",
    "text": "Omen of Chance"
   },
   {
@@ -209,6 +248,7 @@
    "w": 700,
    "cond": 0,
    "stat": 26569,
+   "statName": "map_ritual_contains_omen_sanctification",
    "text": "Omen of Sanctification"
   },
   {
@@ -216,6 +256,7 @@
    "w": 3500,
    "cond": 0,
    "stat": 26570,
+   "statName": "map_ritual_contains_omen_dextral_crystallisation",
    "text": "Omen of Dextral Crystallisation"
   },
   {
@@ -223,6 +264,7 @@
    "w": 3500,
    "cond": 0,
    "stat": 26571,
+   "statName": "map_ritual_contains_omen_sinistral_crystallisation",
    "text": "Omen of Sinistral Crystallisation"
   },
   {
@@ -230,6 +272,7 @@
    "w": 10000,
    "cond": 0,
    "stat": 25867,
+   "statName": "map_ritual_contains_divine_orbs",
    "text": "1 Divine Orb"
   },
   {
@@ -237,6 +280,7 @@
    "w": 5000,
    "cond": 0,
    "stat": 25867,
+   "statName": "map_ritual_contains_divine_orbs",
    "text": "2 Divine Orbs"
   },
   {
@@ -244,6 +288,7 @@
    "w": 2000,
    "cond": 0,
    "stat": 25867,
+   "statName": "map_ritual_contains_divine_orbs",
    "text": "5 Divine Orbs"
   },
   {
@@ -251,6 +296,7 @@
    "w": 20833,
    "cond": 0,
    "stat": 25870,
+   "statName": "map_ritual_contains_exalted_orbs",
    "text": "2 Exalted Orbs"
   },
   {
@@ -258,6 +304,7 @@
    "w": 10417,
    "cond": 0,
    "stat": 25870,
+   "statName": "map_ritual_contains_exalted_orbs",
    "text": "4 Exalted Orbs"
   },
   {
@@ -265,6 +312,7 @@
    "w": 5208,
    "cond": 0,
    "stat": 25870,
+   "statName": "map_ritual_contains_exalted_orbs",
    "text": "8 Exalted Orbs"
   },
   {
@@ -272,6 +320,7 @@
    "w": 100000,
    "cond": 0,
    "stat": 25871,
+   "statName": "map_ritual_contains_chaos_orbs",
    "text": "2 Chaos Orbs"
   },
   {
@@ -279,6 +328,7 @@
    "w": 50000,
    "cond": 0,
    "stat": 25871,
+   "statName": "map_ritual_contains_chaos_orbs",
    "text": "4 Chaos Orbs"
   },
   {
@@ -286,6 +336,7 @@
    "w": 25000,
    "cond": 0,
    "stat": 25871,
+   "statName": "map_ritual_contains_chaos_orbs",
    "text": "8 Chaos Orbs"
   },
   {
@@ -293,6 +344,7 @@
    "w": 2500,
    "cond": 0,
    "stat": 26529,
+   "statName": "map_ritual_contains_orbs_of_annulment",
    "text": "Orbs of Annulment"
   },
   {
@@ -300,6 +352,7 @@
    "w": 1250,
    "cond": 0,
    "stat": 26529,
+   "statName": "map_ritual_contains_orbs_of_annulment",
    "text": "Orbs of Annulment"
   },
   {
@@ -307,6 +360,7 @@
    "w": 2500,
    "cond": 0,
    "stat": 26530,
+   "statName": "map_ritual_contains_orbs_of_chance",
    "text": "Orbs of Chance"
   },
   {
@@ -314,6 +368,7 @@
    "w": 1250,
    "cond": 0,
    "stat": 26530,
+   "statName": "map_ritual_contains_orbs_of_chance",
    "text": "Orbs of Chance"
   },
   {
@@ -321,6 +376,7 @@
    "w": 20400,
    "cond": 0,
    "stat": 26531,
+   "statName": "map_ritual_contains_greater_augmentation",
    "text": "2 Greater Orbs of Augmentation"
   },
   {
@@ -328,6 +384,7 @@
    "w": 10200,
    "cond": 0,
    "stat": 26531,
+   "statName": "map_ritual_contains_greater_augmentation",
    "text": "4 Greater Orbs of Augmentation"
   },
   {
@@ -335,6 +392,7 @@
    "w": 5100,
    "cond": 0,
    "stat": 26531,
+   "statName": "map_ritual_contains_greater_augmentation",
    "text": "8 Greater Orbs of Augmentation"
   },
   {
@@ -342,6 +400,7 @@
    "w": 11017,
    "cond": 0,
    "stat": 26532,
+   "statName": "map_ritual_contains_greater_transmutation",
    "text": "2 Greater Orbs of Transmutation"
   },
   {
@@ -349,6 +408,7 @@
    "w": 5508,
    "cond": 0,
    "stat": 26532,
+   "statName": "map_ritual_contains_greater_transmutation",
    "text": "4 Greater Orbs of Transmutation"
   },
   {
@@ -356,6 +416,7 @@
    "w": 2754,
    "cond": 0,
    "stat": 26532,
+   "statName": "map_ritual_contains_greater_transmutation",
    "text": "8 Greater Orbs of Transmutation"
   },
   {
@@ -363,6 +424,7 @@
    "w": 1792,
    "cond": 0,
    "stat": 26533,
+   "statName": "map_ritual_contains_greater_chaos",
    "text": "Greater Chaos Orbs"
   },
   {
@@ -370,6 +432,7 @@
    "w": 896,
    "cond": 0,
    "stat": 26533,
+   "statName": "map_ritual_contains_greater_chaos",
    "text": "Greater Chaos Orbs"
   },
   {
@@ -377,6 +440,7 @@
    "w": 358,
    "cond": 0,
    "stat": 26533,
+   "statName": "map_ritual_contains_greater_chaos",
    "text": "Greater Chaos Orbs"
   },
   {
@@ -384,6 +448,7 @@
    "w": 5733,
    "cond": 0,
    "stat": 26534,
+   "statName": "map_ritual_contains_greater_regal",
    "text": "Greater Regal Orbs"
   },
   {
@@ -391,6 +456,7 @@
    "w": 2867,
    "cond": 0,
    "stat": 26534,
+   "statName": "map_ritual_contains_greater_regal",
    "text": "Greater Regal Orbs"
   },
   {
@@ -398,6 +464,7 @@
    "w": 1147,
    "cond": 0,
    "stat": 26534,
+   "statName": "map_ritual_contains_greater_regal",
    "text": "Greater Regal Orbs"
   },
   {
@@ -405,6 +472,7 @@
    "w": 3480,
    "cond": 0,
    "stat": 26535,
+   "statName": "map_ritual_contains_greater_exalt",
    "text": "2 Greater Exalted Orbs"
   },
   {
@@ -412,6 +480,7 @@
    "w": 1740,
    "cond": 0,
    "stat": 26535,
+   "statName": "map_ritual_contains_greater_exalt",
    "text": "2 Greater Exalted Orbs"
   },
   {
@@ -419,6 +488,7 @@
    "w": 696,
    "cond": 0,
    "stat": 26535,
+   "statName": "map_ritual_contains_greater_exalt",
    "text": "2 Greater Exalted Orbs"
   },
   {
@@ -426,6 +496,7 @@
    "w": 6100,
    "cond": 0,
    "stat": 26536,
+   "statName": "map_ritual_contains_perfect_augmentation",
    "text": "Perfect Orbs of Augmentation"
   },
   {
@@ -433,6 +504,7 @@
    "w": 3050,
    "cond": 0,
    "stat": 26536,
+   "statName": "map_ritual_contains_perfect_augmentation",
    "text": "2 Perfect Orbs of Augmentation"
   },
   {
@@ -440,6 +512,7 @@
    "w": 3300,
    "cond": 0,
    "stat": 26537,
+   "statName": "map_ritual_contains_perfect_transmutation",
    "text": "Perfect Orbs of Transmutation"
   },
   {
@@ -447,6 +520,7 @@
    "w": 1650,
    "cond": 0,
    "stat": 26537,
+   "statName": "map_ritual_contains_perfect_transmutation",
    "text": "Perfect Orbs of Transmutation"
   },
   {
@@ -454,6 +528,7 @@
    "w": 438,
    "cond": 0,
    "stat": 26538,
+   "statName": "map_ritual_contains_perfect_chaos",
    "text": "Perfect Chaos Orbs"
   },
   {
@@ -461,6 +536,7 @@
    "w": 1400,
    "cond": 0,
    "stat": 26539,
+   "statName": "map_ritual_contains_perfect_regal",
    "text": "Perfect Regal Orbs"
   },
   {
@@ -468,6 +544,7 @@
    "w": 420,
    "cond": 0,
    "stat": 26540,
+   "statName": "map_ritual_contains_perfect_exalt",
    "text": "Perfect Exalted Orbs"
   }
  ]

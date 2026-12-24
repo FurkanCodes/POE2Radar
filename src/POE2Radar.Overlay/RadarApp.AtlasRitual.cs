@@ -200,13 +200,13 @@ public sealed partial class RadarApp
         return special;
     }
 
-    /// <summary>Atlas2 IsRitualSpecialNode: data row category at +0x7C nonzero means ineligible.</summary>
+    /// <summary>Atlas2 IsRitualSpecialNode: data row category nonzero means ineligible.</summary>
     private bool IsRitualSpecialNode(nint node)
     {
         if (node == 0) return true;
         var row = _reader.ReadPointer(node + Poe2.AtlasNode.MapNodeId);
         if (row == 0) return true;
-        return !_reader.TryReadStruct<int>(row + 0x7C, out var category) || category != 0;
+        return !_reader.TryReadStruct<int>(row + Poe2.AtlasRow.MapCategory, out var category) || category != 0;
     }
 
     private string RitualPlanSignature(

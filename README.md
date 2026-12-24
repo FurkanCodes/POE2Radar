@@ -67,12 +67,16 @@ The build is self-contained — no .NET install needed.
 
 If the radar stops working after PoE2 updates, you usually don't need to wait for a new release:
 
-1. Load into a zone or your hideout. Open the Atlas map if you use the Atlas features.
-2. Run **`OffsetFinder.exe`** (in the same folder, as Administrator) and press **Scan**.
-3. Press **Save for overlay**, then restart `AppHost.exe`.
+1. Load into a zone or your hideout.
+2. Run **`OffsetFinder.exe`** (in the same folder, as Administrator). It scans by itself, saves the
+   result, and a running overlay uses it within a second. No restart needed.
+3. Some offsets can only be checked while the thing is on screen: the Atlas, a ritual reward window, a
+   Sekhema trial, a monolith, monsters. The window lists what is still missing. Tick **Keep scanning
+   while I play** and it adds them as you come across them.
 
-This writes `config/offsets.json`. The overlay only uses it for the exact game build it was made on,
-so an old file does no harm after the next patch. Delete it to go back to the built-in offsets.
+This writes `config/offsets.json`, which holds the offsets of every feature. The overlay only uses it
+for the exact game build it was made on, so an old file does no harm after the next patch. Delete it to
+go back to the built-in offsets.
 
 Notes:
 - Windows SmartScreen may warn about an unsigned exe (expected for a community tool) — "More info →
@@ -166,7 +170,8 @@ POE2Radar.Research --offset-finder --simulate-patch     # check the finder itsel
 ```
 
 It recognises each offset by what the data looks like, and says so when a value is only assumed
-("likely"). Offsets it does not cover (mostly league mechanics) still need the other Research probes.
+("likely"). It covers every offset in the table; what is not on screen or nearby during the scan is listed
+as unchecked and keeps its built-in value.
 
 ## Credits
 

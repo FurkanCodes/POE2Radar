@@ -10,8 +10,8 @@ internal enum FindState
     Found,
     /// <summary>Several matched and a fixed rule picked one, or it moved along with a found neighbour.</summary>
     Likely,
-    /// <summary>Only visible while the Atlas is open.</summary>
-    NeedsAtlas,
+    /// <summary>Only there while something is open or nearby; the evidence says what.</summary>
+    NeedsScene,
     NotFound,
 }
 
@@ -34,8 +34,24 @@ internal sealed record FindReport(string GameBuild, long SlotRva, IReadOnlyList<
     public bool CanSave => Error is null && GameBuild.Length > 0 && SlotRva > 0
         && Required.All(n => Offsets.Any(o => o.Name == n && o.Usable));
 
+    /// <summary>Rows of the stats table by name, for the ritual modifier list.</summary>
+    public IReadOnlyDictionary<string, int> StatRows { get; init; } = new Dictionary<string, int>();
+
+    /// <summary>
+    /// Every offset, so the file is complete: the found ones, and the built-in value for the rest, which are listed as
+    /// unchecked. On a game build this version was made for, only a certain hit may replace the built-in value.
+    /// </summary>
     public OffsetOverrides.OffsetFile ToFile()
-        => new(GameBuild, SlotRva, Offsets.Where(o => o.Usable).ToDictionary(o => o.Name, o => o.Value));
+    {
+        var madeForThisBuild = GameBuild == Poe2.ValidatedGameBuild;
+        bool Trusted(FoundOffset o) => o.Usable && !(madeForThisBuild && o.Changed && o.State == FindState.Likely);
+        return new(GameBuild, SlotRva, Offsets.ToDictionary(o => o.Name, o => Trusted(o) ? o.Value : o.BuiltIn))
+        {
+            Table = OffsetOverrides.TableId,
+            Unchecked = [.. Offsets.Where(o => !Trusted(o)).Select(o => o.Name)],
+            StatRows = new(StatRows),
+        };
+    }
 }
 
 /// <summary>
@@ -43,7 +59,7 @@ internal sealed record FindReport(string GameBuild, long SlotRva, IReadOnlyList<
 /// where it used to be. Read-only. Works outward: GameState → area → player → UI → Atlas, and each
 /// step uses the offsets found before it.
 /// </summary>
-internal sealed class OffsetFinderEngine(ProcessHandle process, MemoryReader reader, Action<string>? progress = null, bool skipPattern = false)
+internal sealed partial class OffsetFinderEngine(ProcessHandle process, MemoryReader reader, Action<string>? progress = null, bool skipPattern = false)
 {
     private static readonly Regex AreaCode = new("^[A-Za-z][A-Za-z0-9_]{2,63}$", RegexOptions.Compiled);
     private const int AreaRowLevel = 0x26; // WorldAreas row: monster level
@@ -58,6 +74,7 @@ internal sealed class OffsetFinderEngine(ProcessHandle process, MemoryReader rea
         var before = OffsetOverrides.Snapshot();
         _builtIn = builtIn;
         _found.Clear();
+        _statRows.Clear();
         string? error = null;
         try
         {
@@ -73,6 +90,8 @@ internal sealed class OffsetFinderEngine(ProcessHandle process, MemoryReader rea
                 FindCamera();
                 progress?.Invoke("Finding the game UI and map…");
                 var root = FindUi();
+                progress?.Invoke("Finding items, stats and the helpers' data…");
+                FindHelpers(root);
                 progress?.Invoke("Checking the Atlas…");
                 FindAtlas(root);
             }
@@ -85,7 +104,7 @@ internal sealed class OffsetFinderEngine(ProcessHandle process, MemoryReader rea
         var all = OffsetOverrides.Names.Order(StringComparer.Ordinal)
             .Select(n => _found.TryGetValue(n, out var f) ? f : new FoundOffset(n, _builtIn[n], _builtIn[n], FindState.NotFound, "no match"))
             .ToList();
-        return new(OffsetOverrides.ReadGameBuild(process, reader), _slot == 0 ? 0 : _slot - process.MainModuleBase, all, error);
+        return new(OffsetOverrides.ReadGameBuild(process, reader), _slot == 0 ? 0 : _slot - process.MainModuleBase, all, error) { StatRows = _statRows };
     }
 
     // ── steps ───────────────────────────────────────────────────────────────
@@ -151,7 +170,7 @@ internal sealed class OffsetFinderEngine(ProcessHandle process, MemoryReader rea
     {
         var vtable = Ptr(p);
         if (vtable < process.MainModuleBase || vtable >= process.MainModuleBase + process.MainModuleSize) return false;
-        const int start = Poe2.GameState.States;
+        var start = Poe2.GameState.States;
         var block = Block(p + start, Poe2.GameState.StateSlotCount * Poe2.GameState.StateSlotStride + 8);
         var shared = 0;
         for (var i = 0; i + 16 <= block.Length; i += 8)
@@ -322,13 +341,16 @@ internal sealed class OffsetFinderEngine(ProcessHandle process, MemoryReader rea
         if (root == 0 || !AtlasPanelLocator.IsAtlasOpen(reader, _inGameState)
             || !AtlasPanelLocator.TryResolveNodeList(reader, _inGameState, out var canvas, out _))
         {
-            foreach (var f in fields)
-                _found[f] = new(f, _builtIn[f], _builtIn[f], FindState.NeedsAtlas, "open the Atlas map and scan again");
+            Needs("open the Atlas map", fields);
             return;
         }
 
         var nodes = Children(canvas, 20000).Where(IsElement).GroupBy(Ptr).OrderByDescending(g => g.Count()).FirstOrDefault()?.ToList() ?? [];
-        if (nodes.Count < 50) return;
+        if (nodes.Count < 50)
+        {
+            Needs("open the Atlas map", fields);
+            return;
+        }
         var sample = nodes.Take(600).Select(n => (Node: n, Bytes: Block(n, 0x480))).Where(n => n.Bytes.Length > 0).ToList();
 
         var grid = Scan(0x280, 0x470, 4, o =>
@@ -369,13 +391,22 @@ internal sealed class OffsetFinderEngine(ProcessHandle process, MemoryReader rea
         var cells = nodes.Select(n => (Int(n + Poe2.AtlasNode.GridPos), Int(n + Poe2.AtlasNode.GridPos + 4))).ToHashSet();
         Set("AtlasGraph.ConnectionsVec", Scan(0x300, 0x900, 8, o => IsEdgeList(canvas + o, cells)), "list of links between nodes");
         if (!IsUsable("AtlasGraph.ConnectionsVec")) return;
-        foreach (var f in fields.Where(f => f.StartsWith("AtlasGraph.Ritual", StringComparison.Ordinal) && f != "AtlasGraph.RitualStatsHolder"))
+        foreach (var f in fields.Where(f => f.StartsWith("AtlasGraph.RitualPanel", StringComparison.Ordinal) || f.StartsWith("AtlasGraph.RitualCandTable", StringComparison.Ordinal)))
             Derive(f, "AtlasGraph.ConnectionsVec");
 
-        // In another object, so it moves on its own.
-        var stats = Ptr(Ptr(canvas + Poe2.AtlasGraph.RitualStatsRoot) + Poe2.AtlasGraph.RitualStatsRootNext);
-        if (stats != 0)
-            Set("AtlasGraph.RitualStatsHolder", Scan(0x3000, 0x5000, 8, o => IsStatList(Ptr(stats + o) + Poe2.AtlasGraph.RitualStatsVec)), "list of atlas stats");
+        // The atlas stats are in other objects, so their offsets move on their own.
+        foreach (var (rootOffset, value) in Pointers(canvas, 0x280, 0x400))
+        {
+            var stats = Ptr(value + Poe2.AtlasGraph.RitualStatsRootNext);
+            var holders = stats == 0 ? [] : Pointers(stats, 0x3000, 0x5000).Where(p => IsStatList(p.Value + Poe2.AtlasGraph.RitualStatsVec)).Select(p => p.Offset).ToList();
+            if (holders.Count == 0) continue;
+            Set("AtlasGraph.RitualStatsRoot", [rootOffset], "leads to the list of atlas stats");
+            Set("AtlasGraph.RitualStatsHolder", holders, "list of atlas stats");
+            Check(true, "list of atlas stats", "AtlasGraph.RitualStatsRootNext", "AtlasGraph.RitualStatsVec", "AtlasGraph.RitualStatsEntryStride",
+                "AtlasGraph.RitualStatsId", "AtlasGraph.RitualStatsValue");
+            break;
+        }
+        FindAtlasDetails(root, canvas, nodes);
     }
 
     // ── signatures ──────────────────────────────────────────────────────────
@@ -447,8 +478,8 @@ internal sealed class OffsetFinderEngine(ProcessHandle process, MemoryReader rea
     private bool IsStatList(nint at)
     {
         var (first, last) = (Ptr(at), Ptr(at + 8));
-        const int stride = Poe2.AtlasGraph.RitualStatsEntryStride;
-        if (first == 0 || last - first is < 20 * stride or > 8192 * stride || (last - first) % stride != 0) return false;
+        var stride = Poe2.AtlasGraph.RitualStatsEntryStride;
+        if (first == 0 || last - first < 20 * stride || last - first > 8192 * stride || (last - first) % stride != 0) return false;
         var ids = Enumerable.Range(0, 20).Select(i => Int(first + i * stride + Poe2.AtlasGraph.RitualStatsId)).ToArray();
         return ids[0] > 0 && ids[^1] < 100000 && ids.Zip(ids.Skip(1)).All(p => p.First < p.Second);
     }

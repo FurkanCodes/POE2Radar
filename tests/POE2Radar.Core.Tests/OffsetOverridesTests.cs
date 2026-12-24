@@ -83,6 +83,55 @@ public sealed class OffsetOverridesTests : IDisposable
         Assert.Equal(builtIn, Poe2.InGameState.Camera);
     }
 
+    [Fact]
+    public void RunningOverlayTakesOverANewFile()
+    {
+        var watcher = new OffsetFileWatcher(FilePath, Build);
+        Assert.Null(watcher.Poll());
+        var version = OffsetOverrides.Version;
+
+        OffsetOverrides.Save(FilePath, new(Build, 0, new() { ["Sekhema.RoomStride"] = 0x48, ["GameStatIds.Armour"] = 300 }));
+
+        Assert.Equal(OffsetOverrides.LoadStatus.Applied, watcher.Poll()!.Value.Status);
+        Assert.Equal(0x48, Poe2.Sekhema.RoomStride);
+        Assert.Equal(300, Poe2.GameStatIds.Armour);
+        Assert.NotEqual(version, OffsetOverrides.Version);
+        Assert.Null(watcher.Poll());
+    }
+
+    [Fact]
+    public void FileFromAnOlderVersionDoesNotReplaceATableMadeForThisBuild()
+    {
+        OffsetOverrides.Save(FilePath, new(Poe2.ValidatedGameBuild, 0, new() { ["InGameState.Camera"] = 0x444 }));
+        Assert.Equal(OffsetOverrides.LoadStatus.BuiltInIsNewer, OffsetOverrides.Load(FilePath, Poe2.ValidatedGameBuild).Status);
+        Assert.NotEqual(0x444, Poe2.InGameState.Camera);
+    }
+
+    [Fact]
+    public void UncheckedOffsetsOfAnOlderVersionAreSkipped()
+    {
+        var biome = Poe2.AtlasNode.Biome;
+        OffsetOverrides.Save(FilePath, new(Build, 0, new() { ["InGameState.Camera"] = 0x444, ["AtlasNode.Biome"] = 1 })
+            { Table = "older", Unchecked = ["AtlasNode.Biome"] });
+
+        Assert.Equal(1, OffsetOverrides.Load(FilePath, Build).Count);
+        Assert.Equal(0x444, Poe2.InGameState.Camera);
+        Assert.Equal(biome, Poe2.AtlasNode.Biome);
+    }
+
+    [Fact]
+    public void RitualModifiersFollowTheirStatByName()
+    {
+        var before = AtlasRitualPrediction.Mods.Single(m => m.Row == 0);
+        var name = "other_rite_maps_gain_ritual_tribute_+%";
+        Assert.Contains(name, AtlasRitualPrediction.StatNames());
+
+        OffsetOverrides.Save(FilePath, new(Build, 0, new()) { StatRows = new() { [name] = before.Stat + 7 } });
+        OffsetOverrides.Load(FilePath, Build);
+
+        Assert.Equal(before.Stat + 7, AtlasRitualPrediction.Mods.Single(m => m.Row == 0).Stat);
+    }
+
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
@@ -104,12 +153,14 @@ public sealed class OffsetOverridesTests : IDisposable
     }
 
     [Fact]
-    public void ScanWithoutTheAtlasKeepsEarlierAtlasResult()
+    public void LaterScanKeepsWhatAnEarlierOneFound()
     {
         OffsetFinderApp.Save(Report([.. AllRequired(), new("AtlasNode.Biome", 1, 0x360, FindState.Found, "")]), FilePath);
-        OffsetFinderApp.Save(Report([.. AllRequired(), new("AtlasNode.Biome", 1, 1, FindState.NeedsAtlas, "")]), FilePath);
+        OffsetFinderApp.Save(Report([.. AllRequired(), new("AtlasNode.Biome", 1, 1, FindState.NeedsScene, "")]), FilePath);
 
-        Assert.Equal(0x360, OffsetOverrides.Parse(File.ReadAllText(FilePath)).Offsets["AtlasNode.Biome"]);
+        var file = OffsetOverrides.Parse(File.ReadAllText(FilePath));
+        Assert.Equal(0x360, file.Offsets["AtlasNode.Biome"]);
+        Assert.DoesNotContain("AtlasNode.Biome", file.Unchecked);
     }
 
     /// <summary>Every overridable offset must be writable in the real source file, in the right class.</summary>
@@ -129,9 +180,9 @@ public sealed class OffsetOverridesTests : IDisposable
         foreach (var o in offsets)
         {
             var (type, field) = (o.Name.Split('.')[0], o.Name.Split('.')[1]);
-            var body = text[text.IndexOf($"public static class {type}", StringComparison.Ordinal)..];
+            var body = text[System.Text.RegularExpressions.Regex.Match(text, $@"public static class {type}\b").Index..];
             body = body[..(body.IndexOf("public static class ", 20, StringComparison.Ordinal) is > 0 and var end ? end : body.Length)];
-            Assert.Matches($@"public static int {field}\s*= 0x{o.Value:X3};", body);
+            Assert.Matches($@"public static int {field}\s*= (0x{o.Value:X3}|{o.Value});", body);
         }
     }
 }

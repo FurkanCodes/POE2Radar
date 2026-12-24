@@ -122,9 +122,29 @@ public sealed partial class Poe2Live
     }
 
     /// <summary>Resolve the in-game chain. Returns false during loading / character select.</summary>
+    private int _offsetsVersion = OffsetOverrides.Version;
+
+    /// <summary>The offsets changed: everything found with the old ones has to be looked up again.</summary>
+    private void ForgetWhatWasFound()
+    {
+        _entCacheKey = -1;
+        _serverIconsKey = -1;
+        _serverIcons = null;
+        _landmarksKey = _tilePathsKey = _areaCodeFor = _leagueFor = -1;
+        _plPlayerFor = _plLifeFor = 0;
+        _runecraftNameToKeys = new(StringComparer.Ordinal);
+        InvalidateMapElementDiscovery();
+        InvalidateRitualUiCache();
+    }
+
     public bool TryResolve(out nint inGameState, out nint areaInstance, out nint localPlayer)
     {
         inGameState = areaInstance = localPlayer = 0;
+        if (_offsetsVersion != OffsetOverrides.Version)
+        {
+            _offsetsVersion = OffsetOverrides.Version;
+            ForgetWhatWasFound();
+        }
         var gameState = Ptr(_gameStateSlot);
         if (gameState == 0) return false;
 

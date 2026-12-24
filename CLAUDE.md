@@ -20,11 +20,14 @@ clearly gated — a personal QoL tool, not a headless bot.
 **Offset discovery lives in Research.** The overlay just reads; reverse-engineering/probes live in
 `POE2Radar.Research`. When a patch breaks reads, run the Research probes, re-validate, commit.
 
-**Runtime offsets.** The main offsets in `Poe2Offsets.cs` are `static int`, not `const`, so
-`Game/OffsetOverrides.cs` can load `config/offsets.json` over them (only for the exact game build it was
-made on). The Offset Finder (`Research/OffsetFinder/`, shipped as `OffsetFinder.exe`) writes that file;
-`--offset-finder --simulate-patch` checks the finder against the live game. Update `ValidatedGameBuild`
-when re-validating the table.
+**Runtime offsets.** Every offset a feature uses is a `static int` in `Poe2Offsets.cs`, not a `const`, so
+`Game/OffsetOverrides.cs` can load `config/offsets.json` over it (only for the exact game build it was
+made on). This includes the stat ids (`Poe2.GameStatIds`). A new offset goes in that table as `static int`,
+never as a number in the code, and gets a signature in the finder. The Offset Finder (`Research/OffsetFinder/`,
+shipped as `OffsetFinder.exe`) scans, saves the file and merges scans of the same build; `OffsetFileWatcher`
+loads it into the running overlay. Anything cached that was found with offsets must be dropped when
+`OffsetOverrides.Version` changes. `--offset-finder --simulate-patch` checks the finder against the live
+game. Update `ValidatedGameBuild` when re-validating the table (`--write-source` does it).
 
 **Releases.** `release.ps1` tests, packages, and starts both apps from the finished zip. Never modify a
 published exe: the single-file bundle finds its assemblies by name.
@@ -129,9 +132,9 @@ is rescaled by liveZoom/calibZoom each frame. See `resources/atlas-research-note
   game (`ServerData.League`). Never fall back to a hard-coded league: old leagues still return old prices.
 - Stash/inventory item positions: `Game/ItemSlotGeometry.cs`. In special stash tabs the tile's own position is wrong (one slot width per item
   before it); its parent, the slot frame, is right. Scrolling tabs keep the scroll on the visible area (`UiElement.ScrollOffset`).
-- Stat ids: `Game/GameStatIds.cs` (row in the stats table + 1). Read them by name from the stats table in the game's memory
-  (0x6A bytes per row, first field = pointer to the name). They move with every patch that adds stats; so do the ids in
-  `Resources/atlas2_ritualmods.json` (stored there as the row, without the + 1).
+- Stat ids: `Poe2.GameStatIds` (row in the stats table + 1), found by name: an item modifier's row links to a stats row, and from there
+  the whole table can be walked (0x6A bytes per row, first field = pointer to the name). They move with every patch that adds stats.
+  `Resources/atlas2_ritualmods.json` holds the name next to each row (without the + 1); `offsets.json` `statRows` overrides the rows.
 - Map and minimap show icons only; names are opt-in (`RadarSettings.ShowMapNames`). Monsters and players move at frame rate: the world
   reader hands over entity + Render address, `Poe2Live.ReadPosition` reads the place right before drawing. The world rate only decides who is listed.
 - Settings window frame, page list and page icons: `Overlay/ImGuiRadarOverlay.SettingsLook.cs`. Atlas pictures are PNGs in `Overlay/AtlasContentIcons`.
