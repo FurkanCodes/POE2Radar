@@ -11,6 +11,9 @@ public sealed partial class ImGuiRadarOverlay
     private const float GridPerMetre = 10f;
     private const int CircleParts = 64;
 
+    /// <summary>Where the mouse holds the map content bar while it is being dragged.</summary>
+    private NumVec2 _contentBarGrip;
+
     /// <summary>The icons of the bar, with the number to show when there is more than one.</summary>
     internal static List<(string Name, SpriteIconRef Icon, int Count)> MapContentIcons(MapContentSummary map)
     {
@@ -35,10 +38,11 @@ public sealed partial class ImGuiRadarOverlay
         var pad = size * 0.15f;
         var width = icons.Count * step + pad;
         var height = size + 2 * pad;
-        var at = new NumVec2(
-            Math.Clamp(ctx.WindowWidth * style.PositionX - width / 2f, 0f, Math.Max(0f, ctx.WindowWidth - width)),
-            Math.Clamp(ctx.WindowHeight * style.PositionY, 0f, Math.Max(0f, ctx.WindowHeight - height)));
-        dl.AddRectFilled(at, at + new NumVec2(width, height), ColorU32(0, 0, 0, 0.45f), size * 0.2f);
+        var bar = new NumVec2(width, height);
+        var screen = new NumVec2(ctx.WindowWidth, ctx.WindowHeight);
+        var at = DragContentBar(style, bar, screen, out var held);
+        dl.AddRectFilled(at, at + bar, ColorU32(0, 0, 0, held ? 0.7f : 0.45f), size * 0.2f);
+        if (held) dl.AddRect(at, at + bar, ColorU32(255, 255, 255, 0.6f), size * 0.2f);
 
         var mouse = ImGui.GetMousePos();
         for (var i = 0; i < icons.Count; i++)
@@ -57,6 +61,46 @@ public sealed partial class ImGuiRadarOverlay
             foreach (var (x, y) in new[] { (-1, 0), (1, 0), (0, -1), (0, 1) }) dl.AddText(at + new NumVec2(x, y), 0xFF000000u, text);
             dl.AddText(at, 0xFFFFFFFFu, text);
         }
+    }
+
+    /// <summary>Lets the mouse move the bar, and saves the place when it is let go. Returns the bar's top left corner.</summary>
+    private NumVec2 DragContentBar(MapContentSettings style, NumVec2 bar, NumVec2 screen, out bool held)
+    {
+        var at = ContentBarCorner(style, bar, screen);
+        // An empty window over the bar: only over one of our windows does the mouse reach the overlay instead of the game.
+        ImGui.SetNextWindowPos(at);
+        ImGui.SetNextWindowSize(bar);
+        ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, NumVec2.Zero);
+        ImGui.PushStyleVar(ImGuiStyleVar.WindowMinSize, NumVec2.One);
+        ImGui.Begin("##MapContentBar", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoMove
+            | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoNav | ImGuiWindowFlags.NoFocusOnAppearing
+            | ImGuiWindowFlags.NoBringToFrontOnFocus);
+        ImGui.InvisibleButton("##drag", bar);
+        if (ImGui.IsItemActivated()) _contentBarGrip = ImGui.GetMousePos() - at;
+        held = ImGui.IsItemActive();
+        if (held && ImGui.IsMouseDragging(ImGuiMouseButton.Left))
+        {
+            PlaceContentBar(style, ImGui.GetMousePos() - _contentBarGrip, bar, screen);
+            at = ContentBarCorner(style, bar, screen);
+        }
+        if (ImGui.IsItemDeactivated()) _enqueue(_settings.Save);
+        held |= ImGui.IsItemHovered();
+        ImGui.End();
+        ImGui.PopStyleVar(2);
+        return at;
+    }
+
+    /// <summary>Top left corner of the bar, always fully on the screen.</summary>
+    internal static NumVec2 ContentBarCorner(MapContentSettings style, NumVec2 bar, NumVec2 screen)
+        => NumVec2.Clamp(new(screen.X * style.PositionX - bar.X / 2f, screen.Y * style.PositionY), NumVec2.Zero, NumVec2.Max(NumVec2.Zero, screen - bar));
+
+    /// <summary>Remembers a corner as a share of the screen, so the bar keeps its place at another resolution.</summary>
+    internal static void PlaceContentBar(MapContentSettings style, NumVec2 corner, NumVec2 bar, NumVec2 screen)
+    {
+        if (screen.X <= 0f || screen.Y <= 0f) return;
+        corner = NumVec2.Clamp(corner, NumVec2.Zero, NumVec2.Max(NumVec2.Zero, screen - bar));
+        style.PositionX = (corner.X + bar.X / 2f) / screen.X;
+        style.PositionY = corner.Y / screen.Y;
     }
 
     /// <summary>Circle on the ground around each ritual wisp, in another color while the player is inside.</summary>

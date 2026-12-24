@@ -16,6 +16,19 @@ public sealed class MapContentTests
     }
 
     [Theory]
+    [InlineData(100, 900, 100, 900)]
+    [InlineData(-50, 5000, 0, 1380)]   // stays on the screen
+    public void Bar_StaysWhereItIsDropped(float x, float y, float atX, float atY)
+    {
+        var style = new MapContentSettings();
+        System.Numerics.Vector2 bar = new(300, 60), screen = new(3440, 1440);
+        ImGuiRadarOverlay.PlaceContentBar(style, new(x, y), bar, screen);
+        var at = ImGuiRadarOverlay.ContentBarCorner(style, bar, screen);
+        Assert.Equal(atX, at.X, 0.01f);
+        Assert.Equal(atY, at.Y, 0.01f);
+    }
+
+    [Theory]
     [InlineData(Poe2Live.Rarity.Normal, 30, true)]
     [InlineData(Poe2Live.Rarity.Normal, 31, false)]
     [InlineData(Poe2Live.Rarity.Rare, 10, true)]
