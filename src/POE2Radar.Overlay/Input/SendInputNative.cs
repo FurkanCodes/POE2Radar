@@ -94,6 +94,29 @@ internal static class SendInputNative
     }
 
     /// <summary>
+    /// Presses a key and holds it for a moment, off the calling thread. A game that looks at the keys once per frame
+    /// misses a key that goes down and up at the same time. False when Windows did not accept the press.
+    /// </summary>
+    public static bool Press(ushort vk, int holdMs = 50)
+    {
+        var scan = (ushort)MapVirtualKey(vk, MAPVK_VK_TO_VSC);
+        if (scan == 0 || !Key(scan, down: true)) return false;
+        new Thread(() =>
+        {
+            try { Thread.Sleep(holdMs); }
+            finally { Key(scan, down: false); }
+        }) { Name = "Key release" }.Start(); // not a background thread: closing the overlay must not leave the key down
+        return true;
+    }
+
+    private static bool Key(ushort scan, bool down)
+    {
+        var input = new INPUT { type = INPUT_KEYBOARD };
+        input.U.ki = new KEYBDINPUT { wScan = scan, dwFlags = KEYEVENTF_SCANCODE | (down ? 0 : KEYEVENTF_KEYUP) };
+        return SendInput(1, [input], Marshal.SizeOf<INPUT>()) == 1;
+    }
+
+    /// <summary>
     /// Move to a screen-space point and issue one mouse click.
     /// <paramref name="settleMs"/> lets the game register the cursor move before the button event
     /// (needed for inventory currency apply — right-click would select the orb but left-click miss).

@@ -1610,16 +1610,14 @@ public sealed partial class RadarApp : IDisposable
         var now = DateTime.UtcNow;
         if (lifeTrigger && now - _lifeFiredAt >= TimeSpan.FromMilliseconds(_settings.LifeCooldownMs))
         {
-            SendInputNative.Tap((ushort)_settings.LifeKey);
             _lifeFiredAt = now;
-            _flaskNote = lifeReason;
+            _flaskNote = SendInputNative.Press((ushort)_settings.LifeKey) ? lifeReason : "life key could not be pressed";
         }
         if (v.ManaPct < _settings.ManaThresholdPct &&
             now - _manaFiredAt >= TimeSpan.FromMilliseconds(_settings.ManaCooldownMs))
         {
-            SendInputNative.Tap((ushort)_settings.ManaKey);
             _manaFiredAt = now;
-            _flaskNote = $"mana@{v.ManaPct:F0}%";
+            _flaskNote = SendInputNative.Press((ushort)_settings.ManaKey) ? $"mana@{v.ManaPct:F0}%" : "mana key could not be pressed";
         }
     }
 
